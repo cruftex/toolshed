@@ -1,11 +1,11 @@
-# Installation directories
+# Installation directories. Each value is a default: an exported, non-empty TOOLSHED_* variable overrides it.
 
-TOOLSHED_DOWNLOAD_DIR=~/.cache/toolshed/downloads
-TOOLSHED_BIN_DIR=~/.local/bin
-TOOLSHED_OPT_DIR=~/opt
-TOOLSHED_STATE_DIR=~/.local/state/toolshed
+TOOLSHED_DOWNLOAD_DIR=${TOOLSHED_DOWNLOAD_DIR:-$HOME/.cache/toolshed/downloads}
+TOOLSHED_BIN_DIR=${TOOLSHED_BIN_DIR:-$HOME/.local/bin}
+TOOLSHED_OPT_DIR=${TOOLSHED_OPT_DIR:-$HOME/opt}
+TOOLSHED_STATE_DIR=${TOOLSHED_STATE_DIR:-$HOME/.local/state/toolshed}
 
-TOOLSHED_NVM_DIR=~/.nvm
-TOOLSHED_CLAUDE_SETTINGS=~/.claude/settings.json
+TOOLSHED_NVM_DIR=${TOOLSHED_NVM_DIR:-$HOME/.nvm}
+TOOLSHED_CLAUDE_SETTINGS=${TOOLSHED_CLAUDE_SETTINGS:-$HOME/.claude/settings.json}
 
-TOOLSHED_NVM_GIT_DIR=~/.cache/toolshed/nvm-git
+TOOLSHED_NVM_GIT_DIR=${TOOLSHED_NVM_GIT_DIR:-$HOME/.cache/toolshed/nvm-git}

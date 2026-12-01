@@ -267,23 +267,28 @@ print_tool_license() {
 # Install tool NAME and record it in TOOLSHED_STATE_DIR. TOOLSHED_INSTALL_SELECTION names why a version was chosen
 # (`shed update` sets `update`); otherwise it is `override` or `default`.
 install_tool() {
-    local name=$1 version='' selection
+    local name=$1 version='' selection output
     shift
     load_tool "$name"
     if [[ ${tool[detect]} != none ]]; then
         version=$(select_tool_version "$@")
         tool[selected]=$version
     fi
+    # Hold the flow's messages until the installation is recorded, so a closed stdout cannot skip the record.
+    output=$(mktemp "${TMPDIR:-/tmp}/toolshed-output.XXXXXXXX") || _installer_fail 'Cannot create a temporary file.'
+    _installer_temp_dirs+=("$output")
     case ${tool[kind]:-} in
-        bin) install_bin_tool "$@" ;;
-        opt) install_opt_tool "$@" ;;
-        scripted) tool_install "$@" ;;
+        bin) install_bin_tool "$@" > "$output" ;;
+        opt) install_opt_tool "$@" > "$output" ;;
+        scripted) tool_install "$@" > "$output" ;;
         *) _installer_fail "Invalid kind for tool $name." ;;
     esac
-    [[ $version ]] || return 0
-    selection=${TOOLSHED_INSTALL_SELECTION:-}
-    [[ $selection ]] || { [[ ${TOOLSHED_OVERRIDE_TOOL_VERSION+x} ]] && selection=override || selection=default; }
-    record_install "$name" "$version" "$selection" || _installer_fail "$name $version installed, but not recorded."
+    if [[ $version ]]; then
+        selection=${TOOLSHED_INSTALL_SELECTION:-}
+        [[ $selection ]] || { [[ ${TOOLSHED_OVERRIDE_TOOL_VERSION+x} ]] && selection=override || selection=default; }
+        record_install "$name" "$version" "$selection" || _installer_fail "$name $version installed, but not recorded."
+    fi
+    cat -- "$output"
 }
 
 # Install one verified executable into TOOLSHED_BIN_DIR, skipping it when the installed bytes match.

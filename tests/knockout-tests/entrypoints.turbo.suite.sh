@@ -25,4 +25,21 @@ t_prepare_nvm_git_loads_env_and_cleans_up_on_failure() {
     [[ -z $leftovers ]] || fail "staging directory left behind: $leftovers"
 }
 
+t_exported_values_override_env_defaults() {
+    echo "# env only supplies defaults: exported TOOLSHED_* values win, empty ones fall back to the default"
+    local output
+    case_dir=$(mktemp -d "${TMPDIR:-/tmp}/toolshed test.XXXXXXXX")
+    trap 'rm -rf -- "$case_dir"' EXIT
+    mkdir -p -- "$case_dir/home"
+    output=$(HOME="$case_dir/home" TOOLSHED_BIN_DIR="$case_dir/exported bin" TOOLSHED_OPT_DIR='' bash -c '
+        source "$1/lib/install.sh"
+        toolshed_init
+        printf "%s\n" "$TOOLSHED_BIN_DIR" "$TOOLSHED_OPT_DIR" "$TOOLSHED_STATE_DIR"' _ "$repository")
+    assert_eq "$output" "$case_dir/exported bin
+$case_dir/home/opt
+$case_dir/home/.local/state/toolshed" directories
+    output=$(HOME="$case_dir/home" TOOLSHED_BIN_DIR="$case_dir/exported bin" "$repository/lib/install-tool.sh" toolshed)
+    [[ -L $case_dir/exported\ bin/shed && ! -e $case_dir/home/.local/bin/shed ]] || fail "override not used: $output"
+}
+
 testsuite_main "$@"

@@ -110,7 +110,10 @@ use repository-recorded verification metadata.
   a platform name does not imply that an installer supports it.
 - Call staging helpers directly, not in command substitutions or subshells, so
   cleanup can track their temporary directories. Do not replace the library traps.
-- Use the directories in `env`. Do not invoke sudo or edit shell profiles.
+- Use the directories in `env`; its values are defaults (`NAME=${NAME:-default}`) that exported, non-empty
+  `TOOLSHED_*` variables override. Tests must not inherit them: Python tests import `tests/toolshed_env.py` first
+  and the Bash suites source `tests/knockout-tests/lib/helpers.sh`, which both drop them.
+  Do not invoke sudo or edit shell profiles.
   Users must put `TOOLSHED_BIN_DIR` on their `PATH` themselves.
 - Install self-contained, single-file executables directly into `TOOLSHED_BIN_DIR`.
   Install packages with multiple runtime files into

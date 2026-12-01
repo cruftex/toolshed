@@ -1,3 +1,4 @@
+import toolshed_env  # noqa: F401  (must come first: drops exported TOOLSHED_* variables)
 import hashlib
 from pathlib import Path
 import subprocess

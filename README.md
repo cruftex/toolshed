@@ -215,8 +215,10 @@ Update commands can change the selected `mvn` link.
 
 Edit `env` to configure the download cache (default
 `~/.cache/toolshed/downloads`), executable directory (`~/.local/bin`), package
-directory (`~/opt`), install records (`~/.local/state/toolshed`), NVM directory, NVM Git cache, and Claude settings file. Values in `env`
-are assigned directly and do not inherit exported overrides.
+directory (`~/opt`), install records (`~/.local/state/toolshed`), NVM directory, NVM Git cache, and Claude settings file.
+The values in `env` are defaults: an exported, non-empty `TOOLSHED_*` variable overrides them, for example
+`TOOLSHED_BIN_DIR=/tmp/bin shed install yq`. Child installers started by `shed update` inherit the same overrides.
+The tests drop exported `TOOLSHED_*` variables so they never touch the configured directories.
 
 Release metadata in `metadata/artifacts/` uses pipe-separated
 `version|artifact|sha256|discovered_at` rows. Artifact IDs contain the optional

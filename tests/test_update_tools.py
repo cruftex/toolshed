@@ -1,3 +1,4 @@
+import toolshed_env  # noqa: F401  (must come first: drops exported TOOLSHED_* variables)
 import hashlib
 import json
 import os

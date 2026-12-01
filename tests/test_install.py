@@ -1,5 +1,6 @@
 """Offline helper tests; set BUN_TEST_ARCHIVE for the real Bun smoke test."""
 
+import toolshed_env  # noqa: F401  (must come first: drops exported TOOLSHED_* variables)
 import hashlib
 import json
 import os
