@@ -41,6 +41,7 @@ metadata changes with `./update-readme.sh`.
 | [java8](tools/java8.sh) | 8.0.514 | Eclipse Temurin; verified package in opt; activate with profile; source [`profile.d/java8.sh`](profile.d/java8.sh) |
 | [kind](tools/kind.sh) | 0.33.0 | Verified executable in bin |
 | [kubebuilder](tools/kubebuilder.sh) | 4.16.0 | Verified executable in bin |
+| [kubeconform](tools/kubeconform.sh) | 0.8.0 | Verified executable in bin |
 | [kubectl](tools/kubectl.sh) | 1.37.3 | Verified executable in bin |
 | [kustomize](tools/kustomize.sh) | 5.8.3 | Verified executable in bin |
 | [maven310](tools/maven310.sh) | 3.10.2 | Verified package in opt; entry points in bin |

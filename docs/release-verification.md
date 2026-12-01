@@ -212,6 +212,7 @@ Kubernetes tools were downloaded and tested on Linux x86_64 with glibc:
 | --- | --- | --- | --- |
 | kubectl 1.34.1 | [kubectl](https://dl.k8s.io/release/v1.34.1/bin/linux/amd64/kubectl) | `7721f265e18709862655affba5343e85e1980639395d5754473dafaadcaa69e3` | `7721f265e18709862655affba5343e85e1980639395d5754473dafaadcaa69e3` |
 | Helm 3.19.0 | [Linux archive](https://get.helm.sh/helm-v3.19.0-linux-amd64.tar.gz) | `a7f81ce08007091b86d8bd696eb4d86b8d0f2e1b9f6c714be62f82f96a594496` | `e4722a77de9df824214aaf19d43687c49f7cbcf3b107905acea002173777d486` |
+| Helm 4.3.2 | [Linux archive](https://get.helm.sh/helm-v4.3.2-linux-amd64.tar.gz) | `d1c0278d46beab79582d7e50f5b3dc206944ba8e577cde618513fd07daa53983` | `876242ea89b1fc07692e179d9abdc47028979fb64b20d85448e85193c8b04931` |
 
 Both download digests matched the publishers' versioned SHA-256 files. The
 installers succeeded in temporary paths containing spaces, including repeated
@@ -264,6 +265,8 @@ and extract their cached archive to compare executable bytes.
 | gh 2.105.0 (linux-aarch64) | [download](https://github.com/cli/cli/releases/download/v2.105.0/gh_2.105.0_linux_arm64.tar.gz) | `b1278c75107423d818f1937fd92cafc9e5e9b606631568f68d7fb816f5885a02` | `2ef7512bb4d097c62d98bd248465fee66e7488f213dd49af345ad5af10d15d20` |
 | shb 0.6.0 (linux-x64) | [download](https://github.com/hatoo/shb/releases/download/v0.6.0/shb-linux-amd64) | `92254d9ea09592f24c69d0d7c8cc01eb3ae1ccd103e37261425ad6454ea9c22f` | `92254d9ea09592f24c69d0d7c8cc01eb3ae1ccd103e37261425ad6454ea9c22f` |
 | shb 0.6.0 (linux-aarch64) | [download](https://github.com/hatoo/shb/releases/download/v0.6.0/shb-linux-arm64) | `ebe645a9ba9cd9c6306842ec51466f03605c740176ce3e6a22aa34a67c0015cd` | `ebe645a9ba9cd9c6306842ec51466f03605c740176ce3e6a22aa34a67c0015cd` |
+| kubeconform 0.8.0 (linux-x64) | [download](https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz) | `9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883` | `457722b36e98d7bdbc91525e594951ef5d7ea3a29da2d13b9b28a2fb8a5097b7` |
+| kubeconform 0.8.0 (linux-aarch64) | [download](https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-arm64.tar.gz) | `1f53fc8e81258197a35e8603054162a5af1de8c5af13746c71ab680d9534ed87` | `7e77b104b3ae696389f91971c60fd58c72f1f3dc218f139df67a1b070959c012` |
 
 The gh 2.105.0 archive digests matched both GitHub's release asset digests and upstream's
 `gh_2.105.0_checksums.txt`. On Linux x86_64, installation into temporary paths containing spaces, a repeat
@@ -276,6 +279,18 @@ checksum file. On Linux x86_64, installation into temporary paths containing spa
 repeat install, a repeat install without the download cache, and repair of a modified executable succeeded; a
 corrupted cached download was rejected without replacing the installed executable. `shb --help` and a short
 HTTP/1.1 run against a local server succeeded. The aarch64 executable was downloaded and verified, but not executed.
+
+The kubeconform 0.8.0 archive digests matched GitHub's release asset digests and upstream's `CHECKSUMS`
+file. On Linux x86_64, installation into temporary paths containing spaces from another directory, a repeat
+install, a repeat install without the download cache, and repair of a modified executable succeeded; a corrupted
+cached archive was rejected without replacing the installed executable. `kubeconform -v` printed `v0.8.0` and a
+strict validation of a ConfigMap succeeded. The aarch64 archive was downloaded and verified, but not executed.
+
+The pin moved from Helm 3.19.0 to 4.3.2. The 4.3.2 archive digest matched Helm's published
+`helm-v4.3.2-linux-amd64.tar.gz.sha256sum`. On Linux x86_64, installation into temporary paths containing spaces
+from another directory, a repeat install, a repeat install without the download cache, and repair of a modified
+executable succeeded; a corrupted cached archive was rejected without replacing the installed executable.
+`helm version --short` printed `v4.3.2+g8346aaa`, and `helm create`, `helm template` and `helm lint` succeeded.
 
 Go 1.27.4 was downloaded from the [Linux x86_64 archive](https://go.dev/dl/go1.27.4.linux-amd64.tar.gz).
 Its locally calculated SHA-256, `7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840`,
