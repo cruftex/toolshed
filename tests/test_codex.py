@@ -10,6 +10,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+# Recorded codex 0.169.0 archive and executable digests, replaced by the fixtures'.
 PINS = [
     ("codex", "9af4d751fce183faedea629437d5252dbf458eeb04130cf4f97be844621ea985", "b452ca20f838a8855a88a41050ee4a694033fff4ea3ecdad5633e6e0e8d13f2b"),
     ("codex-code-mode-host", "cbed6a8d25e8268792b757767fbc76d4c62e84bcf8ee4a63f97547f0de3aaceb", "e9f2ef68671b2b6ac68902d19e8dafda3f5928e678ecf3f30c74b203a2c403ed"),
@@ -23,9 +24,8 @@ class CodexInstallerTests(unittest.TestCase):
             shutil.copytree(ROOT / "tools", repo / "tools")
             shutil.copytree(ROOT / "lib", repo / "lib")
             shutil.copytree(ROOT / "metadata", repo / "metadata")
-            shutil.copytree(ROOT / "pins", repo / "pins")
             cache, dest = root / "cache", root / "bin"
-            (repo / "env").write_text(f"TOOLSHED_DOWNLOAD_DIR={shlex.quote(str(cache))}\nTOOLSHED_BIN_DIR={shlex.quote(str(dest))}\nTOOLSHED_OPT_DIR={shlex.quote(str(root / 'opt'))}\n")
+            (repo / "env").write_text(f"TOOLSHED_DOWNLOAD_DIR={shlex.quote(str(cache))}\nTOOLSHED_BIN_DIR={shlex.quote(str(dest))}\nTOOLSHED_OPT_DIR={shlex.quote(str(root / 'opt'))}\nTOOLSHED_STATE_DIR={shlex.quote(str(root / 'state'))}\n")
             binaries = {}
             for name, archive_pin, binary_pin in PINS:
                 asset = name + "-x86_64-unknown-linux-musl"
@@ -50,7 +50,8 @@ done
 cp "$FIXTURES/${url##*/}" "$out"
 """)
             curl.chmod(0o755)
-            env = dict(os.environ, PATH=f'{commands}:{os.environ["PATH"]}', FIXTURES=str(root))
+            env = dict(os.environ, PATH=f'{commands}:{os.environ["PATH"]}', FIXTURES=str(root),
+                       TOOLSHED_OVERRIDE_TOOL_VERSION='0.169.0')
             def run():
                 return subprocess.run([repo / 'lib/install-tool.sh', 'codex'], cwd=root, env=env, capture_output=True, text=True)
             result = run()
@@ -75,10 +76,10 @@ cp "$FIXTURES/${url##*/}" "$out"
         with tempfile.TemporaryDirectory(prefix="codex update ") as tmp:
             root = Path(tmp)
             repo = root / "repo"
-            for directory in ("tools", "lib", "metadata", "pins"):
+            for directory in ("tools", "lib", "metadata"):
                 shutil.copytree(ROOT / directory, repo / directory)
             cache, dest = root / "cache", root / "bin"
-            (repo / "env").write_text(f"TOOLSHED_DOWNLOAD_DIR={shlex.quote(str(cache))}\nTOOLSHED_BIN_DIR={shlex.quote(str(dest))}\nTOOLSHED_OPT_DIR={shlex.quote(str(root / 'opt'))}\n")
+            (repo / "env").write_text(f"TOOLSHED_DOWNLOAD_DIR={shlex.quote(str(cache))}\nTOOLSHED_BIN_DIR={shlex.quote(str(dest))}\nTOOLSHED_OPT_DIR={shlex.quote(str(root / 'opt'))}\nTOOLSHED_STATE_DIR={shlex.quote(str(root / 'state'))}\n")
             assets = []
             binaries = {}
             for name, *_ in PINS:
@@ -105,10 +106,9 @@ if [[ $url == */latest ]]; then cp "$FIXTURES/release.json" "$out"; else cp "$FI
 """)
             curl.chmod(0o755)
             env = dict(os.environ, PATH=f'{commands}:{os.environ["PATH"]}', FIXTURES=str(root))
-            old_pin = (repo / "pins/codex").read_text()
             result = subprocess.run([repo / "lib/discover-tool.sh", "codex"], cwd=root, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual((repo / "pins/codex").read_text(), old_pin)
+            self.assertFalse((root / 'state').exists())
             for name in binaries:
                 self.assertFalse((dest / name).exists())
                 component = 'host' if name == 'codex-code-mode-host' else ''

@@ -15,7 +15,7 @@ _installer_cleanup() {
 # Load the configured directories and own temporary-file cleanup for this process.
 toolshed_init() {
     source "$_installer_library_dir/../env"
-    : "${TOOLSHED_DOWNLOAD_DIR:?}" "${TOOLSHED_BIN_DIR:?}" "${TOOLSHED_OPT_DIR:?}"
+    : "${TOOLSHED_DOWNLOAD_DIR:?}" "${TOOLSHED_BIN_DIR:?}" "${TOOLSHED_OPT_DIR:?}" "${TOOLSHED_STATE_DIR:?}"
     trap _installer_cleanup EXIT
     trap 'exit 130' INT
     trap 'exit 143' TERM
@@ -112,27 +112,6 @@ jdk_recorded_version() {
         version+=.0
     done
     printf '%s\n' "$version"
-}
-
-# Read repository-owned pins and paired archive/executable metadata.
-read_version_pin() {
-    local value
-    value=$(cat "$_installer_library_dir/../pins/$1")
-    version_valid "$value" || _installer_fail "Invalid version pin: $1"
-    printf '%s\n' "$value"
-}
-
-# An explicit environment selection does not change the repository pin.
-select_install_version() {
-    local name=$1
-    shift
-    (( $# == 0 )) || _installer_fail 'Unexpected installer arguments.'
-    if [[ ${TOOLSHED_OVERRIDE_TOOL_VERSION+x} ]]; then
-        version_valid "$TOOLSHED_OVERRIDE_TOOL_VERSION" || _installer_fail 'Invalid TOOLSHED_OVERRIDE_TOOL_VERSION.'
-        printf '%s\n' "$TOOLSHED_OVERRIDE_TOOL_VERSION"
-    else
-        read_version_pin "$name"
-    fi
 }
 
 # The artifact table of TOOL (in toolshed_root when lib/tool.sh is loaded).

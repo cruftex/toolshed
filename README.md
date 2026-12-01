@@ -1,6 +1,6 @@
 # Toolshed
 
-Toolshed installs verified, pinned development tools. Installers do not use
+Toolshed installs verified, recorded versions of development tools. Installers do not use
 sudo or edit shell profiles. Add `~/.local/bin` (or `TOOLSHED_BIN_DIR` from
 `env`) to your `PATH` to use installed commands.
 
@@ -18,7 +18,7 @@ releases.
 ## Available tools
 
 The table shows the latest version recorded in this checkout, which may differ
-from the default pin and from the latest upstream release. Regenerate it after
+from the default version and from the latest upstream release. Regenerate it after
 metadata changes with `./update-readme.sh`.
 
 <!-- tools-table:start -->
@@ -58,7 +58,7 @@ metadata changes with `./update-readme.sh`.
 <!-- tools-table:end -->
 
 Run `./bin/shed install toolshed` to link `shed` into `TOOLSHED_BIN_DIR`,
-then run `shed available` to see each tool's default pin, installed version, and recorded version count.
+then run `shed available` to see each tool's default version, installed version, and recorded version count.
 The link points into this checkout, which must remain in place.
 Install tools with `shed install`; for example:
 
@@ -76,8 +76,20 @@ Java, Maven, Maven Daemon, Bun, Codex, Node, NVM, Go, kubectl, Helm, kind, clust
 x86_64 with glibc. Claude also supports Linux arm64 with glibc; Vegeta supports
 Linux and macOS on x86_64 and arm64. Installers reject unsupported platforms.
 Set `TOOLSHED_OVERRIDE_TOOL_VERSION` for a single installer invocation to select
-a recorded version without changing the default pin; availability depends on
-the platform.
+a recorded version other than the default; availability depends on the platform.
+
+## Default versions and install records
+
+There are no per-tool pin files. Without `TOOLSHED_OVERRIDE_TOOL_VERSION`, `shed install` takes the newest version
+in `metadata/artifacts/` that is complete for the current platform and was discovered at least eight days ago; if
+none is that old, it takes the oldest recorded version. A given commit of this checkout therefore always installs
+the same versions, and new releases become the default eight days after discovery records them.
+
+Each successful install is recorded outside the checkout, in `TOOLSHED_STATE_DIR` (default
+`~/.local/state/toolshed`): `installed/<tool>` holds the installed version, and `install.log` gets a
+`time|tool|version|platform|selection|result` line, where `selection` is `default`, `override`, `update` or
+`detected` (an installation from before these records, adopted by `shed update`) and `result` is `installed` or
+`failed`. `shed log [TOOL]` prints the log; `shed installed` shows the recorded version next to the detected one.
 
 kubectl provides the Kubernetes CLI (including Kustomize); Helm manages Kubernetes packages.
 kind runs local Kubernetes clusters using containers; clusterctl manages Cluster API providers.
@@ -90,7 +102,7 @@ setup-envtest downloads Kubernetes test assets separately when requested.
 
 ## Version schemes
 
-Versions appear in pins, `TOOLSHED_OVERRIDE_TOOL_VERSION`, the artifact tables in `metadata/artifacts/`,
+Versions appear in `TOOLSHED_OVERRIDE_TOOL_VERSION`, the artifact tables in `metadata/artifacts/`,
 discovery and every `shed` report. Toolshed has to validate them, read them from a tool's own output, and order
 them to decide whether an update exists. Products number their releases differently, so each descriptor declares
 its scheme with `version_scheme` (default `semver2`). Versions are recorded the way the product itself numbers them,
@@ -129,8 +141,9 @@ Most commands are available in `TOOLSHED_BIN_DIR` after installation. Source
 `shed install oracle-java25` into opt only (no `bin` links); source
 `profile.d/oracle-java25.sh` to use it. Source `belts/n24j25.sh` to activate Node 24 and Java 25 in the
 current shell. These scripts do not install missing tools.
-The profiles select the pinned versions, including after an installation with
-an override.
+The profiles select the version recorded as installed in `TOOLSHED_STATE_DIR`, including after an installation
+with an override. Without a record (installs made before records existed), the Java profiles use the newest
+installed version directory and the Node profile the newest installed Node 24.
 
 Eclipse Temurin Java 8 (`shed install java8`) is a full JDK (compiler and runtime) installed into
 `$TOOLSHED_OPT_DIR/java8/<version>` only; it adds no `bin` links, so `java` and `javac` in
@@ -169,12 +182,12 @@ version flag, so `shed` identifies the installed version by the executable's rec
 - `shed installed` shows installed versions and whether a newer release is
   recorded for the current platform. It checks configured locations offline.
 - `shed update` updates installed tools to the newest compatible version recorded
-  at least eight days ago, then moves each pin after installation succeeds. Use
-  `shed update --delay-days 0` for immediate uptake or specify another number
-  of days. The current pin remains eligible, including for repairs.
+  at least eight days ago and records each installation (see above); the checkout
+  is not modified. Use `shed update --delay-days 0` for immediate uptake or specify
+  another number of days. The installed version remains eligible, including for repairs.
 - `shed discover` first pulls the checkout's upstream changes using a fast-forward
   only pull, then checks the internet for releases, verifies and caches them,
-  and records their metadata. It does not install them or change pins; tools
+  and records their metadata. It does not install them; tools
   without an updater are reported and skipped. Discovery stops if the pull fails.
 
 Successful discovery records the first verification time, checksum source URL,
@@ -184,7 +197,7 @@ may identify the proxy rather than the publisher. Missing values are recorded as
 null. Update eligibility reads discovery times from `metadata/artifacts/` rather
 than provenance. Existing entries without a recorded time are
 not eligible for delayed updates until rediscovered; `--delay-days 0` permits
-them immediately. Tools without discovery retain their existing pins.
+them immediately. Tools without discovery keep their existing recorded versions.
 When a verified rediscovery fills a missing peer address or effective URL, its
 observation time is recorded separately; it does not change an existing discovery time.
 Backfilled entries marked `timestamp_source: cache_mtime` use the verified local
@@ -194,7 +207,7 @@ checksum-source URL and peer remain unknown until observed during rediscovery.
 Only tools found in Toolshed’s configured directories are considered. Node
 status lists installed Node 24 versions and compares the newest one. NVM updates
 preserve Node versions and settings, and back up replaced files and any existing
-Git metadata. Run `./prepare-nvm-git.sh` first to prepare the pinned NVM archive
+Git metadata. Run `./prepare-nvm-git.sh` first to prepare the default NVM archive
 from the Git mirror; installers use that verified archive offline.
 Update commands can change the selected `mvn` link.
 
@@ -202,7 +215,7 @@ Update commands can change the selected `mvn` link.
 
 Edit `env` to configure the download cache (default
 `~/.cache/toolshed/downloads`), executable directory (`~/.local/bin`), package
-directory (`~/opt`), NVM directory, NVM Git cache, and Claude settings file. Values in `env`
+directory (`~/opt`), install records (`~/.local/state/toolshed`), NVM directory, NVM Git cache, and Claude settings file. Values in `env`
 are assigned directly and do not inherit exported overrides.
 
 Release metadata in `metadata/artifacts/` uses pipe-separated
@@ -222,7 +235,7 @@ the originals are left in place. NVM's prepared Git archive follows the same
 layout. Normal installs remain offline when the required verified cache exists.
 
 `shed discover [TOOL...]` discovers and caches verified releases without installing
-them. Normal installs use the repository’s pins unless a version is selected.
+them. Normal installs use the recorded default version unless a version is selected.
 Claude’s built-in updater is disabled; use `shed discover` and `shed update`. Downloads, including cached files, are
 verified before use. See [release verification records](docs/release-verification.md)
 for archive checksums, sources, and smoke tests.

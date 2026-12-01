@@ -18,10 +18,10 @@ class JavaInstallerTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.repo = self.root / 'repository with spaces'
-        for name in ('tools', 'lib', 'metadata', 'pins', 'profile.d'):
+        for name in ('tools', 'lib', 'metadata', 'profile.d'):
             shutil.copytree(ROOT / name, self.repo / name)
         self.cache, self.bin, self.opt = (self.root / name for name in ('cache', 'bin', 'opt'))
-        (self.repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR', self.cache), ('TOOLSHED_BIN_DIR', self.bin), ('TOOLSHED_OPT_DIR', self.opt)]) + '\n')
+        (self.repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR', self.cache), ('TOOLSHED_BIN_DIR', self.bin), ('TOOLSHED_OPT_DIR', self.opt), ('TOOLSHED_STATE_DIR', (self.opt).parent / 'state')]) + '\n')
         self.archive = self.root / 'java.tar.gz'
         with tarfile.open(self.archive, 'w:gz') as tar:
             for name, content in [('java', b'#!/bin/sh\necho "java 25.0.5 2026-10-20"\n'), ('javac', b'#!/bin/sh\necho "javac 25.0.5"\n')]:
@@ -78,7 +78,7 @@ esac
     def test_update_uses_oracle_metadata(self):
         result = self.run_tool('discover', 'oracle-java25')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual((self.repo / 'pins/oracle-java25').read_text(), '25.0.5\n')
+        self.assertFalse((self.root / 'state').exists())
         self.assertFalse((self.bin / 'javac').exists())
         rows = (self.repo / 'metadata/artifacts/oracle-java25.psv').read_text()
         self.assertIn('25.0.5|/license|', rows)
@@ -90,7 +90,7 @@ esac
         self.assertNotIn('2026 Oracle', licenses[0].with_name(licenses[0].name.split('.')[0] + '.txt').read_text())
 
     def test_reject_unpinned_version(self):
-        (self.repo / 'pins/oracle-java25').write_text('25.0.6\n')
+        self.env['TOOLSHED_OVERRIDE_TOOL_VERSION'] = '25.0.6'
         result = self.run_tool('install', 'oracle-java25')
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('No pinned', result.stderr)

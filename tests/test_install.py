@@ -21,7 +21,7 @@ class InstallerTests(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         self.repo = self.root / "repository with spaces"
-        for directory in ("tools", "lib", "metadata", "pins"):
+        for directory in ("tools", "lib", "metadata"):
             shutil.copytree(ROOT / directory, self.repo / directory)
         self.downloads = self.root / "download cache"
         self.bin = self.root / "destination bin"
@@ -31,6 +31,7 @@ class InstallerTests(unittest.TestCase):
             f"TOOLSHED_DOWNLOAD_DIR={shlex.quote(str(self.downloads))}\n"
             f"TOOLSHED_BIN_DIR={shlex.quote(str(self.bin))}\n"
             f"TOOLSHED_OPT_DIR={shlex.quote(str(self.root / 'opt'))}\n"
+            f"TOOLSHED_STATE_DIR={shlex.quote(str(self.root / 'state'))}\n"
             f"TOOLSHED_CLAUDE_SETTINGS={shlex.quote(str(self.root / 'home/.claude/settings.json'))}\n"
         )
         self.archive = self.root / "fixture.zip"
@@ -229,15 +230,14 @@ class InstallerTests(unittest.TestCase):
             env=self.env, capture_output=True, text=True, timeout=30,
         )
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("No pinned bun checksum for 1.4.4/linux-aarch64", result.stderr)
+        self.assertIn("No recorded bun version for linux-aarch64", result.stderr)
         self.assertFalse(self.calls.exists())
         self.assertFalse(self.bin.exists())
 
     def test_unpinned_bun_version_fails_before_download(self):
         installer = [self.repo / "lib/install-tool.sh", "bun"]
-        (self.repo / "pins/bun").write_text("9.9.9\n")
         result = subprocess.run(
-            installer, cwd=self.root, env=self.env,
+            installer, cwd=self.root, env=dict(self.env, TOOLSHED_OVERRIDE_TOOL_VERSION='9.9.9'),
             capture_output=True, text=True, timeout=30,
         )
         self.assertNotEqual(result.returncode, 0)
@@ -253,7 +253,6 @@ class InstallerTests(unittest.TestCase):
         archive_digest = hashlib.sha256(self.archive.read_bytes()).hexdigest()
         binary_digest = hashlib.sha256(binary).hexdigest()
         installer = [self.repo / "lib/install-tool.sh", "bun"]
-        original_pin = (self.repo / "pins/bun").read_text()
         with (self.repo / 'metadata/artifacts/bun.psv').open('a') as f:
             f.write(f'9.9.9|/linux-aarch64/archive/zip|{archive_digest}|\n')
         uname = self.commands / "uname"
@@ -264,7 +263,10 @@ class InstallerTests(unittest.TestCase):
             capture_output=True, text=True, timeout=30,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual((self.repo / "pins/bun").read_text(), original_pin)
+        self.assertEqual((self.root / "state/installed/bun").read_text(), "9.9.9\n")
+        log = (self.root / "state/install.log").read_text().splitlines()
+        self.assertEqual(log[0], "time|tool|version|platform|selection|result")
+        self.assertRegex(log[1], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ\|bun\|9\.9\.9\|linux-aarch64\|override\|installed$")
         self.assertEqual((self.bin / "bun").read_bytes(), binary)
         self.assertEqual((self.downloads / "linux-aarch64/github.com/oven-sh/bun/releases/download/bun-v9.9.9/bun-linux-aarch64.zip").read_bytes(), self.archive.read_bytes())
         self.assert_no_temporary_files()
@@ -286,15 +288,29 @@ class InstallerTests(unittest.TestCase):
         self.assertNotEqual(self.run_helper(f"binary_is_installed tool {digest}").returncode, 0)
 
     def test_version_selection_and_invalid_override(self):
-        default = (self.repo / "pins/bun").read_text().strip()
-        result = self.run_helper('select_install_version bun')
-        self.assertEqual(result.stdout.strip(), default)
-        result = self.run_helper('select_install_version bun', TOOLSHED_OVERRIDE_TOOL_VERSION='9.9.9')
+        # The default is the newest recorded version known for at least eight days, else the oldest recorded one.
+        select = 'source "${TEST_LIBRARY%/*}/tool.sh"; tool_settings bun; select_tool_version'
+        table = self.repo / 'metadata/artifacts/bun.psv'
+        recent = subprocess.run(['date', '-u', '-d', '-1 day', '+%Y-%m-%dT%H:%M:%SZ'],
+                                capture_output=True, text=True, check=True).stdout.strip()
+        def records(*rows):
+            table.write_text('version|artifact|sha256|discovered_at\n' + ''.join(
+                f'{version}|/linux-x64/archive/zip|{"a" * 64}|{stamp}\n' for version, stamp in rows))
+        records(('1.0.0', '2026-01-01T00:00:00Z'), ('1.1.0', '2026-01-02T00:00:00Z'), ('2.0.0', recent))
+        self.assertEqual(self.run_helper(select).stdout.strip(), '1.1.0')
+        records(('2.0.0', recent), ('2.1.0', recent))
+        self.assertEqual(self.run_helper(select).stdout.strip(), '2.0.0')
+        records(('1.0.0', '2026-01-01T00:00:00Z'), ('2.0.0', '2026-01-02T00:00:00Z'))
+        self.assertEqual(self.run_helper(select).stdout.strip(), '2.0.0')
+        result = self.run_helper(select, TOOLSHED_OVERRIDE_TOOL_VERSION='9.9.9')
         self.assertEqual(result.stdout.strip(), '9.9.9')
-        self.assertEqual((self.repo / 'pins/bun').read_text().strip(), default)
         for invalid in ('', '../1.2.3', 'latest'):
-            result = self.run_helper('select_install_version bun', TOOLSHED_OVERRIDE_TOOL_VERSION=invalid)
+            result = self.run_helper(select, TOOLSHED_OVERRIDE_TOOL_VERSION=invalid)
             self.assertNotEqual(result.returncode, 0)
+        records()
+        result = self.run_helper(select)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('No recorded bun version for linux-x64', result.stderr)
 
     def test_override_without_recorded_checksum_rejected_before_download(self):
         result = subprocess.run([self.repo / 'lib/install-tool.sh', 'bun'], cwd=self.root,
@@ -358,7 +374,6 @@ class InstallerTests(unittest.TestCase):
         binary = f"#!/bin/sh\nprintf '{version} (Claude Code)\\n'\n".encode()
         (release / "claude").write_bytes(binary)
         (release / "latest").write_text(version)
-        (self.repo / "pins/claude").write_text("2.1.322\n")
         (release / "key.asc").write_text("31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE")
         digest = hashlib.sha256(binary).hexdigest()
         self.write_mock_manifest(release, {"version": version, "platforms": {
@@ -446,7 +461,7 @@ elif '--import' not in sys.argv:
         provenance = json.loads((self.repo / "metadata/provenance/claude.json").read_text())
         self.assertEqual(provenance["2.1.323/linux-aarch64"]["checksum_url"],
                          "https://downloads.claude.ai/claude-code-releases/2.1.323/manifest.json")
-        self.assertEqual((self.repo / "pins/claude").read_text(), "2.1.322\n")
+        self.assertFalse((self.root / "state").exists())
         self.assertFalse(self.bin.exists())
         releases = self.downloads / "linux-x64/downloads.claude.ai/claude-code-releases/2.1.323"
         self.assertTrue((releases / "linux-x64/claude").exists())
@@ -616,7 +631,7 @@ elif '--import' not in sys.argv:
                     self.assertTrue((self.downloads / "linux-aarch64/downloads.claude.ai/claude-code-releases/2.1.322/linux-arm64/claude").exists())
                 else:
                     self.assertNotEqual(result.returncode, 0)
-                    self.assertIn("No pinned claude checksum for 2.1.322/darwin-aarch64", result.stderr)
+                    self.assertIn("No recorded claude version for darwin-aarch64", result.stderr)
 
     @unittest.skipUnless(os.environ.get("BUN_TEST_ARCHIVE"), "Set BUN_TEST_ARCHIVE to a real Bun archive")
     def test_real_bun_installation_and_repeat(self):

@@ -20,7 +20,7 @@ class NvmUpgradeTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.repo = self.root / 'checkout with spaces'
-        for name in ('tools', 'lib', 'pins', 'metadata'):
+        for name in ('tools', 'lib', 'metadata'):
             shutil.copytree(ROOT / name, self.repo / name)
         self.nvm = self.root / 'nvm with spaces'
         self.nvm.mkdir()
@@ -49,7 +49,7 @@ class NvmUpgradeTests(unittest.TestCase):
         artifact_table.write_text(artifact_table.read_text().replace('6601b5bbd0af01a2faf17267e73e02b0e44f3b4fcdb85cf8f4602c6a0791909b', digest))
         (self.repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(value))}' for key, value in (
             ('TOOLSHED_NVM_DIR', self.nvm), ('TOOLSHED_NVM_GIT_DIR', self.git_cache), ('TOOLSHED_DOWNLOAD_DIR', self.root / 'cache'),
-            ('TOOLSHED_OPT_DIR', self.root / 'opt'), ('TOOLSHED_BIN_DIR', self.root / 'bin'))) + '\n')
+            ('TOOLSHED_OPT_DIR', self.root / 'opt'), ('TOOLSHED_STATE_DIR', (self.root / 'opt').parent / 'state'), ('TOOLSHED_BIN_DIR', self.root / 'bin'))) + '\n')
         commands = self.root / 'commands'
         commands.mkdir()
         curl = commands / 'curl'

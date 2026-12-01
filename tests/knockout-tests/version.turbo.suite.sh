@@ -47,7 +47,7 @@ t_unknown_scheme_fails() {
     error=$( (version_valid 1.2.3 semver) 2>&1) && fail 'old scheme name semver accepted'
     [[ $error == *'Unknown version scheme: semver'* ]] || fail "unexpected error: $error"
     declare -gA tool=([version_scheme]=semver)
-    ! (read_version_pin java25) 2>/dev/null || fail 'descriptor with old scheme name accepted'
+    ! (version_valid 1.2.3) 2>/dev/null || fail 'descriptor with old scheme name accepted'
 }
 
 t_jdk_display_and_recorded_forms() {

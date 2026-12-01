@@ -9,12 +9,18 @@ source "$TESTSUITE_DIR/../../lib/shed.sh"
 source "$TESTSUITE_DIR/lib/helpers.sh"
 repository=$toolshed_root
 
-# A repository from setup_repo plus pins and empty TOOLSHED_* directories under the case directory.
+# A repository from setup_repo plus empty TOOLSHED_* directories under the case directory.
 setup_shed() {
     setup_repo
-    mkdir -p -- "$repo/pins" "$case_dir/bin" "$case_dir/opt" "$case_dir/nvm"
-    printf '1.2.9\n' > "$repo/pins/demo"
+    mkdir -p -- "$case_dir/bin" "$case_dir/opt" "$case_dir/nvm"
     TOOLSHED_BIN_DIR="$case_dir/bin" TOOLSHED_OPT_DIR="$case_dir/opt" TOOLSHED_NVM_DIR="$case_dir/nvm"
+    TOOLSHED_STATE_DIR="$case_dir/state dir"
+    platform_string() { echo linux-x64; }
+}
+
+# Replace demo's discovery time of VERSION with STAMP.
+stamp_demo() {
+    sed -i -E "s/^($1\\|[^|]*\\|[^|]*\\|)[^|]*\$/\\1$2/" "$repo/metadata/artifacts/demo.psv"
 }
 
 # Write an executable script PATH with BODY.
@@ -91,31 +97,50 @@ PSV
     assert_eq "$(complete_versions darwin-x64)" '4.0.0 2026-04-01T00:00:00Z' darwin
 }
 
-t_target_version_respects_delay_and_pin() {
-    echo "# the newest complete version, held back until discovered DELAY days ago unless pinned"
+t_default_version_respects_delay_and_current() {
+    echo "# the newest complete version known DELAY days ago, the installed one, else the oldest recorded one"
+    local now
+    now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
     setup_shed
     tool_settings demo
-    assert_eq "$(target_version)" 1.3.0 newest
-    printf '1.2.10|/linux-x64/archive/tar.gz|2222222222222222222222222222222222222222222222222222222222222222|%s\n' \
-        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$case_dir/row"
-    sed -i '3d' "$repo/metadata/artifacts/demo.psv"
-    cat "$case_dir/row" >> "$repo/metadata/artifacts/demo.psv"
-    assert_eq "$(target_version 8)" 1.2.9 delayed
-    printf '1.2.10\n' > "$repo/pins/demo"
-    assert_eq "$(target_version 8)" 1.2.10 pinned
+    assert_eq "$(default_version 0)" 1.3.0 newest
+    assert_eq "$(default_version 8)" 1.2.10 'unstamped 1.3.0 held back'
+    stamp_demo 1.2.10 "$now"
+    assert_eq "$(default_version 8)" 1.2.9 delayed
+    assert_eq "$(default_version 8 1.2.10)" 1.2.10 'installed stays eligible'
+    stamp_demo 1.2.9 "$now"
+    assert_eq "$(default_version 8)" 1.2.9 'none settled: oldest'
+    tool[version_prefix]=1.3.
+    assert_eq "$(default_version 8)" 1.3.0 prefix
+    tool[version_prefix]=''
+    installed[demo]=1.2.10
+    assert_eq "$(target_version 8)" 1.2.10 'target keeps the installed version'
     rm -- "$repo/metadata/artifacts/demo.psv"
-    assert_eq "$(target_version)" '' 'no records'
+    assert_eq "$(default_version)" '' 'no records'
+}
+
+t_select_tool_version() {
+    echo "# the override wins and must be valid; without records there is no default"
+    setup_shed
+    tool_settings demo
+    assert_eq "$(select_tool_version)" 1.2.10 default
+    assert_eq "$(TOOLSHED_OVERRIDE_TOOL_VERSION=1.2.9 select_tool_version)" 1.2.9 override
+    ! (TOOLSHED_OVERRIDE_TOOL_VERSION=latest select_tool_version) 2>/dev/null || fail 'invalid override accepted'
+    tool[selected]=1.2.9
+    assert_eq "$(select_tool_version)" 1.2.9 'chosen by install_tool'
+    unset 'tool[selected]'
+    rm -- "$repo/metadata/artifacts/demo.psv"
+    ! (select_tool_version) 2>/dev/null || fail 'default without records'
 }
 
 t_recorded_versions_lists_all_platforms() {
-    echo "# recorded_versions lists the pin and every recorded non-license version, ascending"
+    echo "# recorded_versions lists every recorded non-license version, ascending"
     setup_shed
-    printf '1.2.8\n' > "$repo/pins/demo"
     printf '2.0.0|/license|aa|\n2.1.0|/darwin-x64/archive/tar.gz|aa|\n' >> "$repo/metadata/artifacts/demo.psv"
     tool_settings demo
-    assert_eq "$(recorded_versions | paste -sd, -)" 1.2.8,1.2.9,1.2.10,1.3.0,2.1.0 versions
+    assert_eq "$(recorded_versions | paste -sd, -)" 1.2.9,1.2.10,1.3.0,2.1.0 versions
     tool[version_prefix]=1.2.
-    assert_eq "$(recorded_versions | paste -sd, -)" 1.2.8,1.2.9,1.2.10 prefix
+    assert_eq "$(recorded_versions | paste -sd, -)" 1.2.9,1.2.10 prefix
 }
 
 t_recorded_versions_follow_the_scheme() {
@@ -207,27 +232,41 @@ t_detect_nvm_and_node() {
     assert_eq "$(node_versions | sort -V | paste -sd, -)" 24.9.0,24.10.1 versions
 }
 
-t_move_pin_keeps_permissions() {
-    echo "# move_pin replaces the pin atomically and keeps its mode"
+t_record_install_writes_state_and_log() {
+    echo "# record_install replaces installed/NAME atomically and appends to install.log; failures only log"
+    local log
     setup_shed
-    chmod 640 -- "$repo/pins/demo"
-    move_pin demo 1.2.10
-    assert_eq "$(< "$repo/pins/demo")|$(stat -c %a -- "$repo/pins/demo")" '1.2.10|640' pin
-    assert_eq "$(find "$repo/pins" -name '.*' | wc -l)" 0 'temporary files'
+    assert_eq "$(installed_record demo)" '' 'nothing recorded'
+    record_install demo 1.2.9 default
+    record_install demo 1.2.10 update
+    record_install demo 1.3.0 update failed
+    assert_eq "$(installed_record demo)" 1.2.10 state
+    log=$(cut -d'|' -f2- < "$TOOLSHED_STATE_DIR/install.log")
+    assert_eq "$log" 'tool|version|platform|selection|result
+demo|1.2.9|linux-x64|default|installed
+demo|1.2.10|linux-x64|update|installed
+demo|1.3.0|linux-x64|update|failed' log
+    [[ $(sed -n 2p "$TOOLSHED_STATE_DIR/install.log") =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:]{8}Z\| ]] || fail 'time'
+    assert_eq "$(find "$TOOLSHED_STATE_DIR" -name '.*' | wc -l)" 0 'temporary files'
+    record_install multi 2.0.0 override
+    assert_eq "$(shed_log demo | wc -l)" 4 'filtered log'
+    assert_eq "$(shed_log | tail -n 1 | cut -d'|' -f2-3)" 'multi|2.0.0' 'whole log'
 }
 
 t_available_and_readme_table() {
-    echo "# shed available shows the pin, installed version and recorded version count"
+    echo "# shed available shows the default, installed version and recorded version count, not detect=none tools"
     setup_shed
+    printf 'kind=scripted\ndetect=none\n' > "$repo/tools/self.sh"
+    rm -- "$repo/tools/multi.sh"
     local header='TOOL         DEFAULT          INSTALLED        RECORDED VERSIONS'
     assert_eq "$(shed_available)" "$header
-demo         1.2.9            -                3" absent
+demo         1.2.10           -                3" absent
     script "$case_dir/bin/demo" 'echo 1.2.8'
     assert_eq "$(shed_available)" "$header
-demo         1.2.9            1.2.8            3" installed
+demo         1.2.10           1.2.8            3" installed
     script "$case_dir/bin/demo" 'echo no version'
     assert_eq "$(shed_available)" "$header
-demo         1.2.9            ?                3" unreadable
+demo         1.2.10           ?                3" unreadable
     assert_eq "$(readme_tools_table | tail -n 1)" '| [demo](tools/demo.sh) | 1.3.0 | Verified executable in bin |' readme
 }
 
@@ -255,14 +294,15 @@ t_repository_descriptors_are_complete() {
     done
 }
 
-t_repository_pins_are_recorded() {
-    echo "# every pin has a descriptor and is a recorded version"
-    local pin
+t_repository_tools_have_a_default() {
+    echo "# every versioned descriptor has a recorded default version for linux-x64"
+    local name
     toolshed_root=$repository
-    for pin in "$repository"/pins/*; do
-        tool_settings "${pin##*/}"
-        recorded_versions | grep -qxF -- "$(pinned_version "${pin##*/}")" || fail "${pin##*/}: pin not recorded"
-    done
+    platform_string() { echo linux-x64; }
+    while IFS= read -r name; do
+        tool_settings "$name"
+        [[ $(default_version "$default_delay_days") ]] || fail "$name: no recorded default"
+    done < <(versioned_tool_names)
 }
 
 t_repository_component_alias() {

@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/lib/install.sh"
+source "$_installer_library_dir/tool.sh"
 toolshed_init
-version=$(read_version_pin nvm)
+tool_settings nvm
+version=$(select_tool_version)
 platform=$(platform_string)
 source "$_installer_library_dir/../metadata/nvm.sh"
 commit=${git_commit[$version]:-}

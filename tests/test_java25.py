@@ -51,20 +51,19 @@ class JavaInstallerTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.repo = self.root / 'repository with spaces'
-        for name in ('tools', 'lib', 'metadata', 'pins', 'profile.d'):
+        for name in ('tools', 'lib', 'metadata', 'profile.d'):
             shutil.copytree(ROOT / name, self.repo / name)
         self.cache, self.bin, self.opt = (self.root / name for name in ('cache', 'bin', 'opt'))
-        (self.repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR', self.cache), ('TOOLSHED_BIN_DIR', self.bin), ('TOOLSHED_OPT_DIR', self.opt)]) + '\n')
+        (self.repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR', self.cache), ('TOOLSHED_BIN_DIR', self.bin), ('TOOLSHED_OPT_DIR', self.opt), ('TOOLSHED_STATE_DIR', (self.opt).parent / 'state')]) + '\n')
         self.archive = self.root / 'java.tar.gz'
         self.digest = jdk_archive(self.archive, '25.0.5', 8)
-        # Keep only the pinned release, with the fake archive's digest and without its license.
+        # Keep only the 25.0.5 release, with the fake archive's digest and without its license.
         self.table = self.repo / 'metadata/artifacts/java25.psv'
         lines = self.table.read_text().splitlines(True)
         self.table.write_text(lines[0] + ''.join(
             re.sub(r'\|[0-9a-f]{64}\|', f'|{self.digest}|', row) for row in lines[1:]
             if row.startswith('25.0.5|/linux-x64/')))
         shutil.rmtree(self.repo / 'metadata/license')
-        (self.repo / 'pins/java25').write_text('25.0.5\n')
         self.api = self.root / 'api.json'
         self.set_api(adoptium_release('25.0.5', 8, self.digest, security=5))
         commands = self.root / 'commands'
@@ -116,7 +115,7 @@ esac
         result = self.run_tool('discover', 'java25')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, '25.0.5\n')
-        self.assertEqual((self.repo / 'pins/java25').read_text(), '25.0.5\n')
+        self.assertFalse((self.root / 'state').exists())
         self.assertFalse((self.bin / 'javac').exists())
         licenses = list((self.repo / 'metadata/license').glob('*.name.txt'))
         self.assertEqual(len(licenses), 1)
@@ -178,8 +177,7 @@ esac
         self.assertFalse(self.opt.exists())
 
     def test_reject_unpinned_and_invalid_versions(self):
-        (self.repo / 'pins/java25').write_text('25.0.6\n')
-        result = self.run_tool('install', 'java25')
+        result = self.run_tool('install', 'java25', TOOLSHED_OVERRIDE_TOOL_VERSION='25.0.6')
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('No pinned', result.stderr)
         for version in ('25', '25.0', '25.0.5.1.0.1', '25.0.5-ea'):

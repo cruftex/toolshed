@@ -170,9 +170,10 @@ maven_latest() {
     version=$(grep -oE "<version>${line//./\\.}\.(0|[1-9][0-9]*)</version>" "$staging/metadata.xml" |
         sed -E 's#</?version>##g' | sort -t. -k3,3n | tail -n 1)
     [[ $version ]] || _installer_fail "No stable Maven release found for $line."
-    current=$(read_version_pin "${tool[name]}")
-    [[ $current == "$line."* ]] || _installer_fail 'Invalid Maven release line in pin.'
-    (( ${version##*.} >= ${current##*.} )) || _installer_fail 'Release metadata would downgrade the Maven pin.'
+    current=$(complete_versions linux-x64 | awk '{print $1}' | version_max)
+    [[ -z $current || $current == "$line."* ]] || _installer_fail "Invalid recorded Maven $line version: $current"
+    [[ -z $current ]] || (( ${version##*.} >= ${current##*.} )) ||
+        _installer_fail "Release metadata would go back from recorded Maven $current."
     url=$(tool_url "$version" linux-x64)
     _installer_download "$url.sha512" "$staging/checksum"
     published=$(cat "$staging/checksum")

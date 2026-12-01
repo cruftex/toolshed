@@ -83,14 +83,14 @@ Run `shed install codex` to install Codex 0.169.0 and its matching
 `codex-code-mode-host` on Linux x86_64 with glibc. Both executables are installed
 in `TOOLSHED_BIN_DIR`; verified cached archives are reused when needed.
 
-Bun and Vegeta use the same metadata layout: their pins are in `pins/`, and
+Bun and Vegeta use the same metadata layout (pins were in `pins/` until the default became recorded metadata), and
 source archive digests are in `metadata/artifacts/`. Explicit updates use
 `shed discover bun` or `shed discover vegeta`. They verify archives
 against GitHub release digests and record source checksums without running the
 installer. Vegeta's updater downloads all four supported
 platform archives. These GitHub digests rely on release metadata over HTTPS.
 
-The Codex pin is in `pins/codex`; the source archive digests for both
+The Codex pin was in `pins/codex`; the source archive digests for both
 components are in `metadata/artifacts/codex.psv`.
 Run `shed discover codex` to explicitly update Codex. It reads the latest
 stable GitHub release, verifies both downloaded archives against GitHub's release
@@ -167,8 +167,8 @@ Run `shed discover maven39` or `shed discover maven310` to explicitly
 update a release line to its latest stable patch. Each updater reads Maven
 Central release metadata, downloads the Apache archive, compares its SHA-512
 with Apache’s published checksum, checks its version, records its SHA-256 and
-leaves the pin and installation unchanged. This trusts both sources over HTTPS. Normal
-installers use only the recorded pins and never discover releases.
+leaves installations unchanged. This trusts both sources over HTTPS. Normal
+installers use only recorded versions and never discover releases.
 
 On 2026-11-14 both archives were downloaded and their locally calculated SHA-512
 matched Apache's published checksums. Their SHA-256 values are:

@@ -18,10 +18,10 @@ class MavenTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.repo = self.root / 'repository with spaces'
-        for name in ('tools', 'lib', 'metadata', 'pins'):
+        for name in ('tools', 'lib', 'metadata'):
             shutil.copytree(ROOT / name, self.repo / name)
         self.cache, self.bin, self.opt = (self.root / name for name in ('cache', 'bin', 'opt'))
-        (self.repo / 'env').write_text('\n'.join(f'{k}={shlex.quote(str(v))}' for k, v in [('TOOLSHED_DOWNLOAD_DIR', self.cache), ('TOOLSHED_BIN_DIR', self.bin), ('TOOLSHED_OPT_DIR', self.opt)]) + '\n')
+        (self.repo / 'env').write_text('\n'.join(f'{k}={shlex.quote(str(v))}' for k, v in [('TOOLSHED_DOWNLOAD_DIR', self.cache), ('TOOLSHED_BIN_DIR', self.bin), ('TOOLSHED_OPT_DIR', self.opt), ('TOOLSHED_STATE_DIR', (self.opt).parent / 'state')]) + '\n')
         self.archive = self.root / 'archive.tar.gz'
         body = b'#!/bin/sh\necho "Apache Maven 3.9.17 (test)"\n'
         with tarfile.open(self.archive, 'w:gz') as archive:
@@ -53,8 +53,7 @@ esac
     def test_updater_selects_latest_patch_and_installs(self):
         result = self.run_tool('discover', 'maven39')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual((self.repo / 'pins/maven39').read_text(), '3.9.16\n')
-        self.assertEqual((self.repo / 'pins/maven310').read_text(), '3.10.0\n')
+        self.assertFalse((self.root / 'state').exists())
         self.assertIn(self.digest, (self.repo / 'metadata/artifacts/maven.psv').read_text())
         self.assertFalse(self.bin.exists())
         self.env['TOOLSHED_OVERRIDE_TOOL_VERSION'] = '3.9.17'
@@ -71,8 +70,8 @@ esac
         self.assertTrue((self.bin / 'mvn39').is_symlink())
 
     def test_both_tracks_keep_their_own_entry_points(self):
-        for pin, version, installer in [('maven39', '3.9.16', 'maven39'),
-                                        ('maven310', '3.10.0', 'maven310')]:
+        for version, installer in [('3.9.16', 'maven39'), ('3.10.0', 'maven310')]:
+            self.env['TOOLSHED_OVERRIDE_TOOL_VERSION'] = version
             executable = self.opt / 'maven' / version / 'bin/mvn'
             executable.parent.mkdir(parents=True)
             executable.write_text(f'#!/bin/sh\necho "Apache Maven {version} (test)"\n')
@@ -83,17 +82,17 @@ esac
         self.assertEqual((self.bin / 'mvn310').resolve(), self.opt / 'maven/3.10.0/bin/mvn')
         self.assertEqual((self.bin / 'mvn').resolve(), self.opt / 'maven/3.10.0/bin/mvn')
 
-    def test_bad_publisher_checksum_preserves_pin_and_executable(self):
+    def test_bad_publisher_checksum_preserves_records_and_executable(self):
         self.bin.mkdir()
         (self.bin / 'mvn').write_text('existing')
         self.env['TEST_SHA512'] = '0' * 128
         result = self.run_tool('discover', 'maven39')
         self.assertNotEqual(result.returncode, 0)
-        self.assertEqual((self.repo / 'pins/maven39').read_text(), '3.9.16\n')
+        self.assertFalse((self.root / 'state').exists())
         self.assertEqual((self.bin / 'mvn').read_text(), 'existing')
 
     def test_missing_archive_pin_rejected(self):
-        (self.repo / 'pins/maven39').write_text('3.9.17\n')
+        self.env['TOOLSHED_OVERRIDE_TOOL_VERSION'] = '3.9.17'
         result = self.run_tool('install', 'maven39')
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('No pinned', result.stderr)

@@ -33,10 +33,14 @@ use repository-recorded verification metadata.
   A version string alone is insufficient. Still repair missing entry-point links.
 - Store archive and executable digests in Bash associative arrays named
   `archive_sha256` and `binary_sha256`, keyed by `<version>/<platform>` (for example,
-  `1.4.4/linux-x64`). Select both using the pinned version and detected platform.
+  `1.4.4/linux-x64`). Select both using the selected version and detected platform.
   Reject missing entries before downloading or installing; never fall back to
-  another version or platform. Add tested entries to support additional pairs
-  while retaining the explicit default version pin.
+  another version or platform. Add tested entries to support additional pairs.
+- There are no pin files. Without `TOOLSHED_OVERRIDE_TOOL_VERSION`, the version is derived from the recorded
+  metadata (`default_version`/`select_tool_version` in `lib/tool.sh`): the newest version complete for the
+  platform and discovered at least eight days ago, else the oldest recorded one. Never modify the checkout
+  during installs or updates; `install_tool` records each installation in `TOOLSHED_STATE_DIR` (`installed/<tool>`
+  and `install.log`, via `record_install`).
 - Keep caches version-specific. Download through temporary files and only promote
   verified files. Fail without replacing installed executables on download,
   checksum, extraction, or version-check errors.
@@ -77,7 +81,7 @@ use repository-recorded verification metadata.
   discovery writes it to the optional fifth `url` column of `metadata/artifacts/<tool>.psv`. A recorded URL takes
   precedence over the `url` template; `url=recorded` requires one. `root='*'` takes an `opt` archive's single
   top-level directory as the package root.
-- `version_scheme` says how a tool writes its versions; pins, overrides, discovery and `shed` validate and parse
+- `version_scheme` says how a tool writes its versions; overrides, records, discovery and `shed` validate and parse
   versions with it (`version_valid`, `version_regex` in `lib/install.sh`; `version_in` in `lib/shed.sh`).
   `semver2` (default) is the SemVer 2.0.0 version core `X.Y.Z`, without pre-release or build parts. `jdk-jep322` is
   JEP 322 with three to five parts (`25.0.5.1`), GA recorded as `25.0.0`; JDKs print it without trailing zero parts

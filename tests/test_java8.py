@@ -35,11 +35,11 @@ class Java8InstallerTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.repo = self.root / 'repository with spaces'
-        for name in ('tools', 'lib', 'metadata', 'pins', 'profile.d'):
+        for name in ('tools', 'lib', 'metadata', 'profile.d'):
             shutil.copytree(ROOT / name, self.repo / name)
         self.cache, self.bin, self.opt = (self.root / name for name in ('cache dir', 'bin dir', 'opt dir'))
         (self.repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(value))}' for key, value in [
-            ('TOOLSHED_DOWNLOAD_DIR', self.cache), ('TOOLSHED_BIN_DIR', self.bin), ('TOOLSHED_OPT_DIR', self.opt)]) + '\n')
+            ('TOOLSHED_DOWNLOAD_DIR', self.cache), ('TOOLSHED_BIN_DIR', self.bin), ('TOOLSHED_OPT_DIR', self.opt), ('TOOLSHED_STATE_DIR', (self.opt).parent / 'state')]) + '\n')
         self.archive = self.root / 'java8.tar.gz'
         self.digest = java8_archive(self.archive)
         self.table = self.repo / 'metadata/artifacts/java8.psv'
@@ -126,7 +126,7 @@ esac
         result = self.run_tool('discover', 'java8')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, '8.0.514\n')
-        self.assertEqual((self.repo / 'pins/java8').read_text(), '8.0.514\n')
+        self.assertFalse((self.root / 'state').exists())
         self.assertFalse((self.repo / 'metadata/java8-builds').exists())
         licenses = list((self.repo / 'metadata/license').glob('*.name.txt'))
         self.assertEqual([path.read_text() for path in licenses], ['gpl-2.0-classpath\n'])

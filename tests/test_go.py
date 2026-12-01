@@ -18,9 +18,9 @@ class GoInstallerTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='go install ') as temp:
             root = Path(temp)
             repo = root / 'repo'
-            for name in ('tools', 'lib', 'metadata', 'pins'):
+            for name in ('tools', 'lib', 'metadata'):
                 shutil.copytree(ROOT / name, repo / name)
-            values = [('TOOLSHED_DOWNLOAD_DIR', 'cache'), ('TOOLSHED_BIN_DIR', 'bin'), ('TOOLSHED_OPT_DIR', 'opt')]
+            values = [('TOOLSHED_DOWNLOAD_DIR', 'cache'), ('TOOLSHED_BIN_DIR', 'bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state')]
             (repo / 'env').write_text('\n'.join(f'{k}={shlex.quote(str(root / v))}' for k, v in values) + '\n')
             archive = root / 'go1.28.1.linux-amd64.tar.gz'
             with tarfile.open(archive, 'w:gz') as tar:
@@ -46,12 +46,11 @@ if [[ $url == *'?'* ]]; then cp "$FIXTURE/release.json" "$out"; else cp "$FIXTUR
 ''')
             curl.chmod(0o755)
             env = dict(os.environ, PATH=f'{commands}:{os.environ["PATH"]}', FIXTURE=str(root))
-            pin = (repo / 'pins/go').read_text()
             for _ in range(2):
                 result = subprocess.run([repo / 'lib/discover-tool.sh', 'go'], cwd=root, env=env, capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout.strip(), '1.28.1')
-            self.assertEqual((repo / 'pins/go').read_text(), pin)
+            self.assertFalse((root / 'state').exists())
             self.assertEqual((repo / 'metadata/artifacts/go.psv').read_text().count('1.28.1|/linux-x64/archive/tar.gz|'), 1)
             env['TOOLSHED_OVERRIDE_TOOL_VERSION'] = '1.28.1'
             curl.rename(commands / 'disabled-curl')

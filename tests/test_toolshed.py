@@ -22,7 +22,7 @@ class ToolshedCommandTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='shed offline ') as tmp:
             root = Path(tmp)
             repo = root / 'checkout with spaces'
-            for directory in ('bin', 'tools', 'lib', 'metadata', 'pins'):
+            for directory in ('bin', 'tools', 'lib', 'metadata'):
                 shutil.copytree(ROOT / directory, repo / directory)
             bindir, cache = root / 'local bin', root / 'cache'
             bindir.mkdir()
@@ -33,12 +33,11 @@ class ToolshedCommandTests(unittest.TestCase):
             curl.chmod(0o755)
             (repo / 'env').write_text('\n'.join(
                 f'{key}={shlex.quote(str(value))}' for key, value in (
-                    ('TOOLSHED_BIN_DIR', bindir), ('TOOLSHED_OPT_DIR', root / 'opt'),
+                    ('TOOLSHED_BIN_DIR', bindir), ('TOOLSHED_OPT_DIR', root / 'opt'), ('TOOLSHED_STATE_DIR', (root / 'opt').parent / 'state'),
                     ('TOOLSHED_DOWNLOAD_DIR', cache), ('TOOLSHED_NVM_DIR', root / 'nvm'))) + '\n')
             old = bindir / 'bun'
             old.write_text('#!/bin/sh\necho 1.0.0\n')
             old.chmod(0o755)
-            (repo / 'pins/bun').write_text('1.0.0\n')
             binary = b'#!/bin/sh\necho 9.9.9\n'
             archive = cache / 'github.com/oven-sh/bun/releases/download/bun-v9.9.9/bun-linux-x64.zip'
             archive.parent.mkdir(parents=True)
@@ -54,14 +53,13 @@ class ToolshedCommandTests(unittest.TestCase):
             result = subprocess.run([repo / 'bin/shed', 'update'], cwd=root, env=env,
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual((repo / 'pins/bun').read_text(), '1.0.0\n')
+            self.assertEqual((root / 'state/installed/bun').read_text(), '1.0.0\n')
             self.assertFalse((root / 'network-called').exists())
             result = subprocess.run([repo / 'bin/shed', 'update', '--delay-days', '0'], cwd=root,
                                     env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual((repo / 'pins/bun').read_text(), '9.9.9\n')
+            self.assertEqual((root / 'state/installed/bun').read_text(), '9.9.9\n')
             old.write_text('#!/bin/sh\necho 1.0.0\n')
-            (repo / 'pins/bun').write_text('1.0.0\n')
             provenance.write_text(json.dumps({'9.9.9/linux-x64': {'discovered_at': '2000-01-01T00:00:00Z'}}))
             artifacts.write_text('version|artifact|sha256|discovered_at\n1.0.0|/linux-x64/archive/zip|' + 'b' * 64 + '|\n9.9.9|/linux-x64/archive/zip|' + hashlib.sha256(archive.read_bytes()).hexdigest() + '|2000-01-01T00:00:00Z\n')
             provenance.unlink()
@@ -69,7 +67,12 @@ class ToolshedCommandTests(unittest.TestCase):
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(old.read_bytes(), binary)
-            self.assertEqual((repo / 'pins/bun').read_text(), '9.9.9\n')
+            self.assertEqual((root / 'state/installed/bun').read_text(), '9.9.9\n')
+            log = (root / 'state/install.log').read_text().splitlines()
+            self.assertEqual([line.split('|')[1:] for line in log[1:]],
+                             [['bun', '1.0.0', 'linux-x64', 'detected', 'installed'],
+                              ['bun', '9.9.9', 'linux-x64', 'update', 'installed'],
+                              ['bun', '9.9.9', 'linux-x64', 'update', 'installed']])
             self.assertFalse((root / 'network-called').exists())
 
     def test_list_from_another_directory(self):
@@ -79,7 +82,7 @@ class ToolshedCommandTests(unittest.TestCase):
                                     capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('bun', result.stdout)
-        self.assertIn((ROOT / 'pins/bun').read_text().strip(), result.stdout)
+        self.assertRegex(result.stdout, r'(?m)^bun +\d+\.\d+\.\d+ ')
 
     def test_unknown_command_fails(self):
         result = subprocess.run([ROOT / 'bin/shed', 'missing'], capture_output=True, text=True)
@@ -93,14 +96,13 @@ class ToolshedCommandTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='shed status ') as tmp:
             root = Path(tmp)
             repo = root / 'checkout'
-            for directory in ('bin', 'tools', 'lib', 'pins', 'metadata'):
+            for directory in ('bin', 'tools', 'lib', 'metadata'):
                 shutil.copytree(ROOT / directory, repo / directory)
             (root / 'local bin').mkdir()
             (repo / 'env').write_text('\n'.join(
                 f'{key}={shlex.quote(str(root / value))}' for key, value in (
-                    ('TOOLSHED_BIN_DIR', 'local bin'), ('TOOLSHED_OPT_DIR', 'opt'),
+                    ('TOOLSHED_BIN_DIR', 'local bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state'),
                     ('TOOLSHED_DOWNLOAD_DIR', 'cache'), ('TOOLSHED_NVM_DIR', 'nvm'))) + '\n')
-            (repo / 'pins/bun').write_text('2.0.0\n')
             provenance = repo / 'metadata/provenance/bun.json'
             provenance.parent.mkdir(exist_ok=True)
             provenance.write_text(json.dumps({'3.0.0/linux-x64': {'discovered_at': '2000-01-01T00:00:00Z'}}))
@@ -129,7 +131,7 @@ class ToolshedCommandTests(unittest.TestCase):
             result = subprocess.run([shed, 'discover'], cwd=root, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('3.0.0 available and cached', result.stdout)
-            self.assertEqual((repo / 'pins/bun').read_text(), '2.0.0\n')
+            self.assertFalse((root / 'state').exists())
             self.assertIn('1.0.0', bun.read_text())
             self.assertFalse((root / 'install').exists())
             for command in ('update', 'discover'):
@@ -137,20 +139,18 @@ class ToolshedCommandTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual((root / 'install').read_text(), '3.0.0')
             self.assertEqual((root / 'discover').read_text(), 'unset')
-            self.assertEqual((repo / 'pins/bun').read_text(), '3.0.0\n')
+            self.assertEqual((root / 'state/installed/bun').read_text(), '3.0.0\n')
             self.assertIn('available and cached', result.stdout)
             self.assertNotIn('running discover-', result.stdout)
-            (repo / 'pins/bun').write_text('2.0.0\n')
             write_tool(repo, 'bun', 'tool_install() { echo "WARNING: installed bun differs" >&2; }\n')
             result = subprocess.run([shed, 'update'], cwd=root, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('WARNING: installed bun differs', result.stderr)
-            (repo / 'pins/bun').write_text('2.0.0\n')
             write_tool(repo, 'bun', 'tool_install() { echo "install failed" >&2; exit 1; }\n')
             result = subprocess.run([shed, 'update'], cwd=root, env=env, capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn('install failed', result.stderr)
-            self.assertEqual((repo / 'pins/bun').read_text(), '2.0.0\n')
+            self.assertTrue((root / 'state/install.log').read_text().endswith('|bun|3.0.0|linux-x64|update|failed\n'))
             write_tool(repo, 'bun', 'tool_install() { :; }\ntool_discover() { echo 3.0.0; }\n')
             nvm_dir = root / 'nvm'
             nvm_dir.mkdir()
@@ -167,13 +167,13 @@ class ToolshedCommandTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='shed pull ') as tmp:
             root = Path(tmp)
             repo = root / 'checkout with spaces'
-            for directory in ('bin', 'tools', 'lib', 'pins', 'metadata'):
+            for directory in ('bin', 'tools', 'lib', 'metadata'):
                 shutil.copytree(ROOT / directory, repo / directory)
             bindir = root / 'local bin'
             bindir.mkdir()
             (repo / 'env').write_text('\n'.join(
                 f'{key}={shlex.quote(str(value))}' for key, value in (
-                    ('TOOLSHED_BIN_DIR', bindir), ('TOOLSHED_OPT_DIR', root / 'opt'),
+                    ('TOOLSHED_BIN_DIR', bindir), ('TOOLSHED_OPT_DIR', root / 'opt'), ('TOOLSHED_STATE_DIR', (root / 'opt').parent / 'state'),
                     ('TOOLSHED_DOWNLOAD_DIR', root / 'cache'), ('TOOLSHED_NVM_DIR', root / 'nvm'))) + '\n')
             bun = bindir / 'bun'
             bun.write_text('#!/bin/sh\necho 1.0.0\n')
@@ -198,12 +198,12 @@ class ToolshedCommandTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='shed installer ') as tmp:
             root = Path(tmp)
             repo = root / 'checkout with spaces'
-            for directory in ('bin', 'tools', 'lib', 'metadata', 'pins'):
+            for directory in ('bin', 'tools', 'lib', 'metadata'):
                 shutil.copytree(ROOT / directory, repo / directory)
             bindir = root / 'local bin'
             (repo / 'env').write_text('\n'.join(
                 f'{key}={shlex.quote(str(root / value))}' for key, value in (
-                    ('TOOLSHED_BIN_DIR', 'local bin'), ('TOOLSHED_OPT_DIR', 'opt'),
+                    ('TOOLSHED_BIN_DIR', 'local bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state'),
                     ('TOOLSHED_DOWNLOAD_DIR', 'cache'))) + '\n')
             installer = [repo / 'bin/shed', 'install', 'toolshed']
             for _ in range(2):

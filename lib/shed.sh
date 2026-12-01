@@ -26,11 +26,6 @@ version_in() {
     else printf '%s\n' "${BASH_REMATCH[2]}"; fi
 }
 
-# Print the highest of the versions on stdin (one per line), or nothing.
-version_max() {
-    sort -V | tail -n 1
-}
-
 # Succeed if version A is higher than version B.
 version_greater() {
     [[ $1 != "$2" && $(printf '%s\n' "$1" "$2" | version_max) == "$1" ]]
@@ -51,12 +46,6 @@ tool_names() {
         file=${file##*/}
         printf '%s\n' "${file%.sh}"
     done | LC_ALL=C sort
-}
-
-# Print the pinned default version of tool NAME.
-pinned_version() {
-    trim "$(< "$toolshed_root/pins/$1")"
-    echo
 }
 
 shed_table() {
@@ -145,66 +134,29 @@ detect_installed() {
     done < <(tool_names)
 }
 
-# Print "VERSION NEWEST_DISCOVERED_AT" for each version of the loaded tool that has a digest for every component
-# on PLATFORM; the time is empty when a row has none.
-complete_versions() {
-    local table
-    table=$(shed_table)
-    [[ -f $table ]] || return 0
-    awk -F'|' -v platform="$1" -v prefix="${tool[version_prefix]:-}" -v components="${tool[components]:-}" '
-        BEGIN { required[""]; n = split(components, pairs, " ")
-                for (i = 1; i <= n; i++) { split(pairs[i], pair, "="); required[pair[1]] } }
-        NR > 1 && $3 != "" && index($1, prefix) == 1 {
-            split($2, parts, "/")
-            if (parts[2] != platform) next
-            have[$1, parts[1]]; versions[$1]
-            if ($4 == "") missing[$1]; else if ($4 > newest[$1]) newest[$1] = $4
-        }
-        END { for (v in versions) { complete = 1
-                  for (c in required) if (!((v, c) in have)) complete = 0
-                  if (complete) print v, (v in missing ? "" : newest[v]) } }' "$table"
-}
-
-# Print the version the loaded tool should be at: the newest complete recorded version.
-# With DELAY_DAYS > 0, versions other than the pin must have been discovered at least that long ago.
+# Print the version the loaded tool should be at: `default_version` for DELAY_DAYS, where the installed version
+# (if any) stays eligible so repairs work.
 target_version() {
-    local delay=${1:-0} pin platform version stamp cutoff
-    local -A stamps=()
-    local -a candidates=() eligible=()
-    pin=$(pinned_version "${tool[name]}")
-    if platform=$(platform_string 2> /dev/null); then
-        while read -r version stamp; do stamps[$version]=$stamp; done < <(complete_versions "$platform")
-    fi
-    candidates=("${!stamps[@]}")
-    if (( delay > 0 )); then
-        cutoff=$(date -u -d "-$delay days" +%Y-%m-%dT%H:%M:%SZ)
-        for version in "${candidates[@]}"; do
-            stamp=${stamps[$version]:-}
-            if [[ $version == "$pin" ]] || [[ $stamp && ! $stamp > $cutoff ]]; then eligible+=("$version"); fi
-        done
-        candidates=("${eligible[@]}")
-    fi
-    (( ${#candidates[@]} == 0 )) || printf '%s\n' "${candidates[@]}" | version_max
+    default_version "${1:-0}" "${installed[${tool[name]}]:-}"
 }
 
-# Atomically replace the pin of tool NAME with VERSION, keeping its permissions.
-move_pin() {
-    local path="$toolshed_root/pins/$1" temporary
-    temporary=$(mktemp "${path%/*}/.$1.XXXXXXXX") || return
-    _installer_temp_dirs+=("$temporary")
-    printf '%s\n' "$2" > "$temporary" && chmod --reference="$path" -- "$temporary" && mv -f -- "$temporary" "$path"
-}
-
-# Print the pin and every recorded version of the loaded tool, ascending.
+# Print every recorded version of the loaded tool, ascending.
 recorded_versions() {
     local table version
     table=$(shed_table)
-    {
-        pinned_version "${tool[name]}"
-        if [[ -f $table ]]; then awk -F'|' 'NR > 1 && $2 !~ /\/license$/ {print $1}' "$table"; fi
-    } | while IFS= read -r version; do
+    [[ -f $table ]] || return 0
+    awk -F'|' 'NR > 1 && $2 !~ /\/license$/ {print $1}' "$table" | while IFS= read -r version; do
         [[ $version != "${tool[version_prefix]:-}"* ]] || ! version_valid "$version" || printf '%s\n' "$version"
     done | sort -uV
+}
+
+# Print the names of the tools that have recorded versions (every descriptor except detect=none).
+versioned_tool_names() {
+    local name
+    while IFS= read -r name; do
+        tool_settings "$name"
+        [[ ${tool[detect]} == none ]] || printf '%s\n' "$name"
+    done < <(tool_names)
 }
 
 shed_available() {
@@ -213,8 +165,9 @@ shed_available() {
     while IFS= read -r name; do
         tool_settings "$name"
         version=$(detect_version)
-        printf '%-12s %-16s %-16s %s\n' "$name" "$(pinned_version "$name")" "${version:--}" "$(recorded_versions | wc -l)"
-    done < <(for name in "$toolshed_root"/pins/*; do [[ ! -f $name ]] || printf '%s\n' "${name##*/}"; done | LC_ALL=C sort)
+        printf '%-12s %-16s %-16s %s\n' "$name" "$(default_version "$default_delay_days")" "${version:--}" \
+            "$(recorded_versions | wc -l)"
+    done < <(versioned_tool_names)
 }
 
 shed_discoverable() {
@@ -228,7 +181,7 @@ shed_discoverable() {
 shed_installed() {
     local name known shown
     detect_installed
-    printf '%-12s %-16s %-16s %s\n' TOOL INSTALLED KNOWN UPDATE
+    printf '%-12s %-16s %-16s %-16s %s\n' TOOL INSTALLED RECORDED KNOWN UPDATE
     while IFS= read -r name; do
         tool_settings "$name"
         known=$(target_version)
@@ -237,12 +190,13 @@ shed_installed() {
             shown=$(node_versions | awk '$0 != "?"' | sort -rV; node_versions | awk '$0 == "?"')
             shown=${shown//$'\n'/,}
         fi
-        printf '%-12s %-16s %-16s %s\n' "$name" "$shown" "${known:-unavailable}" "$(version_status "${installed[$name]}" "$known")"
+        printf '%-12s %-16s %-16s %-16s %s\n' "$name" "$shown" "$(installed_record "$name" | grep . || echo -)" \
+            "${known:-unavailable}" "$(version_status "${installed[$name]}" "$known")"
     done < <(printf '%s\n' "${!installed[@]}" | LC_ALL=C sort | awk 'NF')
     (( ${#installed[@]} )) || echo 'No installed tools found in configured locations.'
 }
 
-# `shed update DELAY_DAYS` installs the newest eligible recorded version of each installed tool and moves its pin;
+# `shed update DELAY_DAYS` installs the newest eligible recorded version of each installed tool and records it;
 # `shed discover` looks for new releases of each installed tool. NVM goes first; failures make the result 1.
 shed_run() {
     local command=$1 delay=${2:-0} name version known found errors staging status failures=0
@@ -266,7 +220,13 @@ shed_run() {
             fi
             case $(version_status "$version" "$known") in
                 newer) echo "$name: $version is newer than recorded $known; unchanged"; continue ;;
-                no) if [[ $(pinned_version "$name") == "$known" ]]; then echo "$name: $version is current"; continue; fi ;;
+                no) # Already there: record an installation from before bookkeeping without reinstalling it.
+                    if [[ $(installed_record "$name") != "$known" ]] && ! record_install "$name" "$known" detected; then
+                        echo "$name: could not record $known" >&2
+                        failures=1
+                    fi
+                    echo "$name: $version is current"
+                    continue ;;
             esac
             if [[ $name == node24 && ${installed[nvm]:-} != "$(tool_settings nvm; target_version "$delay")" ]]; then
                 echo 'node24: configured NVM version must be repaired or upgraded first; skipped' >&2
@@ -275,8 +235,8 @@ shed_run() {
             fi
             echo "$name: installing $known..."
             status=0
-            found=$(TOOLSHED_OVERRIDE_TOOL_VERSION=$known "$toolshed_root/lib/install-tool.sh" "$name" 2> "$staging/errors") ||
-                status=$?
+            found=$(TOOLSHED_OVERRIDE_TOOL_VERSION=$known TOOLSHED_INSTALL_SELECTION=update \
+                "$toolshed_root/lib/install-tool.sh" "$name" 2> "$staging/errors") || status=$?
         else
             if [[ ${tool[discover]:-} == none ]]; then
                 echo "$name: no internet updater available; skipped"
@@ -290,19 +250,16 @@ shed_run() {
         errors=$(trim "$(< "$staging/errors")")
         if (( status )); then
             echo "$name: failed" >&2
+            [[ $command != update ]] || record_install "$name" "$known" update failed ||
+                echo "$name: could not log the failure" >&2
             [[ -z $errors ]] || printf '%s\n' "$errors" >&2
             failures=1
             continue
         fi
         [[ -z $errors ]] || printf '%s\n' "$errors" >&2
         if [[ $command == update ]]; then
-            if ! move_pin "$name" "$known"; then
-                echo "$name: installed $known, but could not update pin" >&2
-                failures=1
-                continue
-            fi
             installed[$name]=$known
-            echo "$name: installed $known; pin updated"
+            echo "$name: installed $known"
         else
             found=$(trim "$found")
             if ! version_valid "$found"; then
@@ -332,19 +289,28 @@ tool_strategy() {
     esac
 }
 
-# Print the README's Markdown table of pinned tools: latest recorded version and install strategy.
+# Print the README's Markdown table of tools: latest recorded version and install strategy.
 readme_tools_table() {
-    local path name strategy
+    local name strategy
     echo '| Tool | Latest recorded version | Install strategy |'
     echo '| --- | --- | --- |'
-    for path in "$toolshed_root"/pins/*; do
-        name=${path##*/}
-        [[ -f $path ]] || continue
+    while IFS= read -r name; do
         tool_settings "$name"
         strategy=$(tool_strategy)
         if [[ -f $toolshed_root/profile.d/$name.sh ]]; then
             strategy+="; source [\`profile.d/$name.sh\`](profile.d/$name.sh)"
         fi
         printf '| [%s](tools/%s.sh) | %s | %s |\n' "$name" "$name" "$(recorded_versions | tail -n 1)" "$strategy"
-    done
+    done < <(versioned_tool_names)
+}
+
+# `shed log [TOOL]`: print the local install log, optionally only the lines of TOOL.
+shed_log() {
+    local path="$TOOLSHED_STATE_DIR/install.log"
+    [[ -f $path ]] || { echo 'No installations recorded.'; return 0; }
+    if (( $# )); then
+        awk -F'|' -v tool="$1" 'NR == 1 || $2 == tool' "$path"
+    else
+        cat -- "$path"
+    fi
 }

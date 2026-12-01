@@ -120,12 +120,94 @@ tool_root() {
     [[ -d $_directory/$_tool_root ]] || _installer_fail "Missing $_tool_root in ${tool[name]} archive."
 }
 
+# Print the highest of the versions on stdin (one per line), or nothing.
+version_max() {
+    sort -V | tail -n 1
+}
+
+# Print "VERSION NEWEST_DISCOVERED_AT" for each version of the loaded tool that has a digest for every component
+# on PLATFORM; the time is empty when a row has none.
+complete_versions() {
+    local table="$toolshed_root/metadata/artifacts/${tool[table]}.psv"
+    [[ -f $table ]] || return 0
+    awk -F'|' -v platform="$1" -v prefix="${tool[version_prefix]:-}" -v components="${tool[components]:-}" '
+        BEGIN { required[""]; n = split(components, pairs, " ")
+                for (i = 1; i <= n; i++) { split(pairs[i], pair, "="); required[pair[1]] } }
+        NR > 1 && $3 != "" && index($1, prefix) == 1 {
+            split($2, parts, "/")
+            if (parts[2] != platform) next
+            have[$1, parts[1]]; versions[$1]
+            if ($4 == "") missing[$1]; else if ($4 > newest[$1]) newest[$1] = $4
+        }
+        END { for (v in versions) { complete = 1
+                  for (c in required) if (!((v, c) in have)) complete = 0
+                  if (complete) print v, (v in missing ? "" : newest[v]) } }' "$table"
+}
+
+# Print the default version of the loaded tool on this platform: the newest complete recorded version discovered at
+# least DELAY_DAYS ago, where CURRENT (the installed version) always qualifies. When none qualifies, the oldest
+# complete recorded version; nothing when there is none.
+default_version() {
+    local delay=${1:-0} current=${2:-} platform version stamp cutoff
+    local -a all=() eligible=()
+    platform=$(platform_string 2> /dev/null) || return 0
+    cutoff=$(date -u -d "-$delay days" +%Y-%m-%dT%H:%M:%SZ)
+    while read -r version stamp; do
+        version_valid "$version" || continue
+        all+=("$version")
+        if (( delay == 0 )) || [[ $version == "$current" ]] || [[ $stamp && ! $stamp > $cutoff ]]; then
+            eligible+=("$version")
+        fi
+    done < <(complete_versions "$platform")
+    if (( ${#eligible[@]} )); then printf '%s\n' "${eligible[@]}" | version_max
+    elif (( ${#all[@]} )); then printf '%s\n' "${all[@]}" | sort -V | head -n 1; fi
+}
+
+# Days a recorded release must have been known before it becomes the default.
+default_delay_days=8
+
+# Print the version to install: TOOLSHED_OVERRIDE_TOOL_VERSION, else the recorded default (`default_version`).
 select_tool_version() {
     local version
-    version=$(select_install_version "${tool[name]}" "$@") || exit 1
+    (( $# == 0 )) || _installer_fail 'Unexpected installer arguments.'
+    if [[ ${tool[selected]:-} ]]; then # Already chosen by install_tool.
+        printf '%s\n' "${tool[selected]}"
+        return
+    fi
+    if [[ ${TOOLSHED_OVERRIDE_TOOL_VERSION+x} ]]; then
+        version_valid "$TOOLSHED_OVERRIDE_TOOL_VERSION" || _installer_fail 'Invalid TOOLSHED_OVERRIDE_TOOL_VERSION.'
+        version=$TOOLSHED_OVERRIDE_TOOL_VERSION
+    else
+        version=$(default_version "$default_delay_days")
+        [[ $version ]] || _installer_fail "No recorded ${tool[name]} version for $(platform_string)."
+    fi
     [[ -z ${tool[version_prefix]:-} || $version == "${tool[version_prefix]}"* ]] ||
         _installer_fail "Invalid ${tool[name]} version: $version"
     printf '%s\n' "$version"
+}
+
+# Print the version recorded as installed for tool NAME in TOOLSHED_STATE_DIR, or nothing.
+installed_record() {
+    local path="${TOOLSHED_STATE_DIR:-}/installed/$1" version=''
+    [[ -n ${TOOLSHED_STATE_DIR:-} && -f $path ]] || return 0
+    read -r version < "$path" || true
+    printf '%s\n' "$version"
+}
+
+# Log an installation of NAME VERSION (SELECTION: default, override or update; RESULT: installed or failed) in
+# TOOLSHED_STATE_DIR/install.log; a successful one also atomically replaces TOOLSHED_STATE_DIR/installed/NAME.
+record_install() {
+    local name=$1 version=$2 selection=$3 result=${4:-installed} state=${TOOLSHED_STATE_DIR:?} platform temporary
+    platform=$(platform_string 2> /dev/null) || platform=unknown
+    mkdir -p -- "$state/installed" || return
+    if [[ $result == installed ]]; then
+        temporary=$(mktemp "$state/installed/.$name.XXXXXXXX") || return
+        _installer_temp_dirs+=("$temporary")
+        printf '%s\n' "$version" > "$temporary" && mv -f -- "$temporary" "$state/installed/$name" || return
+    fi
+    [[ -s $state/install.log ]] || printf 'time|tool|version|platform|selection|result\n' >> "$state/install.log"
+    printf '%s|%s|%s|%s|%s|%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$name" "$version" "$platform" "$selection" \
+        "$result" >> "$state/install.log"
 }
 
 # Run the tool's validation hook, or check the output of its version command against version_match.
@@ -182,16 +264,26 @@ print_tool_license() {
         "$(cat "$toolshed_root/metadata/license/$digest.name.txt")" "$digest"
 }
 
+# Install tool NAME and record it in TOOLSHED_STATE_DIR. TOOLSHED_INSTALL_SELECTION names why a version was chosen
+# (`shed update` sets `update`); otherwise it is `override` or `default`.
 install_tool() {
-    local name=$1
+    local name=$1 version='' selection
     shift
     load_tool "$name"
+    if [[ ${tool[detect]} != none ]]; then
+        version=$(select_tool_version "$@")
+        tool[selected]=$version
+    fi
     case ${tool[kind]:-} in
         bin) install_bin_tool "$@" ;;
         opt) install_opt_tool "$@" ;;
         scripted) tool_install "$@" ;;
         *) _installer_fail "Invalid kind for tool $name." ;;
     esac
+    [[ $version ]] || return 0
+    selection=${TOOLSHED_INSTALL_SELECTION:-}
+    [[ $selection ]] || { [[ ${TOOLSHED_OVERRIDE_TOOL_VERSION+x} ]] && selection=override || selection=default; }
+    record_install "$name" "$version" "$selection" || _installer_fail "$name $version installed, but not recorded."
 }
 
 # Install one verified executable into TOOLSHED_BIN_DIR, skipping it when the installed bytes match.

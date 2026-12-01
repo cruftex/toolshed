@@ -18,9 +18,9 @@ class UpdateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix='bun update ') as temp:
             root = Path(temp)
             repo = root / 'repo with spaces'
-            for directory in ('tools', 'lib', 'metadata', 'pins'):
+            for directory in ('tools', 'lib', 'metadata'):
                 shutil.copytree(ROOT / directory, repo / directory)
-            (repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR','cache'), ('TOOLSHED_BIN_DIR','bin'), ('TOOLSHED_OPT_DIR','opt')]) + '\n')
+            (repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR','cache'), ('TOOLSHED_BIN_DIR','bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state')]) + '\n')
             binary = b"#!/bin/sh\nprintf '1.5.0\\n'\n"
             archive = root / 'bun-linux-x64.zip'
             with zipfile.ZipFile(archive, 'w') as z:
@@ -46,11 +46,10 @@ tail -n +3 "$CERTS"
                        CERTS=str(ROOT / 'tests/fixtures/tls/certs.peer'),
                        TOOLSHED_OVERRIDE_TOOL_VERSION='invalid-discovery-override')
             before = (repo / 'metadata/provenance/bun.json').read_text()
-            old_pin = (repo / 'pins/bun').read_text()
             for _ in range(2):
                 result = subprocess.run([repo / 'lib/discover-tool.sh', 'bun'], cwd=root, env=env, capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual((repo / 'pins/bun').read_text(), old_pin)
+            self.assertFalse((root / 'state').exists())
             self.assertFalse((root / 'bin/bun').exists())
             self.assertEqual(result.stdout.strip(), '1.5.0')
             metadata = (repo / 'metadata/artifacts/bun.psv').read_text()
@@ -71,9 +70,9 @@ tail -n +3 "$CERTS"
         with tempfile.TemporaryDirectory(prefix='kubernetes discovery ') as temp:
             root = Path(temp)
             repo = root / 'repo'
-            for directory in ('tools', 'lib', 'metadata', 'pins'):
+            for directory in ('tools', 'lib', 'metadata'):
                 shutil.copytree(ROOT / directory, repo / directory)
-            (repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR', 'cache'), ('TOOLSHED_BIN_DIR', 'bin'), ('TOOLSHED_OPT_DIR', 'opt')]) + '\n')
+            (repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR', 'cache'), ('TOOLSHED_BIN_DIR', 'bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state')]) + '\n')
             commands = root / 'commands'
             commands.mkdir()
             curl = commands / 'curl'
@@ -103,12 +102,11 @@ if [[ $url == */latest ]]; then cp "$FIXTURE/release.json" "$out"; else cp "$FIX
                     digest = hashlib.sha256((root / asset).read_bytes()).hexdigest()
                     checksum_name = asset + ('.sha256' if tool == 'kubectl' else '.sha256sum')
                     (root / checksum_name).write_text(digest + ('' if tool == 'kubectl' else '  ' + asset) + '\n')
-                    pin = (repo / 'pins' / tool).read_text()
                     for _ in range(2):
                         result = subprocess.run([repo / 'lib/discover-tool.sh', tool], env=env, capture_output=True, text=True)
                         self.assertEqual(result.returncode, 0, result.stderr)
                         self.assertEqual(result.stdout.strip(), version)
-                    self.assertEqual((repo / 'pins' / tool).read_text(), pin)
+                    self.assertFalse((root / 'state/installed' / tool).exists())
                     metadata = (repo / 'metadata/artifacts' / f'{tool}.psv').read_text()
                     self.assertEqual(metadata.count(f'{version}|/linux-x64/'), 1)
                     env['TOOLSHED_OVERRIDE_TOOL_VERSION'] = version
@@ -123,15 +121,14 @@ if [[ $url == */latest ]]; then cp "$FIXTURE/release.json" "$out"; else cp "$FIX
                     result = subprocess.run([repo / 'lib/discover-tool.sh', tool], env=env, capture_output=True, text=True)
                     self.assertNotEqual(result.returncode, 0)
                     self.assertEqual((repo / 'metadata/artifacts' / f'{tool}.psv').read_bytes(), before)
-                    self.assertEqual((repo / 'pins' / tool).read_text(), pin)
 
     def test_kind_and_clusterctl_discovery(self):
         with tempfile.TemporaryDirectory(prefix='cluster discovery ') as temp:
             root = Path(temp)
             repo = root / 'repo'
-            for directory in ('tools', 'lib', 'metadata', 'pins'):
+            for directory in ('tools', 'lib', 'metadata'):
                 shutil.copytree(ROOT / directory, repo / directory)
-            (repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR', 'cache'), ('TOOLSHED_BIN_DIR', 'bin'), ('TOOLSHED_OPT_DIR', 'opt')]) + '\n')
+            (repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR', 'cache'), ('TOOLSHED_BIN_DIR', 'bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state')]) + '\n')
             commands = root / 'commands'
             commands.mkdir()
             curl = commands / 'curl'
@@ -153,12 +150,11 @@ if [[ $url == */latest ]]; then cp "$FIXTURE/release.json" "$out"; else cp "$FIX
                     digest = hashlib.sha256((root / asset).read_bytes()).hexdigest()
                     release = {'tag_name': 'v' + version, 'draft': False, 'prerelease': False, 'assets': [{'name': asset, 'digest': 'sha256:' + digest}]}
                     (root / 'release.json').write_text(json.dumps(release))
-                    pin = (repo / 'pins' / tool).read_text()
                     for _ in range(2):
                         result = subprocess.run([repo / 'lib/discover-tool.sh', tool], env=env, capture_output=True, text=True)
                         self.assertEqual(result.returncode, 0, result.stderr)
                         self.assertEqual(result.stdout.strip(), version)
-                    self.assertEqual((repo / 'pins' / tool).read_text(), pin)
+                    self.assertFalse((root / 'state/installed' / tool).exists())
                     self.assertEqual((repo / 'metadata/artifacts' / f'{tool}.psv').read_text().count(f'{version}|/linux-x64/'), 1)
                     env['TOOLSHED_OVERRIDE_TOOL_VERSION'] = version
                     curl.rename(commands / 'curl.disabled')
@@ -177,9 +173,9 @@ if [[ $url == */latest ]]; then cp "$FIXTURE/release.json" "$out"; else cp "$FIX
         with tempfile.TemporaryDirectory(prefix='controller discovery ') as temp:
             root = Path(temp)
             repo = root / 'repo'
-            for directory in ('tools', 'lib', 'metadata', 'pins'):
+            for directory in ('tools', 'lib', 'metadata'):
                 shutil.copytree(ROOT / directory, repo / directory)
-            (repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR', 'cache'), ('TOOLSHED_BIN_DIR', 'bin'), ('TOOLSHED_OPT_DIR', 'opt')]) + '\n')
+            (repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR', 'cache'), ('TOOLSHED_BIN_DIR', 'bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state')]) + '\n')
             commands = root / 'commands'
             commands.mkdir()
             curl = commands / 'curl'
@@ -199,11 +195,10 @@ if [[ $url == */latest ]]; then cp "$FIXTURE/release.json" "$out"; else cp "$FIX
             digest = hashlib.sha256((root / asset).read_bytes()).hexdigest()
             release = {'tag_name': 'v' + version, 'draft': False, 'prerelease': False, 'assets': [{'name': asset, 'digest': 'sha256:' + digest}]}
             (root / 'release.json').write_text(json.dumps(release))
-            pin = (repo / 'pins/controller-gen').read_text()
             for _ in range(2):
                 result = subprocess.run([repo / 'lib/discover-tool.sh', 'controller-gen'], env=env, capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual((repo / 'pins/controller-gen').read_text(), pin)
+            self.assertFalse((root / 'state').exists())
             self.assertEqual((repo / 'metadata/artifacts/controller-gen.psv').read_text().count('0.24.0|/linux-x64/binary|'), 1)
             env['TOOLSHED_OVERRIDE_TOOL_VERSION'] = version
             curl.rename(commands / 'curl.disabled')
@@ -222,9 +217,9 @@ if [[ $url == */latest ]]; then cp "$FIXTURE/release.json" "$out"; else cp "$FIX
         with tempfile.TemporaryDirectory(prefix='vegeta update ') as temp:
             root = Path(temp)
             repo = root / 'repo'
-            for directory in ('tools', 'lib', 'metadata', 'pins'):
+            for directory in ('tools', 'lib', 'metadata'):
                 shutil.copytree(ROOT / directory, repo / directory)
-            (repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR','cache'), ('TOOLSHED_BIN_DIR','bin'), ('TOOLSHED_OPT_DIR','opt')]) + '\n')
+            (repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR','cache'), ('TOOLSHED_BIN_DIR','bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state')]) + '\n')
             binary = b"#!/bin/sh\nprintf 'Version: v12.14.0\\n'\n"
             assets = []
             for platform in ('linux_amd64', 'linux_arm64', 'darwin_amd64', 'darwin_arm64'):
@@ -248,13 +243,12 @@ if [[ $url == */latest ]]; then cp "$FIXTURE/release.json" "$out"; else cp "$FIX
 ''')
             curl.chmod(0o755)
             env = dict(os.environ, PATH=f'{commands}:{os.environ["PATH"]}', FIXTURE=str(root))
-            old_pin = (repo / 'pins/vegeta').read_text()
             result = subprocess.run([repo / 'lib/discover-tool.sh', 'vegeta'], cwd=root, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('12.14.0|/license|', (repo / 'metadata/artifacts/vegeta.psv').read_text())
             digest = hashlib.sha256(b'license text\n').hexdigest()
             self.assertEqual((repo / f'metadata/license/{digest}.name.txt').read_text(), 'mit\n')
-            self.assertEqual((repo / 'pins/vegeta').read_text(), old_pin)
+            self.assertFalse((root / 'state').exists())
             self.assertFalse((root / 'bin/vegeta').exists())
             for platform in ('linux-x64', 'linux-aarch64', 'darwin-x64', 'darwin-aarch64'):
                 self.assertIn(f'12.14.0|/{platform}/archive/tar.gz|', (repo / 'metadata/artifacts/vegeta.psv').read_text())
@@ -265,22 +259,21 @@ if [[ $url == */latest ]]; then cp "$FIXTURE/release.json" "$out"; else cp "$FIX
                      if '12.14.0|/darwin-aarch64/' in line else line for line in lines]
             metadata.write_text(''.join(lines))
             before = metadata.read_bytes()
-            pin = (repo / 'pins/vegeta').read_bytes()
             self.assertFalse((root / 'bin/vegeta').exists())
             result = subprocess.run([repo / 'lib/discover-tool.sh', 'vegeta'], cwd=root, env=env, capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn('Conflicting archive metadata', result.stderr)
             self.assertEqual(metadata.read_bytes(), before)
-            self.assertEqual((repo / 'pins/vegeta').read_bytes(), pin)
+            self.assertFalse((root / 'state').exists())
             self.assertFalse((root / 'bin/vegeta').exists())
 
     def test_h2load_source_build_discovery_and_install(self):
         with tempfile.TemporaryDirectory(prefix='h2load build ') as temp:
             root = Path(temp)
             repo = root / 'repo'
-            for directory in ('tools', 'lib', 'metadata', 'pins'):
+            for directory in ('tools', 'lib', 'metadata'):
                 shutil.copytree(ROOT / directory, repo / directory)
-            (repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR','cache'), ('TOOLSHED_BIN_DIR','bin'), ('TOOLSHED_OPT_DIR','opt dir')]) + '\n')
+            (repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR','cache'), ('TOOLSHED_BIN_DIR','bin'), ('TOOLSHED_OPT_DIR', 'opt dir'), ('TOOLSHED_STATE_DIR', 'state')]) + '\n')
             # A fake source tree: configure counts builds, src's Makefile writes an h2load that prints its version.
             files = {
                 'configure': '#!/bin/sh\necho build >> "$FIXTURE/builds"\n',

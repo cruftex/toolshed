@@ -10,7 +10,7 @@ root=$(cd -- "$(dirname -- "$script")/.." && pwd)
 source "$root/lib/install.sh"
 source "$root/lib/tool.sh"
 source "$root/lib/shed.sh"
-usage='Usage: shed {available|installed|install TOOL...|update [--delay-days DAYS]|discover [TOOL...]}'
+usage='Usage: shed {available|installed|install TOOL...|update [--delay-days DAYS]|discover [TOOL...]|log [TOOL]}'
 case ${1:-} in
     available)
         [[ $# == 1 ]] || { printf 'Usage: shed available\n' >&2; exit 2; }
@@ -54,6 +54,11 @@ case ${1:-} in
         [[ $# == 1 ]] || { printf 'Usage: shed installed\n' >&2; exit 2; }
         toolshed_init
         shed_installed
+        ;;
+    log)
+        (( $# <= 2 )) || { printf 'Usage: shed log [TOOL]\n' >&2; exit 2; }
+        toolshed_init
+        shed_log "${@:2}"
         ;;
     -h|--help|'') printf '%s\n' "$usage" ;;
     *) printf 'Unknown command: %s\n%s\n' "$1" "$usage" >&2; exit 2 ;;
