@@ -39,6 +39,15 @@ t_version_in_finds_standalone_versions() {
     assert_eq "$(version_in 'openjdk 25.0.5.1 2026-11-18 LTS')" '' 'four parts are not semver2'
 }
 
+t_version_in_reads_major_minor_versions() {
+    echo "# major-minor: two or three parts, as printed"
+    assert_eq "$(version_in 'Async-profiler 4.6 built on Oct 12 2026' major-minor)" 4.6 two
+    assert_eq "$(version_in 'Async-profiler 4.2.1 built on Nov 21 2025' major-minor)" 4.2.1 three
+    assert_eq "$(version_in 'Async-profiler 4.6 built on Oct 12 2026')" '' 'two parts are not semver2'
+    tool_settings async-profiler
+    assert_eq "$(version_in 'Async-profiler 4.6 built on Oct 12 2026')" 4.6 'loaded tool'
+}
+
 t_version_in_reads_jep322_versions() {
     echo "# jdk-jep322: up to five parts, and the short GA form is padded to the recorded form"
     assert_eq "$(version_in 'openjdk 25.0.5.1 2026-11-18 LTS' jdk-jep322)" 25.0.5.1 patch
@@ -282,7 +291,7 @@ t_repository_descriptors_are_complete() {
         case ${tool[kind]:-} in
             bin) [[ ${tool[url]:-}${tool[asset]:-} ]] || fail "$name: bin tools need url or asset"
                  [[ ${tool[archive]} == binary || ${tool[member]:-} ]] || fail "$name: archived executables need a member" ;;
-            opt) [[ ${tool[url]:-} && ${tool[root]:-} && $text == *'tool_validate()'* ]] || fail "$name: opt needs url, root, tool_validate" ;;
+            opt) [[ ${tool[url]:-}${tool[asset]:-} && ${tool[root]:-} && $text == *'tool_validate()'* ]] || fail "$name: opt needs url or asset, root, tool_validate" ;;
             scripted) [[ $text == *'tool_install()'* ]] || fail "$name: scripted needs tool_install" ;;
             *) fail "$name: invalid kind ${tool[kind]:-}" ;;
         esac

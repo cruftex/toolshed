@@ -22,7 +22,8 @@ use repository-recorded verification metadata.
 
 - When adding or updating a tool, actually download each supported archive
   and calculate its SHA-256 locally. Compare it with the publisher's checksum when
-  available. Record the version, URL, digest, and smoke-test result in the change.
+  available. Discovery records the version, URL, digest and
+  provenance; describe the smoke test and its result in the commit message.
 - Verify SHA-256 before extraction or execution, including cached downloads.
   Reject mismatches; never replace the expected digest with an unchecked value
   obtained at installation time.

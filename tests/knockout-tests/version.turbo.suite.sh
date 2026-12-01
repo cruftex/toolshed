@@ -27,6 +27,18 @@ t_jdk_jep322_accepts_three_to_five_parts() {
     done
 }
 
+t_major_minor_accepts_two_or_three_parts() {
+    echo "# major-minor: MAJOR.MINOR with an optional PATCH, recorded as given"
+    local version
+    for version in 4.6 4.2.1 0.0 10.20.30; do
+        version_valid "$version" major-minor || fail "$version rejected"
+    done
+    for version in 4 4.2.1.1 4.6-rc1 v4.6 4.6. '' 4..6; do
+        ! version_valid "$version" major-minor || fail "$version accepted"
+    done
+    assert_eq "$(printf '%s\n' 4.6 4.2.1 4.10 4.2 | sort -V | paste -sd, -)" 4.2,4.2.1,4.6,4.10 order
+}
+
 t_scheme_defaults_to_the_loaded_tool() {
     echo "# without an explicit scheme, the loaded tool's version_scheme applies (semver2 when none is loaded)"
     assert_eq "$(tool_version_scheme)" semver2 'no tool'

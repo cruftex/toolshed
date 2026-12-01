@@ -7,6 +7,9 @@ checksum=suffix:.sha256
 license=oracle-nftc
 strategy='Oracle JDK; verified package in opt; activate with profile'
 
+# Installed directly from Oracle rather than through SDKMAN: SDKMAN's Oracle Java 25 candidate carried no checksum
+# and its download hook repackaged Oracle's tarball as a ZIP, so the original archive could not be verified.
+
 tool_validate() {
     java_is_installed "$1" "$2"
 }

@@ -64,9 +64,11 @@ verify_sha256() {
 # (missing parts count as zero).
 #   semver2     SemVer 2.0.0 version core MAJOR.MINOR.PATCH, without pre-release or build parts
 #   jdk-jep322  JEP 322 FEATURE.INTERIM.UPDATE[.PATCH[.EXTRA]], recorded with at least three parts (GA 25 is 25.0.0)
+#   major-minor MAJOR.MINOR[.PATCH], recorded as given (async-profiler 4.6, 4.2.1)
 declare -gA version_scheme_regex=(
     [semver2]='[0-9]+\.[0-9]+\.[0-9]+'
     [jdk-jep322]='[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+){0,2}'
+    [major-minor]='[0-9]+\.[0-9]+(\.[0-9]+)?'
 )
 
 # Print the loaded tool's version scheme, or semver2 when no tool is loaded.

@@ -24,6 +24,7 @@ metadata changes with `./update-readme.sh`.
 <!-- tools-table:start -->
 | Tool | Latest recorded version | Install strategy |
 | --- | --- | --- |
+| [async-profiler](tools/async-profiler.sh) | 4.6 | Verified package in opt; entry points in bin |
 | [bun](tools/bun.sh) | 1.4.5 | Verified executable in bin |
 | [claude](tools/claude.sh) | 2.1.332 | Verified executable in bin; checksums from the signed manifest |
 | [cloud-provider-kind](tools/cloud-provider-kind.sh) | 0.12.0 | Verified executable in bin |
@@ -112,6 +113,7 @@ never in a form that loses information.
 | --- | --- | --- | --- |
 | `semver2` | `MAJOR.MINOR.PATCH`, e.g. `1.27.4`; the version core only, without pre-release (`-rc1`) or build (`+4`) parts, because toolshed records releases | as given | [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) |
 | `jdk-jep322` | `FEATURE.INTERIM.UPDATE[.PATCH[.EXTRA]]`, three to five numbers, e.g. `25.0.5.1` | at least three parts: GA `25` is `25.0.0`; installed JDKs are compared in the printed form without trailing zeros (`25`) | [JEP 322: Time-Based Release Versioning](https://openjdk.org/jeps/322) |
+| `major-minor` | `MAJOR.MINOR[.PATCH]`, two or three numbers, e.g. `4.6` or `4.2.1`, for products that omit a zero patch part | as given | none; dotted numbers as the product prints them |
 
 All schemes are dotted numbers compared part by part, with missing parts counting as zero
 (`25.0.5` < `25.0.5.1` < `25.0.6`).
@@ -177,6 +179,11 @@ shb is an io_uring HTTP/1.1, HTTP/2 and HTTP/3 load generator; it needs Linux 6.
 Upstream publishes statically linked (musl) executables for x86_64 and aarch64. shb has no
 version flag, so `shed` identifies the installed version by the executable's recorded digest.
 
+async-profiler installs into `$TOOLSHED_OPT_DIR/async-profiler/<version>/` with `asprof` and `jfrconv` linked
+into `TOOLSHED_BIN_DIR`; `jfrconv` needs a `java` on the `PATH`. To load the agent at JVM startup, use
+`-agentpath:$TOOLSHED_OPT_DIR/async-profiler/<version>/lib/libasyncProfiler.so`. Its releases are numbered
+`4.6` or `4.2.1`, so it uses the `major-minor` [version scheme](#version-schemes).
+
 ## Managing installed tools
 
 - `shed installed` shows installed versions and whether a newer release is
@@ -239,8 +246,9 @@ layout. Normal installs remain offline when the required verified cache exists.
 `shed discover [TOOL...]` discovers and caches verified releases without installing
 them. Normal installs use the recorded default version unless a version is selected.
 Claude’s built-in updater is disabled; use `shed discover` and `shed update`. Downloads, including cached files, are
-verified before use. See [release verification records](docs/release-verification.md)
-for archive checksums, sources, and smoke tests.
+verified before use. Checksums and download URLs are recorded in `metadata/artifacts/`, their sources
+(checksum URL, peer address, TLS certificate) in `metadata/provenance/`, and smoke-test results in the commit
+messages that add or update a tool.
 
 The GitHub Actions discovery workflow runs daily and can also be started manually.
 It runs discovery on Linux x86_64 for every tool with discovery, scanning every tool and commits each tool's verified metadata separately to `main`.
