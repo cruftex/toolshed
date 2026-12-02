@@ -1,4 +1,7 @@
 kind=bin
+category='Developer utilities'
+description='Manage GitHub pull requests, issues, and workflow runs from the terminal.'
+tags='git collaboration'
 repo=cli/cli
 tag=v
 asset='gh_{version}_{platform}.tar.gz'

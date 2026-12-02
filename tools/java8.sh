@@ -1,12 +1,13 @@
 kind=opt
+category='Languages and runtimes'
+description='Build and run applications targeting Java 8 with the Eclipse Temurin JDK.'
+tags='jvm compiler'
 repo=adoptium/temurin8-binaries
 url=recorded
 root='*'
-links=
 detect=dirs
 version_prefix=8.0.
 license=gpl-2.0-classpath
-strategy='Eclipse Temurin; verified package in opt; activate with profile'
 
 # Versions are recorded as 8.0.UPDATE (Adoptium's semver). Archive names also carry a build number, so the download
 # URL is recorded with the checksum. No entry points are linked, so Java 25's links stay.

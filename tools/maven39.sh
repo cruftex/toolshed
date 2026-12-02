@@ -1,4 +1,7 @@
 kind=opt
+category='Build and code quality'
+description='Build and package JVM projects with Apache Maven 3.9, including on Java 8.'
+tags='jvm build'
 repo=apache/maven
 tag=maven-
 url='https://archive.apache.org/dist/maven/maven-3/{version}/binaries/apache-maven-{version}-bin.tar.gz'

@@ -1,4 +1,7 @@
 kind=bin
+category='Kubernetes development and operations'
+description='Package, install, and upgrade Kubernetes applications using charts.'
+tags='kubernetes deployment'
 repo=helm/helm
 tag=v
 url='https://get.helm.sh/helm-v{version}-linux-amd64.tar.gz'

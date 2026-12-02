@@ -1,4 +1,7 @@
 kind=bin
+category='Kubernetes development and operations'
+description='Validate Kubernetes manifests against resource schemas.'
+tags='kubernetes validation'
 repo=yannh/kubeconform
 tag=v
 asset='kubeconform-{platform}.tar.gz'

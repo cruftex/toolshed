@@ -1,4 +1,7 @@
 kind=bin
+category='Build and code quality'
+description='Run multiple Go linters together to find bugs and style issues.'
+tags='go linting'
 repo=golangci/golangci-lint
 tag=v
 asset='golangci-lint-{version}-linux-amd64.tar.gz'

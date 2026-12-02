@@ -262,7 +262,7 @@ demo|1.3.0|linux-x64|update|failed' log
     assert_eq "$(shed_log | tail -n 1 | cut -d'|' -f2-3)" 'multi|2.0.0' 'whole log'
 }
 
-t_available_and_readme_table() {
+t_available_reports_versions() {
     echo "# shed available shows the default, installed version and recorded version count, not detect=none tools"
     setup_shed
     printf 'kind=scripted\ndetect=none\n' > "$repo/tools/self.sh"
@@ -276,7 +276,39 @@ demo         1.2.10           1.2.8            3" installed
     script "$case_dir/bin/demo" 'echo no version'
     assert_eq "$(shed_available)" "$header
 demo         1.2.10           ?                3" unreadable
-    assert_eq "$(readme_tools_table | tail -n 1)" '| [demo](tools/demo.sh) | 1.3.0 | Verified executable in bin |' readme
+}
+
+t_readme_catalog_groups_all_descriptors() {
+    echo "# catalog includes unversioned tools, grouped by category with sorted rows"
+    setup_shed
+    printf '%s\n' 'category=Testing' 'description="Run tests."' 'tags="testing ci"' >> "$repo/tools/demo.sh"
+    printf '%s\n' 'category=Build' 'description="Build packages."' 'tags=build' >> "$repo/tools/multi.sh"
+    printf '%s\n' 'kind=scripted' 'strategy="Linked from checkout"' 'detect=none' 'category=Testing' 'description="Test builds."' 'tags=testing' > "$repo/tools/self.sh"
+    mkdir -p "$repo/profile.d"
+    touch "$repo/profile.d/self.sh"
+    assert_eq "$(readme_tools_table)" '
+### Build
+
+| Tool | Description | Tags | Install scheme |
+| --- | --- | --- | --- |
+| [multi](tools/multi.sh) | Build packages. | `build` | Verified executable in bin |
+
+### Testing
+
+| Tool | Description | Tags | Install scheme |
+| --- | --- | --- | --- |
+| [demo](tools/demo.sh) | Run tests. | `testing` `ci` | Verified executable in bin |
+| [self](tools/self.sh) | Test builds. | `testing` | Linked from checkout (source [`profile.d/self.sh`](profile.d/self.sh)) |' catalog
+}
+
+t_readme_opt_install_schemes() {
+    echo "# opt rows reflect configured destinations and links"
+    local catalog
+    toolshed_root=$repository
+    catalog=$(readme_tools_table)
+    grep -F '[go](tools/go.sh)' <<< "$catalog" | grep -Fq 'Verified package in opt, entry points linked in bin' || fail 'linked opt'
+    grep -F '[java8](tools/java8.sh)' <<< "$catalog" | grep -Fq 'Verified package in opt (source' || fail 'unlinked opt'
+    grep -F '[node24](tools/node24.sh)' <<< "$catalog" | grep -Fq 'Verified package in `$TOOLSHED_NVM_DIR/versions/node/v<version>` (source' || fail 'custom home'
 }
 
 t_repository_descriptors_are_complete() {
@@ -286,13 +318,14 @@ t_repository_descriptors_are_complete() {
         name=${file##*/}
         name=${name%.sh}
         toolshed_root=$repository tool_settings "$name"
+        [[ ${tool[description]:-} && ${tool[category]:-} && ${tool[tags]:-} ]] || fail "$name: missing catalog settings"
         text=$(< "$file")
         bash -n "$file" || fail "$name: syntax"
         case ${tool[kind]:-} in
             bin) [[ ${tool[url]:-}${tool[asset]:-} ]] || fail "$name: bin tools need url or asset"
                  [[ ${tool[archive]} == binary || ${tool[member]:-} ]] || fail "$name: archived executables need a member" ;;
             opt) [[ ${tool[url]:-}${tool[asset]:-} && ${tool[root]:-} && $text == *'tool_validate()'* ]] || fail "$name: opt needs url or asset, root, tool_validate" ;;
-            scripted) [[ $text == *'tool_install()'* ]] || fail "$name: scripted needs tool_install" ;;
+            scripted) [[ $text == *'tool_install()'* && ${tool[strategy]:-} ]] || fail "$name: scripted needs tool_install and strategy" ;;
             *) fail "$name: invalid kind ${tool[kind]:-}" ;;
         esac
         [[ ${tool[archive]} =~ ^(binary|tar\.gz|zip)$ ]] || fail "$name: archive ${tool[archive]}"

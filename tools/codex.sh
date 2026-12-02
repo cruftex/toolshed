@@ -1,9 +1,12 @@
 kind=scripted
+category='AI coding assistants'
+description='Use OpenAI’s Codex CLI to navigate a repository, edit code, and run commands.'
+tags='ai coding'
+strategy='Two verified executables in bin'
 repo=openai/codex
 tag=rust-v
 components=host=codex-code-mode-host
 license=apache-2.0
-strategy='Verified executables in bin'
 
 # Codex ships two executables, each in its own archive: codex and the code mode host (component "host").
 codex_url() {

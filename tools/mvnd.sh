@@ -1,4 +1,7 @@
 kind=opt
+category='Build and code quality'
+description='Speed up repeated Maven builds by keeping a JVM running between invocations.'
+tags='jvm build'
 url='https://archive.apache.org/dist/maven/mvnd/{version}/maven-mvnd-{version}-linux-amd64.tar.gz'
 root='maven-mvnd-{version}-linux-amd64'
 links=bin/mvnd

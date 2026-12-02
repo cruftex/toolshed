@@ -1,4 +1,7 @@
 kind=bin
+category='Container images and supply-chain security'
+description='Inspect and copy container images directly between registries.'
+tags='containers registries'
 repo=google/go-containerregistry
 tag=v
 asset=go-containerregistry_Linux_x86_64.tar.gz

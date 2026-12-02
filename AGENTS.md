@@ -75,7 +75,9 @@ use repository-recorded verification metadata.
   `asset`, `member`, `archive`, `root`, `home`, `links`, `executable`, `version_args`,
   `version_env`, `version_match`, `checksum`, `license`, `license_file`, `table`,
   `components`, `platforms`, `platform_names`, `version_prefix`, `version_scheme`, `detect`, `discover`,
-  `strategy`. Hooks: `tool_validate`, `tool_prepare`, `tool_vars`, `tool_before_install`,
+  `category`, `description`, `tags`, `strategy`. Use `strategy` to describe the destination of scripted installs. For bin and opt tools, the catalog derives the scheme from kind, home, and links.
+  Each descriptor supplies one purpose category, a one-sentence description,
+  and space-separated lowercase tags for the README catalog. Refresh it with `./update-readme.sh`. Hooks: `tool_validate`, `tool_prepare`, `tool_vars`, `tool_before_install`,
   `tool_after_install`, `tool_latest`, `tool_license`, `tool_after_discovery`, `tool_install`, `tool_discover`.
 - When a download URL cannot be built from the version (such as a publisher build number), record it instead of
   pinning side files: `tool_latest` sets `discovered_url[<platform>]` (validated against the expected pattern) and

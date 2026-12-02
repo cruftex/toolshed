@@ -1,4 +1,7 @@
 kind=bin
+category='Container images and supply-chain security'
+description='Sign container images and verify signatures and attestations.'
+tags='containers signing'
 repo=sigstore/cosign
 tag=v
 asset=cosign-linux-amd64

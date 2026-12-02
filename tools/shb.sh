@@ -1,4 +1,7 @@
 kind=bin
+category='Profiling and load testing'
+description='Generate HTTP traffic using Linux io_uring to benchmark HTTP/1.1, HTTP/2, and HTTP/3 servers.'
+tags='http load-testing'
 repo=hatoo/shb
 tag=v
 asset='shb-{platform}'

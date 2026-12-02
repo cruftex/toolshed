@@ -1,4 +1,7 @@
 kind=bin
+category='Developer utilities'
+description='Query and edit YAML and other structured data from the command line with Mike Farah’s yq.'
+tags='yaml data-processing'
 repo=mikefarah/yq
 tag=v
 asset=yq_linux_amd64

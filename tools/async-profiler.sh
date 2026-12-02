@@ -1,4 +1,7 @@
 kind=opt
+category='Profiling and load testing'
+description='Profile CPU usage, allocations, and lock contention in JVM applications.'
+tags='jvm profiling'
 repo=async-profiler/async-profiler
 tag=v
 asset='async-profiler-{version}-{platform}.tar.gz'

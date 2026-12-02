@@ -1,10 +1,12 @@
 kind=opt
+category='Languages and runtimes'
+description='Build, test, and format Go programs with the Go toolchain.'
+tags='go compiler'
 repo=golang/go
 tag=go
 url='https://go.dev/dl/go{version}.linux-amd64.tar.gz'
 root=go
 links='bin/go bin/gofmt'
-executable=go
 version_args=version
 version_env=GOTOOLCHAIN=local
 license=bsd-3-clause

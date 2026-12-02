@@ -1,4 +1,7 @@
 kind=opt
+category='Languages and runtimes'
+description='Compile and run Java 25 applications with the Eclipse Temurin JDK.'
+tags='jvm compiler'
 repo=adoptium/temurin25-binaries
 url=recorded
 root='*'
@@ -6,7 +9,6 @@ links='bin/*'
 executable=java
 version_scheme=jdk-jep322
 license=gpl-2.0-classpath
-strategy='Eclipse Temurin; verified package in opt; entry points in bin'
 
 # Versions follow JEP 322 and may have four parts (25.0.5.1); GA releases are recorded as 25.0.0. Temurin archive
 # names carry a build number, so the download URL is recorded with the checksum.

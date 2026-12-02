@@ -1,4 +1,7 @@
 kind=bin
+category='Kubernetes development and operations'
+description='Inspect cluster resources, apply manifests, and troubleshoot workloads from the command line.'
+tags='kubernetes cluster-management'
 repo=kubernetes/kubernetes
 tag=v
 url='https://dl.k8s.io/release/v{version}/bin/linux/amd64/kubectl'

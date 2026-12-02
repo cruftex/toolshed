@@ -1,4 +1,7 @@
 kind=opt
+category='Profiling and load testing'
+description='Benchmark HTTP servers under concurrent load with nghttp2’s HTTP/2 client.'
+tags='http load-testing'
 repo=nghttp2/nghttp2
 tag=v
 url='https://github.com/nghttp2/nghttp2/releases/download/v{version}/nghttp2-{version}.tar.gz'
@@ -6,7 +9,6 @@ root='nghttp2-{version}'
 links=bin/h2load
 license=mit
 license_file=COPYING
-strategy='Verified source built into opt'
 
 # nghttp2 publishes source only. Build just h2load from the verified archive, without optional features, so the
 # result does not depend on which optional libraries the host has. nghttp2 1.71 needs C++23 (<print>, GCC 14).

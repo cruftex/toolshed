@@ -1,4 +1,7 @@
 kind=bin
+category='Kubernetes development and operations'
+description='Customize Kubernetes manifests with overlays and patches.'
+tags='kubernetes configuration'
 repo=kubernetes-sigs/kustomize
 tag=kustomize/v
 asset='kustomize_v{version}_linux_amd64.tar.gz'

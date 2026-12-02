@@ -1,4 +1,7 @@
 kind=bin
+category='Container images and supply-chain security'
+description='Scan container images and source repositories for vulnerabilities, secrets, and misconfigurations.'
+tags='containers security'
 repo=aquasecurity/trivy
 tag=v
 asset='trivy_{version}_Linux-64bit.tar.gz'

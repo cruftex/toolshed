@@ -1,4 +1,7 @@
 kind=bin
+category='Kubernetes development and operations'
+description='Manage local API server and etcd binaries for Kubernetes controller integration tests.'
+tags='kubernetes testing'
 repo=kubernetes-sigs/controller-runtime
 tag=v
 asset=setup-envtest-linux-amd64

@@ -1,7 +1,10 @@
 kind=scripted
+category='Developer utilities'
+description='Install verified development tools and manage their recorded releases with the shed command.'
+tags='installation version-management'
+strategy='Symlink in bin to shed in this checkout'
 discover=none
 detect=none
-strategy='Toolshed command in bin'
 
 tool_install() {
     local target="$toolshed_root/bin/shed"

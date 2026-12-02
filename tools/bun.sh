@@ -1,4 +1,7 @@
 kind=bin
+category='Languages and runtimes'
+description='Run JavaScript and TypeScript, install packages, bundle applications, and run tests.'
+tags='javascript typescript runtime'
 repo=oven-sh/bun
 tag=bun-v
 asset='bun-{platform}.zip'

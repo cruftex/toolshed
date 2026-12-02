@@ -17,45 +17,80 @@ releases.
 
 ## Available tools
 
-The table shows the latest version recorded in this checkout, which may differ
-from the default version and from the latest upstream release. Regenerate it after
-metadata changes with `./update-readme.sh`.
+These development tools vary in availability and release cadence across Linux distributions.
+Browse by task below. Each tool name is the identifier to pass to `shed install`.
+In the install scheme, `bin` and `opt` refer to `TOOLSHED_BIN_DIR` and `TOOLSHED_OPT_DIR`.
+Run `shed available` for default and installed versions.
 
 <!-- tools-table:start -->
-| Tool | Latest recorded version | Install strategy |
-| --- | --- | --- |
-| [async-profiler](tools/async-profiler.sh) | 4.6 | Verified package in opt; entry points in bin |
-| [bun](tools/bun.sh) | 1.4.5 | Verified executable in bin |
-| [claude](tools/claude.sh) | 2.1.332 | Verified executable in bin; checksums from the signed manifest |
-| [cloud-provider-kind](tools/cloud-provider-kind.sh) | 0.12.0 | Verified executable in bin |
-| [clusterctl](tools/clusterctl.sh) | 1.14.4 | Verified executable in bin |
-| [codex](tools/codex.sh) | 0.172.0 | Verified executables in bin |
-| [controller-gen](tools/controller-gen.sh) | 0.23.0 | Verified executable in bin |
-| [cosign](tools/cosign.sh) | 3.1.6 | Verified executable in bin |
-| [crane](tools/crane.sh) | 0.22.1 | Verified executable in bin |
-| [gh](tools/gh.sh) | 2.106.0 | Verified executable in bin |
-| [go](tools/go.sh) | 1.27.4 | Verified package in opt; entry points in bin |
-| [golangci-lint](tools/golangci-lint.sh) | 2.15.0 | Verified executable in bin |
-| [h2load](tools/h2load.sh) | 1.71.0 | Verified source built into opt |
-| [helm](tools/helm.sh) | 4.3.2 | Verified executable in bin |
-| [java25](tools/java25.sh) | 25.0.5.1 | Eclipse Temurin; verified package in opt; entry points in bin; source [`profile.d/java25.sh`](profile.d/java25.sh) |
-| [java8](tools/java8.sh) | 8.0.514 | Eclipse Temurin; verified package in opt; activate with profile; source [`profile.d/java8.sh`](profile.d/java8.sh) |
-| [kind](tools/kind.sh) | 0.33.0 | Verified executable in bin |
-| [kubebuilder](tools/kubebuilder.sh) | 4.16.0 | Verified executable in bin |
-| [kubeconform](tools/kubeconform.sh) | 0.8.0 | Verified executable in bin |
-| [kubectl](tools/kubectl.sh) | 1.37.3 | Verified executable in bin |
-| [kustomize](tools/kustomize.sh) | 5.8.3 | Verified executable in bin |
-| [maven310](tools/maven310.sh) | 3.10.2 | Verified package in opt; entry points in bin |
-| [maven39](tools/maven39.sh) | 3.9.16 | Verified package in opt; entry points in bin |
-| [mvnd](tools/mvnd.sh) | 1.0.6 | Verified package in opt; entry points in bin |
-| [node24](tools/node24.sh) | 24.22.3 | Verified archive in NVM directory; source [`profile.d/node24.sh`](profile.d/node24.sh) |
-| [nvm](tools/nvm.sh) | 0.41.0 | Verified Git archive in NVM directory |
-| [oracle-java25](tools/oracle-java25.sh) | 25.0.5 | Oracle JDK; verified package in opt; activate with profile; source [`profile.d/oracle-java25.sh`](profile.d/oracle-java25.sh) |
-| [setup-envtest](tools/setup-envtest.sh) | 0.25.3 | Verified executable in bin |
-| [shb](tools/shb.sh) | 0.6.0 | Verified executable in bin |
-| [trivy](tools/trivy.sh) | 0.76.2 | Verified executable in bin |
-| [vegeta](tools/vegeta.sh) | 12.13.0 | Verified executable in bin |
-| [yq](tools/yq.sh) | 4.54.3 | Verified executable in bin |
+
+### AI coding assistants
+
+| Tool | Description | Tags | Install scheme |
+| --- | --- | --- | --- |
+| [claude](tools/claude.sh) | Use Anthropic’s Claude Code to explore, edit, and test a codebase from the terminal. | `ai` `coding` | Verified executable in bin |
+| [codex](tools/codex.sh) | Use OpenAI’s Codex CLI to navigate a repository, edit code, and run commands. | `ai` `coding` | Two verified executables in bin |
+
+### Build and code quality
+
+| Tool | Description | Tags | Install scheme |
+| --- | --- | --- | --- |
+| [golangci-lint](tools/golangci-lint.sh) | Run multiple Go linters together to find bugs and style issues. | `go` `linting` | Verified executable in bin |
+| [maven310](tools/maven310.sh) | Build and package JVM projects with the Apache Maven 3.10 release line. | `jvm` `build` | Verified package in opt, entry points linked in bin |
+| [maven39](tools/maven39.sh) | Build and package JVM projects with Apache Maven 3.9, including on Java 8. | `jvm` `build` | Verified package in opt, entry points linked in bin |
+| [mvnd](tools/mvnd.sh) | Speed up repeated Maven builds by keeping a JVM running between invocations. | `jvm` `build` | Verified package in opt, entry points linked in bin |
+
+### Container images and supply-chain security
+
+| Tool | Description | Tags | Install scheme |
+| --- | --- | --- | --- |
+| [cosign](tools/cosign.sh) | Sign container images and verify signatures and attestations. | `containers` `signing` | Verified executable in bin |
+| [crane](tools/crane.sh) | Inspect and copy container images directly between registries. | `containers` `registries` | Verified executable in bin |
+| [trivy](tools/trivy.sh) | Scan container images and source repositories for vulnerabilities, secrets, and misconfigurations. | `containers` `security` | Verified executable in bin |
+
+### Developer utilities
+
+| Tool | Description | Tags | Install scheme |
+| --- | --- | --- | --- |
+| [gh](tools/gh.sh) | Manage GitHub pull requests, issues, and workflow runs from the terminal. | `git` `collaboration` | Verified executable in bin |
+| [toolshed](tools/toolshed.sh) | Install verified development tools and manage their recorded releases with the shed command. | `installation` `version-management` | Symlink in bin to shed in this checkout |
+| [yq](tools/yq.sh) | Query and edit YAML and other structured data from the command line with Mike Farah’s yq. | `yaml` `data-processing` | Verified executable in bin |
+
+### Kubernetes development and operations
+
+| Tool | Description | Tags | Install scheme |
+| --- | --- | --- | --- |
+| [cloud-provider-kind](tools/cloud-provider-kind.sh) | Provision load balancers for Kubernetes services in local kind clusters. | `kubernetes` `networking` | Verified executable in bin |
+| [clusterctl](tools/clusterctl.sh) | Initialize and upgrade Cluster API providers in a Kubernetes management cluster. | `kubernetes` `cluster-management` | Verified executable in bin |
+| [controller-gen](tools/controller-gen.sh) | Generate Kubernetes resource definitions, RBAC manifests, and Go code from source markers. | `kubernetes` `code-generation` | Verified executable in bin |
+| [helm](tools/helm.sh) | Package, install, and upgrade Kubernetes applications using charts. | `kubernetes` `deployment` | Verified executable in bin |
+| [kind](tools/kind.sh) | Run local Kubernetes clusters with containers as nodes. | `kubernetes` `testing` | Verified executable in bin |
+| [kubebuilder](tools/kubebuilder.sh) | Scaffold Go projects for Kubernetes APIs and controllers. | `kubernetes` `go` `code-generation` | Verified executable in bin |
+| [kubeconform](tools/kubeconform.sh) | Validate Kubernetes manifests against resource schemas. | `kubernetes` `validation` | Verified executable in bin |
+| [kubectl](tools/kubectl.sh) | Inspect cluster resources, apply manifests, and troubleshoot workloads from the command line. | `kubernetes` `cluster-management` | Verified executable in bin |
+| [kustomize](tools/kustomize.sh) | Customize Kubernetes manifests with overlays and patches. | `kubernetes` `configuration` | Verified executable in bin |
+| [setup-envtest](tools/setup-envtest.sh) | Manage local API server and etcd binaries for Kubernetes controller integration tests. | `kubernetes` `testing` | Verified executable in bin |
+
+### Languages and runtimes
+
+| Tool | Description | Tags | Install scheme |
+| --- | --- | --- | --- |
+| [bun](tools/bun.sh) | Run JavaScript and TypeScript, install packages, bundle applications, and run tests. | `javascript` `typescript` `runtime` | Verified executable in bin |
+| [go](tools/go.sh) | Build, test, and format Go programs with the Go toolchain. | `go` `compiler` | Verified package in opt, entry points linked in bin |
+| [java25](tools/java25.sh) | Compile and run Java 25 applications with the Eclipse Temurin JDK. | `jvm` `compiler` | Verified package in opt, entry points linked in bin (source [`profile.d/java25.sh`](profile.d/java25.sh)) |
+| [java8](tools/java8.sh) | Build and run applications targeting Java 8 with the Eclipse Temurin JDK. | `jvm` `compiler` | Verified package in opt (source [`profile.d/java8.sh`](profile.d/java8.sh)) |
+| [node24](tools/node24.sh) | Run server-side JavaScript and command-line tools with Node.js 24. | `javascript` `runtime` | Verified package in `$TOOLSHED_NVM_DIR/versions/node/v<version>` (source [`profile.d/node24.sh`](profile.d/node24.sh)) |
+| [nvm](tools/nvm.sh) | Install Node.js releases and switch between them in the current shell. | `javascript` `version-management` | Verified Git archive in the NVM directory |
+| [oracle-java25](tools/oracle-java25.sh) | Compile and run Java 25 applications with Oracle’s JDK distribution. | `jvm` `compiler` | Verified package in opt (source [`profile.d/oracle-java25.sh`](profile.d/oracle-java25.sh)) |
+
+### Profiling and load testing
+
+| Tool | Description | Tags | Install scheme |
+| --- | --- | --- | --- |
+| [async-profiler](tools/async-profiler.sh) | Profile CPU usage, allocations, and lock contention in JVM applications. | `jvm` `profiling` | Verified package in opt, entry points linked in bin |
+| [h2load](tools/h2load.sh) | Benchmark HTTP servers under concurrent load with nghttp2’s HTTP/2 client. | `http` `load-testing` | Verified package in opt, entry points linked in bin |
+| [shb](tools/shb.sh) | Generate HTTP traffic using Linux io_uring to benchmark HTTP/1.1, HTTP/2, and HTTP/3 servers. | `http` `load-testing` | Verified executable in bin |
+| [vegeta](tools/vegeta.sh) | Send HTTP requests at a specified rate and report latency and throughput. | `http` `load-testing` | Verified executable in bin |
 <!-- tools-table:end -->
 
 Run `./bin/shed install toolshed` to link `shed` into `TOOLSHED_BIN_DIR`,
@@ -71,7 +106,8 @@ TOOLSHED_OVERRIDE_TOOL_VERSION=3.9.16 shed install maven39
 Each tool is described by a single file, `tools/<tool>.sh`: a few `key=value`
 settings (where it goes — `bin`, `opt` or `scripted` — download URL, archive
 member, version check, license) and, where needed, small hook functions. The
-generic install and discovery logic lives in `lib/`.
+generic install and discovery logic lives in `lib/`. After editing catalog fields in a descriptor,
+run `./update-readme.sh` to refresh the overview.
 
 Java, Maven, Maven Daemon, Bun, Codex, Node, NVM, Go, kubectl, Helm, kind, clusterctl, and the controller and release tools currently support Linux
 x86_64 with glibc. Claude also supports Linux arm64 with glibc; Vegeta supports
@@ -92,14 +128,10 @@ Each successful install is recorded outside the checkout, in `TOOLSHED_STATE_DIR
 `detected` (an installation from before these records, adopted by `shed update`) and `result` is `installed` or
 `failed`. `shed log [TOOL]` prints the log; `shed installed` shows the recorded version next to the detected one.
 
-kubectl provides the Kubernetes CLI (including Kustomize); Helm manages Kubernetes packages.
-kind runs local Kubernetes clusters using containers; clusterctl manages Cluster API providers.
-Choose a kubectl version compatible with your cluster. The standalone `kustomize`
-can be installed separately. Go installs both `go` and `gofmt` and defaults to `GOTOOLCHAIN=local` to avoid automatic toolchain downloads.
-
-Toolshed also provides cloud-provider-kind, kubebuilder, controller-gen,
-setup-envtest, golangci-lint, cosign, crane, trivy, the GitHub CLI (`gh`), and Mike Farah’s yq.
-setup-envtest downloads Kubernetes test assets separately when requested.
+Choose a kubectl version compatible with your cluster. kubectl includes Kustomize, and the standalone
+`kustomize` command is available separately. Go installs both `go` and `gofmt` and defaults to
+`GOTOOLCHAIN=local` to avoid automatic toolchain downloads. setup-envtest downloads Kubernetes test
+assets separately when requested.
 
 ## Version schemes
 

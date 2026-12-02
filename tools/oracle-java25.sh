@@ -1,11 +1,12 @@
 kind=opt
+category='Languages and runtimes'
+description='Compile and run Java 25 applications with Oracle’s JDK distribution.'
+tags='jvm compiler'
 url='https://download.oracle.com/java/25/archive/jdk-{version}_linux-x64_bin.tar.gz'
 root='jdk-{version}'
-links=
 detect=dirs
 checksum=suffix:.sha256
 license=oracle-nftc
-strategy='Oracle JDK; verified package in opt; activate with profile'
 
 # Installed directly from Oracle rather than through SDKMAN: SDKMAN's Oracle Java 25 candidate carried no checksum
 # and its download hook repackaged Oracle's tarball as a ZIP, so the original archive could not be verified.

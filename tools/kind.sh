@@ -1,4 +1,7 @@
 kind=bin
+category='Kubernetes development and operations'
+description='Run local Kubernetes clusters with containers as nodes.'
+tags='kubernetes testing'
 repo=kubernetes-sigs/kind
 tag=v
 asset=kind-linux-amd64

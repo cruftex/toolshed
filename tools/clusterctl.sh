@@ -1,4 +1,7 @@
 kind=bin
+category='Kubernetes development and operations'
+description='Initialize and upgrade Cluster API providers in a Kubernetes management cluster.'
+tags='kubernetes cluster-management'
 repo=kubernetes-sigs/cluster-api
 tag=v
 asset=clusterctl-linux-amd64

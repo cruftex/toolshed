@@ -1,4 +1,7 @@
 kind=bin
+category='Kubernetes development and operations'
+description='Provision load balancers for Kubernetes services in local kind clusters.'
+tags='kubernetes networking'
 repo=kubernetes-sigs/cloud-provider-kind
 tag=v
 asset='cloud-provider-kind_{version}_linux_amd64.tar.gz'

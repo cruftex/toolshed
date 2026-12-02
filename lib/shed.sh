@@ -276,32 +276,49 @@ shed_run() {
     return "$failures"
 }
 
-# Print the loaded tool's install strategy: its `strategy` setting, or the default for its kind.
-tool_strategy() {
-    if [[ ${tool[strategy]:-} ]]; then
-        printf '%s\n' "${tool[strategy]}"
-        return
-    fi
-    case ${tool[kind]:-} in
-        bin) echo 'Verified executable in bin' ;;
-        opt) echo 'Verified package in opt; entry points in bin' ;;
-        *) echo ;;
-    esac
-}
-
-# Print the README's Markdown table of tools: latest recorded version and install strategy.
+# Group the README catalog by purpose. tool_names supplies sorted rows within each category.
 readme_tools_table() {
-    local name strategy
-    echo '| Tool | Latest recorded version | Install strategy |'
-    echo '| --- | --- | --- |'
+    local name category tag labels strategy home
+    local -a tags
+    local -A rows=()
     while IFS= read -r name; do
         tool_settings "$name"
-        strategy=$(tool_strategy)
+        category=${tool[category]:-}
+        [[ $category && ${tool[description]:-} && ${tool[tags]:-} ]] ||
+            _installer_fail "Missing catalog settings for $name"
+        read -ra tags <<< "${tool[tags]}"
+        labels=
+        for tag in "${tags[@]}"; do
+            labels+="${labels:+ }\`$tag\`"
+        done
+        case ${tool[kind]} in
+            bin) strategy='Verified executable in bin' ;;
+            opt)
+                strategy='Verified package in opt'
+                if [[ ${tool[home]:-} ]]; then
+                    home=$(TOOLSHED_NVM_DIR='$TOOLSHED_NVM_DIR' TOOLSHED_OPT_DIR='$TOOLSHED_OPT_DIR' \
+                        tool_expand "${tool[home]}" '<version>')
+                    strategy="Verified package in \`$home\`"
+                fi
+                [[ -z ${tool[links]:-} ]] || strategy+=', entry points linked in bin'
+                ;;
+            scripted)
+                strategy=${tool[strategy]:-}
+                [[ $strategy ]] || _installer_fail "Missing install strategy for $name"
+                ;;
+            *) _installer_fail "Unknown install kind for $name" ;;
+        esac
         if [[ -f $toolshed_root/profile.d/$name.sh ]]; then
-            strategy+="; source [\`profile.d/$name.sh\`](profile.d/$name.sh)"
+            strategy+=" (source [\`profile.d/$name.sh\`](profile.d/$name.sh))"
         fi
-        printf '| [%s](tools/%s.sh) | %s | %s |\n' "$name" "$name" "$(recorded_versions | tail -n 1)" "$strategy"
-    done < <(versioned_tool_names)
+        rows[$category]+="| [$name](tools/$name.sh) | ${tool[description]} | $labels | $strategy |"$'\n'
+    done < <(tool_names)
+
+    while IFS= read -r category; do
+        printf '\n### %s\n\n' "$category"
+        printf '%s\n' '| Tool | Description | Tags | Install scheme |' '| --- | --- | --- | --- |'
+        printf '%s' "${rows[$category]}"
+    done < <(printf '%s\n' "${!rows[@]}" | LC_ALL=C sort)
 }
 
 # `shed log [TOOL]`: print the local install log, optionally only the lines of TOOL.

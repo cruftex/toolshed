@@ -1,4 +1,7 @@
 kind=bin
+category='Kubernetes development and operations'
+description='Scaffold Go projects for Kubernetes APIs and controllers.'
+tags='kubernetes go code-generation'
 repo=kubernetes-sigs/kubebuilder
 tag=v
 asset=kubebuilder_linux_amd64

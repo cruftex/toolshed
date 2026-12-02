@@ -1,4 +1,7 @@
 kind=bin
+category='Profiling and load testing'
+description='Send HTTP requests at a specified rate and report latency and throughput.'
+tags='http load-testing'
 repo=tsenart/vegeta
 tag=v
 asset='vegeta_{version}_{platform}.tar.gz'

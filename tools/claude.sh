@@ -1,4 +1,7 @@
 kind=bin
+category='AI coding assistants'
+description='Use Anthropic’s Claude Code to explore, edit, and test a codebase from the terminal.'
+tags='ai coding'
 repo=anthropics/claude-code
 tag=v
 archive=binary
@@ -8,7 +11,6 @@ platform_names='linux-aarch64=linux-arm64'
 version_match='{version} (Claude Code)'
 license=proprietary
 license_file=LICENSE.md
-strategy='Verified executable in bin; checksums from the signed manifest'
 base_url=https://downloads.claude.ai/claude-code-releases
 key_url=https://downloads.claude.ai/keys/claude-code.asc
 fingerprint=31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE

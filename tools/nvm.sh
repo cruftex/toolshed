@@ -1,9 +1,11 @@
 kind=scripted
-archive=tar.gz
+category='Languages and runtimes'
+description='Install Node.js releases and switch between them in the current shell.'
+tags='javascript version-management'
+strategy='Verified Git archive in the NVM directory'
 detect=nvm
 discover=none
 license=mit
-strategy='Verified Git archive in NVM directory'
 
 tool_install() {
     local version platform checksum actual archive legacy staging staged_version

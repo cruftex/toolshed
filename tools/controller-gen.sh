@@ -1,4 +1,7 @@
 kind=bin
+category='Kubernetes development and operations'
+description='Generate Kubernetes resource definitions, RBAC manifests, and Go code from source markers.'
+tags='kubernetes code-generation'
 repo=kubernetes-sigs/controller-tools
 tag=v
 asset=controller-gen-linux-amd64
