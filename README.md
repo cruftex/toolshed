@@ -466,3 +466,9 @@ It runs discovery on Linux x86_64 for every tool with discovery, scanning every 
 If a discovery fails, the workflow continues scanning other tools and reports a
 failure after pushing successful commits. Repository settings must permit the
 workflow token to push to `main`, including any applicable branch protection rules.
+
+## License
+
+Copyright 2026 Jens Wilke. Toolshed is licensed under the Apache License 2.0, see [LICENSE](LICENSE). The tools it
+installs keep their own licenses, recorded per version (see [Licenses](#licenses)). To contribute, see
+[CONTRIBUTING.md](CONTRIBUTING.md).

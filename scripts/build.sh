@@ -20,7 +20,7 @@ esac
 
 # Release contents, as patterns over repository paths. Anything else (new discovery files included) stays out.
 release_patterns=(
-    README.md bin/toolshed lib/env.sh
+    README.md LICENSE bin/toolshed lib/env.sh
     lib/install.sh lib/tool.sh lib/records.sh lib/toolshed.sh lib/install-tool.sh lib/platform.sh lib/replace-nvm.py
     'tools/*.sh' 'profile.d/*.sh' 'belts/*.sh'
     'metadata/artifacts/*.psv' 'metadata/license/*.name.txt' metadata/nvm.sh

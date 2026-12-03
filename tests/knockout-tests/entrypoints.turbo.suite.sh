@@ -87,10 +87,10 @@ t_build_creates_install_only_release() {
         fail 'checksum file does not match'
     listing=$(tar -tzf "$out/$name.tar.gz")
     local path
-    for path in bin/toolshed lib/install-tool.sh lib/env.sh VERSION tools/yq.sh metadata/artifacts/yq.psv; do
+    for path in LICENSE bin/toolshed lib/install-tool.sh lib/env.sh VERSION tools/yq.sh metadata/artifacts/yq.psv; do
         grep -qxF "$name/$path" <<< "$listing" || fail "missing $path"
     done
-    for path in lib/update.sh lib/provenance.sh lib/discover-tool.sh lib/artifact_metadata.py AGENTS.md scripts/ \
+    for path in lib/update.sh lib/provenance.sh lib/discover-tool.sh lib/artifact_metadata.py AGENTS.md CONTRIBUTING.md scripts/ \
         tests/ .github/ metadata/provenance/; do
         ! grep -q "^$name/$path" <<< "$listing" || fail "unexpected $path"
     done
