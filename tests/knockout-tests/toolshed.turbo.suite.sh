@@ -91,6 +91,16 @@ t_tool_settings_reads_without_sourcing() {
     assert_eq "${tool[version_args]}|${tool[table]}|${tool[detect]}|${tool[archive]}" 'version --client|quoted|run|tar.gz' settings
     ! has_hook tool_install || fail 'hook defined'
     ! (tool_settings Bad) 2>/dev/null || fail 'invalid name accepted'
+    ! (tool_settings .hidden) 2>/dev/null || fail 'leading dot accepted'
+}
+
+t_tool_name_may_contain_a_dot() {
+    echo "# a tool named like its command (knockout.sh) reads tools/knockout.sh.sh and installs that command"
+    setup_shed
+    printf "kind=bin\n" > "$repo/tools/dotted.sh.sh"
+    tool_settings dotted.sh
+    assert_eq "${tool[name]}|${tool[executable]}|${tool[table]}" 'dotted.sh|dotted.sh|dotted.sh' settings
+    assert_eq "$(tool_names | grep dotted)" dotted.sh names
 }
 
 t_load_tool_defines_hooks_and_drops_variables() {

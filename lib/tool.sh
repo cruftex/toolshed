@@ -30,7 +30,7 @@ descriptor_value() {
 tool_settings() {
     local name=$1 key
     local -A settings=()
-    [[ $name =~ ^[a-z0-9][a-z0-9-]*$ ]] || _installer_fail "Invalid tool name: $name"
+    [[ $name =~ ^[a-z0-9][a-z0-9.-]*$ ]] || _installer_fail "Invalid tool name: $name"
     [[ -f $toolshed_root/tools/$name.sh ]] || _installer_fail "Unknown tool: $name"
     descriptor_read "$toolshed_root/tools/$name.sh" settings
     tool=([name]=$name [executable]=$name [table]=$name [archive]=tar.gz [license_file]=LICENSE

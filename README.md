@@ -159,6 +159,7 @@ Run `toolshed available` for default and installed versions.
 | [composer](tools/composer.sh) | Install and update the dependencies of PHP projects with Composer 2. | `php` `dependencies` | Verified executable, linked in bin |
 | [golangci-lint](tools/golangci-lint.sh) | Run multiple Go linters together to find bugs and style issues. | `go` `linting` | Verified executable, linked in bin |
 | [gradle](tools/gradle.sh) | Build JVM projects with Gradle (needs a Java installation to run). | `jvm` `build` | Verified package in opt, entry points linked in bin |
+| [knockout.sh](tools/knockout.sh.sh) | Run test directories of shell scripts and Python unittests with TAP and JUnit XML reports. | `testing` `bash` `tap` `junit` | Verified executable, linked in bin |
 | [maven310](tools/maven310.sh) | Build and package JVM projects with the Apache Maven 3.10 release line. | `jvm` `build` | Verified package in opt, entry points linked in bin |
 | [maven39](tools/maven39.sh) | Build and package JVM projects with Apache Maven 3.9, including on Java 8. | `jvm` `build` | Verified package in opt, entry points linked in bin |
 | [mvnd](tools/mvnd.sh) | Speed up repeated Maven builds by keeping a JVM running between invocations. | `jvm` `build` | Verified package in opt, entry points linked in bin |

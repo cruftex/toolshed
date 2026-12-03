@@ -17,8 +17,8 @@ cd toolshed
 bin/toolshed install toolshed
 ```
 
-The tests need `knockout.sh` on the `PATH`, Python 3 and jq (`python3 -m unittest discover -s tests` runs the
-Python tests alone); discovery also needs jq and Python 3.
+The tests need `knockout.sh` on the `PATH` (`bin/toolshed install knockout.sh`), Python 3 and jq
+(`python3 -m unittest discover -s tests` runs the Python tests alone); discovery also needs jq and Python 3.
 
 ## Adding or updating a tool
 
