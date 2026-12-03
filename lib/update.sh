@@ -58,7 +58,8 @@ store_license() {
     fi
     _store_digest=$_digest
 }
-# Store a license text deduplicated by SHA-256 and record it as the version's license artifact.
+# Store a license text deduplicated by SHA-256 and record it as the version's license artifact. A different text for
+# a version whose license is already recorded fails (record_checksums never changes a digest).
 record_license() {
     local name=$1 version=$2 text=$3 license=$4 digest
     store_license "$text" "$license" digest

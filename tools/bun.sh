@@ -7,6 +7,7 @@ tag=bun-v
 asset='bun-{platform}.zip'
 member='bun-{platform}/bun'
 archive=zip
+# bunx is a relative symlink to the bun executable.
 links=bun=bunx
 version_match='{version}'
 license=mit+third-party

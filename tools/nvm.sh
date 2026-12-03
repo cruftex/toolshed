@@ -38,7 +38,7 @@ nvm_prepare_archive() {
 }
 
 tool_install() {
-    local version platform checksum actual archive legacy staging staged_version
+    local version platform checksum actual archive staging staged_version
     local -A git_commit=() git_tag=()
     version=$(select_tool_version "$@")
     platform=$(platform_string)
@@ -53,10 +53,6 @@ tool_install() {
     fi
     if [[ $actual != "$version" ]]; then
         archive="$TOOLSHED_DOWNLOAD_DIR/$platform/nvm/$version/nvm-$version.tar.gz"
-        legacy="$TOOLSHED_DOWNLOAD_DIR/nvm/$version/nvm-$version.tar.gz"
-        if [[ ! -e $archive && ! -L $archive ]]; then
-            migrate_verified_cache "$legacy" "$archive" "$checksum" || true
-        fi
         [[ -e $archive || -L $archive ]] || nvm_prepare_archive "$version" "$checksum" "$archive"
         verify_sha256 "$archive" "$checksum"
         mkdir -p -- "$(dirname -- "$TOOLSHED_NVM_DIR")"

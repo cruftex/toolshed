@@ -1,6 +1,13 @@
 #!/usr/bin/env bash
 # Provenance records (<metadata>/provenance/<tool>.json in `record_metadata_dir`): when, from where and over which TLS
 # certificate each release was first verified. Functions only; source after lib/install.sh and lib/records.sh. Needs jq and openssl.
+# Each entry (per version and platform) records the first verification time, the checksum source URL, the effective
+# download URL, the peer IP and the server's TLS certificate (subject, issuer, serial, validity, SHA-256 fingerprint,
+# issuer's fingerprint), read from the download's `.peer` file (`_installer_download`). The IP is the network peer
+# curl reports, so behind a proxy it may be the proxy. Unknown values are null. When a verified rediscovery fills in a
+# missing peer or effective URL, its observation time is recorded separately; the discovery time never changes.
+# Entries with `timestamp_source: cache_mtime` were backfilled from the verified cache file's modification time.
+# Default versions read discovery times from the artifact tables, not from here.
 
 # jq filter: newest version first (numeric parts, missing parts count as zero, so 25.0.5.1 precedes 25.0.5), then
 # platform; keys sorted inside each entry. New releases are thus prepended, so a discovery's diff only adds lines.

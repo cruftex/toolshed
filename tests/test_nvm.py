@@ -37,7 +37,7 @@ class NvmUpgradeTests(unittest.TestCase):
         (self.nvm / '.git/config').write_text('git data')
         self.git_cache = self.root / 'git cache'
         self.git_cache.mkdir()
-        self.cache = self.root / 'cache/nvm/0.41.0/nvm-0.41.0.tar.gz'
+        self.cache = self.root / 'cache/linux-x64/nvm/0.41.0/nvm-0.41.0.tar.gz'
         self.cache.parent.mkdir(parents=True)
         with tarfile.open(self.cache, 'w:gz') as tar:
             for name, data in [('nvm.sh', b'nvm() { echo 0.41.0; }\n'), ('nvm-exec', b'new executable'), ('bash_completion', b'new completion')]:
@@ -69,8 +69,6 @@ class NvmUpgradeTests(unittest.TestCase):
         self.assertNotIn('0.41.0', (self.nvm / 'nvm.sh').read_text())
         result = self.run_installer('--force-update')
         self.assertEqual(result.returncode, 0, result.stderr)
-        migrated = self.root / 'cache/linux-x64/nvm/0.41.0/nvm-0.41.0.tar.gz'
-        self.assertEqual(migrated.read_bytes(), self.cache.read_bytes())
         self.assertIn('0.41.0', (self.nvm / 'nvm.sh').read_text())
         self.assertEqual((self.nvm / 'versions/node/v24.0.0/bin/node').read_text(), 'node data')
         self.assertEqual((self.nvm / 'alias/default').read_text(), '24')
@@ -99,12 +97,11 @@ class NvmUpgradeTests(unittest.TestCase):
         self.assertEqual((self.nvm / 'nvm-exec').read_text(), 'old executable')
         self.assertFalse(list(self.nvm.glob('.toolshed-nvm-backup-*')))
 
-    def test_fresh_install_from_legacy_cache(self):
+    def test_fresh_install_from_cache(self):
         shutil.rmtree(self.nvm)
         result = self.run_installer()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('0.41.0', (self.nvm / 'nvm.sh').read_text())
-        self.assertTrue((self.root / 'cache/linux-x64/nvm/0.41.0/nvm-0.41.0.tar.gz').is_file())
 
     def test_replacement_error_restores_old_files(self):
         source = self.root / 'new files'

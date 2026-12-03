@@ -65,6 +65,10 @@ verify_sha256() {
 #   semver2     SemVer 2.0.0 version core MAJOR.MINOR.PATCH, without pre-release or build parts
 #   jdk-jep322  JEP 322 FEATURE.INTERIM.UPDATE[.PATCH[.EXTRA]], recorded with at least three parts (GA 25 is 25.0.0)
 #   major-minor MAJOR.MINOR[.PATCH], recorded as given (async-profiler 4.6, 4.2.1)
+# Record versions the way the product numbers them, from the publisher's own fields, never a lossy form: SemVer has no
+# fourth part, and Adoptium's `semver` field gives Temurin 25.0.5.1 as 25.0.5+100000002, which SemVer compares equal to
+# 25.0.5. Java 25 therefore uses jdk-jep322; Java 8 predates JEP 322 and uses semver2 in Adoptium's 8.0.<update> form.
+# A new scheme goes here and into README's "Version schemes" table.
 declare -gA version_scheme_regex=(
     [semver2]='[0-9]+\.[0-9]+\.[0-9]+'
     [jdk-jep322]='[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+){0,2}'
@@ -142,8 +146,10 @@ artifact_table() {
 
 # Print the artifact rows of TOOL's table, without header and always with five fields
 # (version|artifact|sha256|discovered_at|url), merged from the metadata directories (`metadata_dirs`). A key in both
-# is one row: the checkout's values, empty ones filled from the overlay. Different digests or URLs for a key fail
-# (status 3). Duplicates within one table are kept, so lookups still reject them.
+# is one row: the checkout's values (its discovery time wins), empty ones filled from the overlay, so local rows a
+# pull has since brought into the checkout are redundant and may be deleted. Different digests or URLs for a key fail
+# (status 3), which makes the whole table unusable until resolved. Duplicates within one table are kept, so lookups
+# still reject them.
 artifact_rows() {
     local directory table
     local -a tables=()
@@ -263,22 +269,10 @@ cache_path() {
     printf '%s/%s/%s\n' "$TOOLSHED_DOWNLOAD_DIR" "$target" "$path"
 }
 
-# DESTINATION is the version-specific cache path. Never trust an unchecked cache.
-migrate_verified_cache() {
-    local legacy=$1 destination=$2 expected=$3 temporary
-    [[ -e $legacy || -L $legacy ]] || return 1
-    [[ -f $legacy ]] || _installer_fail "Not a regular file: $legacy"
-    verify_sha256 "$legacy" "$expected"
-    mkdir -p -- "$(dirname -- "$destination")" || _installer_fail 'Cannot create cache directory.'
-    stage_directory temporary "$(dirname -- "$destination")" || _installer_fail 'Cannot stage cached archive.'
-    cp -- "$legacy" "$temporary/archive" || _installer_fail 'Cannot copy cached archive.'
-    verify_sha256 "$temporary/archive" "$expected"
-    [[ ! -e $destination && ! -L $destination ]] || _installer_fail "Cache destination appeared during staging: $destination"
-    mv -T -- "$temporary/archive" "$destination" || _installer_fail 'Cannot promote cached archive.'
-}
-
+# Make DESTINATION, the version-specific cache path, a verified copy of URL: an existing file is verified (never
+# trusted unchecked), a missing one is downloaded through a temporary file and promoted only when it matches EXPECTED.
 download_verified() {
-    local url=$1 expected=$2 destination=$3 temporary legacy
+    local url=$1 expected=$2 destination=$3 temporary
     _installer_require sha256sum
     [[ $expected =~ ^[0-9a-f]{64}$ ]] || _installer_fail 'Expected a lowercase SHA-256 digest.'
     if [[ -e $destination || -L $destination ]]; then
@@ -291,15 +285,7 @@ download_verified() {
     mkdir -p -- "$(dirname -- "$destination")"
     temporary=$(mktemp -d "$(dirname -- "$destination")/.download.XXXXXXXX")
     _installer_temp_dirs+=("$temporary")
-    legacy="$TOOLSHED_DOWNLOAD_DIR/${url#https://}"
-    if [[ $legacy != "$destination" && ( -e $legacy || -L $legacy ) ]]; then
-        [[ -f $legacy ]] || _installer_fail "Not a regular file: $legacy"
-        verify_sha256 "$legacy" "$expected"
-        cp -- "$legacy" "$temporary/archive"
-    else
-        _installer_download "$url" "$temporary/archive" ||
-            _installer_fail "Download failed: $url"
-    fi
+    _installer_download "$url" "$temporary/archive" || _installer_fail "Download failed: $url"
     verify_sha256 "$temporary/archive" "$expected"
     mv -fT -- "$temporary/archive" "$destination"
 }
@@ -359,7 +345,7 @@ resolve_latest_version() {
 
 # Cache only authenticated metadata, and reverify it whenever it is reused.
 download_signed_manifest() {
-    local url=$1 key_url=$2 fingerprint=$3 destination=$4 directory legacy
+    local url=$1 key_url=$2 fingerprint=$3 destination=$4 directory
     _installer_require mkdir dirname mv
     if [[ -e $destination || -L $destination ]]; then
         verify_gpg_signature "$destination/manifest.json" "$destination/manifest.json.sig" \
@@ -368,15 +354,9 @@ download_signed_manifest() {
     fi
     mkdir -p -- "$(dirname -- "$destination")"
     stage_directory directory "$(dirname -- "$destination")"
-    legacy="$(dirname -- "$TOOLSHED_DOWNLOAD_DIR/${url#https://}")/manifest"
-    if [[ $legacy != "$destination" && -d $legacy ]]; then
-        verify_gpg_signature "$legacy/manifest.json" "$legacy/manifest.json.sig" "$legacy/key.asc" "$fingerprint"
-        cp -a -- "$legacy/." "$directory/"
-    else
-        _installer_download "$url" "$directory/manifest.json"
-        _installer_download "$url.sig" "$directory/manifest.json.sig"
-        _installer_download "$key_url" "$directory/key.asc"
-    fi
+    _installer_download "$url" "$directory/manifest.json"
+    _installer_download "$url.sig" "$directory/manifest.json.sig"
+    _installer_download "$key_url" "$directory/key.asc"
     verify_gpg_signature "$directory/manifest.json" "$directory/manifest.json.sig" "$directory/key.asc" "$fingerprint"
     mv -T -- "$directory" "$destination"
 }

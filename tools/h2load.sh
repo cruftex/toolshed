@@ -12,8 +12,10 @@ verify=version
 license=mit
 license_file=COPYING
 
-# nghttp2 publishes source only. Build just h2load from the verified archive, without optional features, so the
-# result does not depend on which optional libraries the host has. nghttp2 1.71 needs C++23 (<print>, GCC 14).
+# nghttp2 publishes source only. Build just h2load from the verified archive, without optional features (no HTTP/3),
+# so the result does not depend on which optional libraries the host has. nghttp2 1.71 needs C++23 (<print>, GCC 14;
+# CXX selects another compiler). The built executable depends on the local toolchain, so only the source archive's
+# digest is pinned. Missing build prerequisites are reported by the install.
 h2load_compiler() {
     local candidate
     for candidate in ${CXX:-} g++-15 g++-14 c++; do

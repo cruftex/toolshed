@@ -244,8 +244,11 @@ record_pin() {
     printf '%s|%s\n' "$version" "$selection" > "$temporary" && mv -f -- "$temporary" "$state/pinned/$name"
 }
 
-# Log an installation of NAME VERSION (SELECTION: default, version, override, as-of=TIME, update or dependency; RESULT: installed or failed) in
-# TOOLSHED_STATE_DIR/install.log; a successful one also atomically replaces TOOLSHED_STATE_DIR/installed/NAME.
+# Log an installation of NAME VERSION in TOOLSHED_STATE_DIR/install.log as `time|tool|version|platform|selection|result`;
+# a successful one also atomically replaces TOOLSHED_STATE_DIR/installed/NAME. SELECTION says why the version was
+# chosen: default, version (TOOL@VERSION), override (TOOLSHED_OVERRIDE_TOOL_VERSION), as-of=TIME, update, dependency
+# (installed by another tool's install) or detected (an installation from before these records, adopted by
+# `toolshed update`); RESULT is installed or failed.
 record_install() {
     local name=$1 version=$2 selection=$3 result=${4:-installed} state=${TOOLSHED_STATE_DIR:?} platform temporary
     platform=$(platform_string 2> /dev/null) || platform=unknown
@@ -506,7 +509,8 @@ replaces_other_version() {
     [[ -n ${tool[installed]:-} && ${tool[installed]} != '?' && ${tool[installed]} != "${tool[selected]:-}" ]]
 }
 
-# Install one verified executable into TOOLSHED_BIN_DIR, skipping it when the installed bytes match.
+# Install one verified executable into TOOLSHED_BIN_DIR, skipping it when the installed bytes match. For an archive, the
+# expected bytes are those of its member, so a repeat install verifies the (cached) archive and compares its member.
 install_bin_tool() {
     local name=${tool[name]} version platform key url archive binary
     declare -gA archive_sha256=() binary_sha256=()

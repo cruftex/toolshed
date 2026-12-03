@@ -40,7 +40,7 @@ class ToolshedCommandTests(unittest.TestCase):
             old.write_text('#!/bin/sh\necho 1.0.0\n')
             old.chmod(0o755)
             binary = b'#!/bin/sh\necho 9.9.9\n'
-            archive = cache / 'github.com/oven-sh/bun/releases/download/bun-v9.9.9/bun-linux-x64.zip'
+            archive = cache / 'linux-x64/github.com/oven-sh/bun/releases/download/bun-v9.9.9/bun-linux-x64.zip'
             archive.parent.mkdir(parents=True)
             with zipfile.ZipFile(archive, 'w') as z:
                 z.writestr('bun-linux-x64/bun', binary)
@@ -225,7 +225,7 @@ class ToolshedCommandTests(unittest.TestCase):
                     ('TOOLSHED_DOWNLOAD_DIR', cache), ('TOOLSHED_NVM_DIR', root / 'nvm'))) + '\n')
             (bindir / 'bun').write_text('#!/bin/sh\necho 1.0.0\n')
             (bindir / 'bun').chmod(0o755)
-            archive = cache / 'github.com/oven-sh/bun/releases/download/bun-v9.9.9/bun-linux-x64.zip'
+            archive = cache / 'linux-x64/github.com/oven-sh/bun/releases/download/bun-v9.9.9/bun-linux-x64.zip'
             archive.parent.mkdir(parents=True)
             with zipfile.ZipFile(archive, 'w') as z:
                 z.writestr('bun-linux-x64/bun', b'#!/bin/sh\necho 9.9.9\n')

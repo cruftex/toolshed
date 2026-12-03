@@ -125,19 +125,6 @@ class InstallerTests(unittest.TestCase):
         self.assertIn("SHA-256 verification failed", result.stderr)
         self.assertFalse(self.calls.exists())
 
-    def test_platform_cache_migrates_verified_legacy_file_offline(self):
-        legacy = self.downloads / 'example.com/releases/1.2.3/archive.zip'
-        legacy.parent.mkdir(parents=True)
-        legacy.write_bytes(self.archive.read_bytes())
-        result = self.run_helper(
-            'url=https://example.com/releases/1.2.3/archive.zip; '
-            'destination=$(cache_path "$url"); '
-            f'download_verified "$url" {self.sha} "$destination"',
-            DOWNLOAD_MODE='fail')
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual((self.downloads / 'linux-x64/example.com/releases/1.2.3/archive.zip').read_bytes(), legacy.read_bytes())
-        self.assertFalse(self.calls.exists())
-
     def test_failed_downloads_are_never_cached(self):
         for mode in ("corrupt", "fail", "interrupt"):
             with self.subTest(mode=mode):

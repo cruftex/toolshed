@@ -226,12 +226,6 @@ toolshed install maven39@3.9.16
 toolshed install --as-of 2026-11-20 kubectl
 ```
 
-Each tool is described by a single file, `tools/<tool>.sh`: a few `key=value`
-settings (where it goes — `bin`, `opt` or `scripted` — download URL, archive
-member, version check, license) and, where needed, small hook functions. The
-generic install and discovery logic lives in `lib/`. After editing catalog fields in a descriptor,
-run `scripts/update-readme.sh` to refresh the overview.
-
 Java, Maven, Maven Daemon, Bun, Codex, Node, NVM, Composer, Go, kubectl, Helm, kind, clusterctl, and the controller and release tools currently support Linux
 x86_64 with glibc. Claude also supports Linux arm64 with glibc; Vegeta supports
 Linux and macOS on x86_64 and arm64. Installers reject unsupported platforms.
@@ -258,12 +252,9 @@ A version selected with `@VERSION`, `--as-of` or `TOOLSHED_OVERRIDE_TOOL_VERSION
 `TOOLSHED_STATE_DIR/pinned/<tool>`: `toolshed update` skips the tool, and `toolshed installed` marks the version `(pinned)`. Installing
 it again without a selection (`toolshed install --force-update TOOL`) removes the pin. The checkout is never changed.
 
-Each successful install is recorded outside the checkout, in `TOOLSHED_STATE_DIR` (default
-`~/.local/state/toolshed`): `installed/<tool>` holds the installed version, and `install.log` gets a
-`time|tool|version|platform|selection|result` line, where `selection` is `default`, `version` (`TOOL@VERSION`),
-`override`, `as-of=TIME`, `update`, `dependency` (installed by another tool's installer) or
-`detected` (an installation from before these records, adopted by `toolshed update`) and `result` is `installed` or
-`failed`. `toolshed log [TOOL]` prints the log; `toolshed installed` shows the detected version.
+Each install is recorded outside the checkout, in `TOOLSHED_STATE_DIR` (default `~/.local/state/toolshed`), with
+the version and why it was chosen. `toolshed log [TOOL]` prints the log; `toolshed installed` shows the detected
+version.
 
 Choose a kubectl version compatible with your cluster. kubectl includes Kustomize, and the standalone
 `kustomize` command is available separately. Go installs both `go` and `gofmt` and defaults to
@@ -286,12 +277,6 @@ never in a form that loses information.
 
 All schemes are dotted numbers compared part by part, with missing parts counting as zero
 (`25.0.5` < `25.0.5.1` < `25.0.6`).
-
-SemVer has exactly three numbers and cannot express a fourth one. A pre-release suffix sorts *before* the release,
-and build metadata is ignored when comparing. Temurin 25.0.5.1+2, a JDK patch release, shows the problem:
-Adoptium's API reports it as `25.0.5+100000002` in its `semver` field, which by SemVer's rules compares equal to
-25.0.5. Java 25 therefore uses `jdk-jep322` and records `25.0.5.1`. Java 8 predates JEP 322 and uses `semver2` with
-Adoptium's `8.0.<update>` form.
 
 ## Licenses
 
@@ -355,19 +340,7 @@ toolshed install --default node16  # node, npm and npx now run Node 16
 The owner of each shared command is recorded in `TOOLSHED_STATE_DIR/defaults/<command>`, and `toolshed installed`
 lists them. Updates and new versions of the default line move its commands along; `toolshed update` and installs
 started by another tool never change the default. A shared command that was removed goes to the next line installed.
-A file or link that Toolshed did not install is only replaced with `--default`. Descriptors declare shared commands
-with `default_links`, using the same syntax as `links`.
-
-nghttp2 publishes h2load only as source. `toolshed install h2load` verifies the pinned
-source archive and builds only h2load into `$TOOLSHED_OPT_DIR/h2load/<version>/`,
-without HTTP/3 or other optional features. The build needs a C++23 compiler with
-`<print>` (GCC 14: `g++-14`; `CXX` selects another) and
-`libev-dev libc-ares-dev libssl-dev zlib1g-dev pkg-config`. The built executable
-depends on the local toolchain, so only the source archive's digest is pinned.
-
-shb is an io_uring HTTP/1.1, HTTP/2 and HTTP/3 load generator; it needs Linux 6.0 or newer.
-Upstream publishes statically linked (musl) executables for x86_64 and aarch64. shb has no
-version flag, so `toolshed` identifies the installed version by the executable's recorded digest.
+A file or link that Toolshed did not install is only replaced with `--default`.
 
 async-profiler installs into `$TOOLSHED_OPT_DIR/async-profiler/<version>/` with `asprof` and `jfrconv` linked
 into `TOOLSHED_BIN_DIR`; `jfrconv` needs a `java` on the `PATH`. To load the agent at JVM startup, use
@@ -406,12 +379,9 @@ into `TOOLSHED_BIN_DIR`; `jfrconv` needs a `java` on the `PATH`. To load the age
   for that many days (`--delay-days 0` overrides a delay set in `lib/env.sh`). With a delay, the installed version remains
   eligible, including for repairs. With `--as-of TIME` (or
   from a release) tools can also move back to an older version.
-- `toolshed version TOOL` prints the installed version of a tool. `toolshed version --verify TOOL` verifies the
-  installation first: a single executable must have the
-  verified bytes, and every file of a package's verified archive must be installed unchanged (files added later,
-  such as global npm packages, are allowed); then the tool's version check runs. The verified download comes from
-  the cache, or is downloaded unless `--offline`/`TOOLSHED_OFFLINE`. Tools built from source (h2load) and NVM only
-  get the version check, as reported. `toolshed version`, `-V` and `--version` print Toolshed's own version.
+- `toolshed version TOOL` prints the installed version of a tool. `toolshed version --verify TOOL` first checks that
+  the installed files are the verified ones (it may download the original to compare, unless `--offline`).
+  `toolshed version`, `-V` and `--version` print Toolshed's own version.
 - `toolshed discover TOOL[@VERSION]...` checks only the named tools. With `@VERSION`, tools that
   support it (`node16`, `node22`, `composer`) record that release instead of the newest one, for example an older
   version a build still pins.
@@ -423,33 +393,17 @@ into `TOOLSHED_BIN_DIR`; `jfrconv` needs a `java` on the `PATH`. To load the age
 Discovery does not modify the checkout, so `git pull` keeps working: it records into `TOOLSHED_METADATA_DIR`
 (default `TOOLSHED_STATE_DIR/metadata`, that is `~/.local/state/toolshed/metadata`), which has the same layout as
 the checkout's `metadata/` (`artifacts/`, `license/`, `provenance/`). Installs and reports read both: a version
-recorded in either counts, also for default versions. Releases the checkout already holds are not recorded again,
-and when a pull later brings a locally discovered release, the checkout's discovery time applies; the local rows are
-then redundant and may be deleted. A checksum or URL recorded differently in the two makes that tool's table
-unusable until resolved. Maintainers record into the checkout to commit the result with
+recorded in either counts, also for default versions. Maintainers record into the checkout to commit the result with
 `toolshed discover --into-checkout [TOOL[@VERSION]...]` (`lib/discover-tool.sh --into-checkout TOOL`), as the
 discovery workflow does.
 
-Successful discovery records the first verification time, checksum source URL,
-effective URL, and connected peer IP in `provenance/`, per version and
-platform. The IP is the network peer reported by curl; when a proxy is used it
-may identify the proxy rather than the publisher. Missing values are recorded as
-null. Update eligibility reads discovery times from `metadata/artifacts/` rather
-than provenance. Existing entries without a recorded time are
-not eligible for delayed updates until rediscovered; without a delay they are
-eligible immediately. Tools without discovery keep their existing recorded versions.
-When a verified rediscovery fills a missing peer address or effective URL, its
-observation time is recorded separately; it does not change an existing discovery time.
-Backfilled entries marked `timestamp_source: cache_mtime` use the verified local
-cache file's modification time as an approximation of discovery time; their
-checksum-source URL and peer remain unknown until observed during rediscovery.
+Discovery records where each release came from in `provenance/`: when it was first verified, the checksum source,
+the download URL, the server's address and its TLS certificate. Versions without a recorded discovery time are
+not eligible for delayed updates until rediscovered; without a delay they are eligible immediately.
 
 Only tools found in Toolshed’s configured directories are considered. NVM is a separate tool; Toolshed's Node.js
-lines do not use it. NVM updates
-preserve Node versions and settings, and back up replaced files and any existing
-Git metadata. NVM publishes no checksummed archive: when the archive is not cached, the install clones NVM's Git
-repository (needs `git`) into `TOOLSHED_NVM_GIT_DIR`, checks the pinned tag and commit, and builds the archive with
-`git archive`, verified against the recorded SHA-256. Later installs use the cached archive offline.
+lines do not use it. NVM updates preserve Node versions and settings, and back up replaced files. NVM publishes no
+checksummed archive, so the first install needs `git` to build the pinned one; later installs work offline.
 
 ## Releases
 
@@ -493,21 +447,12 @@ The values in `lib/env.sh` are defaults: an exported, non-empty `TOOLSHED_*` var
 `TOOLSHED_BIN_DIR=/tmp/bin toolshed install yq`. Child installers started by `toolshed update` inherit the same overrides.
 The tests drop exported `TOOLSHED_*` variables so they never touch the configured directories.
 
-Release metadata in `metadata/artifacts/` uses pipe-separated
-`version|artifact|sha256|discovered_at` rows. Artifact IDs contain the optional
-component name, target platform, and source type, such as `/linux-x64/binary`
-or `host/linux-x64/archive/tar.gz`. Tables may add a fifth `url` column with the
-artifact's download URL, recorded by discovery when it cannot be derived from the version (the Temurin JDKs,
-whose URLs carry a build number); installs then download from that URL, and the download cache path follows
-from it. Like the digest, a recorded URL never changes. Claude's SHA-256 values come from its versioned
-manifest, which discovery authenticates with Anthropic's signing key before it
-downloads and checks each executable. Archive-backed single-executable
-installs verify the archive and compare its extracted bytes on repeat installs.
+Release metadata lives in `metadata/artifacts/<tool>.psv`: one row per version and artifact with its SHA-256,
+discovery time and, where it cannot be derived from the version, its download URL. Recorded digests and URLs never
+change.
 
-Downloads are cached under `TOOLSHED_DOWNLOAD_DIR/<platform>/`. Existing
-unpartitioned downloads are verified and copied into the platform cache on use;
-the originals are left in place. NVM's prepared Git archive follows the same
-layout. Normal installs remain offline when the required verified cache exists.
+Downloads are cached under `TOOLSHED_DOWNLOAD_DIR/<platform>/` and verified on every use. Normal installs remain
+offline when the required verified cache exists.
 
 `toolshed discover [TOOL...]` discovers and caches verified releases without installing
 them. Normal installs use the recorded default version unless a version is selected.
