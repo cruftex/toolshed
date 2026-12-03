@@ -31,7 +31,7 @@ tool_install() {
         binary_sha256[$name]=$(sha256sum < "$binary")
         binary_sha256[$name]=${binary_sha256[$name]%% *}
         if ! binary_is_installed "$name" "${binary_sha256[$name]}"; then
-            warn_if_modified "$name" "${binary_sha256[$name]}"
+            replaces_other_version || warn_if_modified "$name" "${binary_sha256[$name]}"
             staged[$name]=$binary
         fi
     done
