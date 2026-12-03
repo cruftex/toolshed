@@ -233,16 +233,17 @@ shed_installed() {
     } | print_columns
 }
 
-# Succeed if `toolshed update`/`available` should pull checkout ROOT first: a git checkout, not offline.
+# Succeed if `toolshed update`/`available`/`installed` should pull checkout ROOT first: not offline, and a git
+# checkout whose branch tracks an upstream (a local branch has nothing to pull).
 wants_pull() {
-    [[ -e $1/.git && -z ${TOOLSHED_OFFLINE:-} ]]
+    [[ -e $1/.git && -z ${TOOLSHED_OFFLINE:-} ]] && git -C "$1" rev-parse --abbrev-ref '@{u}' > /dev/null 2>&1
 }
 
 # Fast-forward git checkout ROOT to its upstream. Messages go to stderr, keeping stdout for the command's output.
 pull_checkout() {
     printf 'Updating Toolshed checkout...\n' >&2
     git -C "$1" pull --ff-only >&2 || {
-        printf 'toolshed: git pull failed; use --offline to skip it\n' >&2
+        printf 'toolshed: git pull failed\n' >&2
         return 1
     }
 }
@@ -314,7 +315,7 @@ shed_run() {
         tool_settings "$name"
         if [[ $command == update && $(pinned_record "$name") ]]; then
             pin=$(pinned_record "$name")
-            echo "$name: pinned to ${pin%%|*} (${pin#*|}); skipped"
+            echo "$name: pinned to ${pin%%|*} (${pin#*|}); skipped (toolshed install --force-update $name unpins)"
             continue
         fi
         if [[ $command == update ]]; then

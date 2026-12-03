@@ -388,25 +388,59 @@ check_install_allowed() {
     _installer_fail "$name $current is installed; run toolshed install --force-update $request to replace it with $version."
 }
 
-# Read the leading install options (--force-update, --default, --as-of TIME, --delay-days DAYS) into the environment,
-# so installs started by this one see them too, and leave the rest in `install_args`. `--default` only acts on the
-# tools named, not on their dependencies (install_tool).
-install_options() {
-    install_args=()
+# Read the options in ALLOWED (space-separated names without dashes) from ARGS, anywhere among them, and leave the
+# other words in `option_args`. Options go into the environment, so commands and installs started from here see
+# them: --force-update, --default, --as-of TIME, --delay-days DAYS (also --NAME=VALUE), --offline
+# (TOOLSHED_OFFLINE), --into-checkout (TOOLSHED_METADATA_DIR), --all (`option_all`) and --verify (`option_verify`). An unknown or disallowed
+# option prints `options_usage` and exits 2.
+parse_options() {
+    local allowed=" $1 " word name value
+    shift
+    option_args=()
+    option_all=
+    option_verify=
     while (( $# )); do
-        case $1 in
-            --force-update) export TOOLSHED_FORCE_UPDATE=1; shift ;;
-            --default) export TOOLSHED_INSTALL_DEFAULT=1; shift ;;
-            --as-of) (( $# > 1 )) || _installer_fail '--as-of needs a time.'
-                TOOLSHED_AS_OF=$(normalize_time "$2") || exit; export TOOLSHED_AS_OF; shift 2 ;;
-            --as-of=*) TOOLSHED_AS_OF=$(normalize_time "${1#*=}") || exit; export TOOLSHED_AS_OF; shift ;;
-            --delay-days) (( $# > 1 )) || _installer_fail '--delay-days needs a number of days.'
-                export TOOLSHED_DELAY_DAYS=$2; delay_days > /dev/null; shift 2 ;;
-            --delay-days=*) export TOOLSHED_DELAY_DAYS=${1#*=}; delay_days > /dev/null; shift ;;
-            *) break ;;
+        word=$1
+        shift
+        if [[ $word != --?* ]]; then
+            option_args+=("$word")
+            continue
+        fi
+        name=${word#--}
+        name=${name%%=*}
+        if [[ $allowed != *" $name "* ]]; then
+            printf 'Unknown option: %s\n%s\n' "$word" "${options_usage:-}" >&2
+            exit 2
+        fi
+        case $name in
+            as-of|delay-days)
+                if [[ $word == *=* ]]; then value=${word#*=}
+                else
+                    (( $# )) || _installer_fail "--$name needs a value."
+                    value=$1
+                    shift
+                fi ;;
+            *) [[ $word != *=* ]] || { printf 'Option --%s takes no value\n%s\n' "$name" "${options_usage:-}" >&2; exit 2; } ;;
+        esac
+        case $name in
+            force-update) export TOOLSHED_FORCE_UPDATE=1 ;;
+            default) export TOOLSHED_INSTALL_DEFAULT=1 ;;
+            as-of) TOOLSHED_AS_OF=$(normalize_time "$value") || exit; export TOOLSHED_AS_OF ;;
+            delay-days) export TOOLSHED_DELAY_DAYS=$value; delay_days > /dev/null ;;
+            offline) export TOOLSHED_OFFLINE=1 ;;
+            into-checkout) export TOOLSHED_METADATA_DIR=$toolshed_root/metadata ;;
+            all) option_all=1 ;;
+            verify) option_verify=1 ;;
         esac
     done
-    install_args=("$@")
+}
+
+# Read the install options (--force-update, --default, --as-of TIME, --delay-days DAYS, --offline, a no-op since
+# installs never pull) and leave the tools in `install_args`. `--default` only acts on the tools named, not on their
+# dependencies (install_tool).
+install_options() {
+    parse_options 'force-update default as-of delay-days offline' "$@"
+    install_args=("${option_args[@]}")
 }
 
 # Install tool NAME (or NAME@VERSION) and record it in TOOLSHED_STATE_DIR. The selection says why a version was chosen:
@@ -508,6 +542,80 @@ install_bin_tool() {
     printf '%s %s is installed in %s\n' "$name" "$version" "$TOOLSHED_BIN_DIR"
     print_tool_license "$version"
     ! has_hook tool_after_install || tool_after_install "$version"
+}
+
+# Stage in OUTPUT_VARIABLE the verified archive of the loaded tool's VERSION for PLATFORM with digest CHECKSUM: the
+# cached download, else (unless TOOLSHED_OFFLINE) a new one. Call directly, not in a subshell.
+verified_tool_archive() {
+    local _version=$1 _platform=$2 _checksum=$3 _url
+    local -n _archive_output=$4
+    _url=$(tool_url "$_version" "$_platform")
+    _archive_output=$(cache_path "$_url")
+    [[ -f $_archive_output || -z ${TOOLSHED_OFFLINE:-} ]] ||
+        _installer_fail "Cannot verify ${tool[name]} $_version offline: its download is not cached."
+    download_verified "$_url" "$_checksum" "$_archive_output"
+}
+
+# Print the installed version of tool NAME (loaded into `tool`); fail when it is not installed or unknown.
+installed_tool_version() {
+    load_tool "$1"
+    [[ ${tool[detect]} != none ]] || _installer_fail "$1 has no recorded versions."
+    tool[installed]=$(detect_version)
+    [[ ${tool[installed]} ]] || _installer_fail "$1 is not installed."
+    [[ ${tool[installed]} != '?' ]] || _installer_fail "$1 is installed, but its version is unknown."
+    printf '%s\n' "${tool[installed]}"
+}
+
+# Verify the installation of tool NAME and print its version (`toolshed version --verify`). A `bin` executable must have the verified bytes (the
+# recorded digest, or the one in the verified archive); every file of an `opt` package's verified archive must be
+# installed unchanged (files added later, such as global npm packages, are allowed); then the version check runs.
+# `verify=version` (packages built from source) and scripted tools without a `tool_verify VERSION` hook only get
+# the version check, which is reported on stderr.
+verify_tool() {
+    local name=$1 version platform checksum archive binary expected home staging root differences
+    local default='{opt}/{table}/{version}'
+    installed_tool_version "$name" > /dev/null
+    version=${tool[installed]}
+    platform=$(platform_string)
+    checksum=$(tool_checksum "$version" "$platform") || _installer_fail "$name $version is not recorded for $platform."
+    case ${tool[kind]}:${tool[verify]:-} in
+        bin:)
+            if [[ ${tool[archive]} == binary ]]; then
+                expected=$checksum
+            else
+                verified_tool_archive "$version" "$platform" "$checksum" archive
+                stage_tool_executable "$archive" "$(tool_expand "${tool[member]}" "$version" "$platform")" binary
+                expected=$(sha256sum < "$binary")
+                expected=${expected%% *}
+            fi
+            binary_is_installed "${tool[executable]}" "$expected" || _installer_fail \
+                "$TOOLSHED_BIN_DIR/${tool[executable]} is not the verified $name $version; toolshed install --force-update $name reinstalls it."
+            validate_tool "$TOOLSHED_BIN_DIR/${tool[executable]}" "$version" ;;
+        opt:)
+            ! has_hook tool_vars || tool_vars "$version"
+            home=$(tool_expand "${tool[home]:-$default}" "$version" "$platform")
+            [[ -d $home ]] || _installer_fail "Missing $name package: $home"
+            verified_tool_archive "$version" "$platform" "$checksum" archive
+            _installer_require tar diff
+            stage_directory staging
+            tar -xzf "$archive" -C "$staging" || _installer_fail "Cannot extract $name archive."
+            tool_root "$staging" "$version" "$platform" root
+            ! has_hook tool_prepare || tool_prepare "$staging/$root"
+            differences=$(diff -rq --no-dereference -- "$staging/$root" "$home" 2>&1 | grep -v "^Only in $home" || true)
+            [[ -z $differences ]] || _installer_fail "$home is not the verified $name $version package:
+${differences//"$staging/$root"/archive}"
+            validate_tool "$home" "$version" ;;
+        scripted:)
+            if has_hook tool_verify; then tool_verify "$version"
+            else printf '%s: only the version was checked\n' "$name" >&2; fi ;;
+        *)
+            printf '%s: only the version was checked\n' "$name" >&2
+            if [[ ${tool[kind]} == opt ]]; then
+                ! has_hook tool_vars || tool_vars "$version"
+                validate_tool "$(tool_expand "${tool[home]:-$default}" "$version" "$platform")" "$version"
+            fi ;;
+    esac
+    printf '%s\n' "$version"
 }
 
 # Install a multi-file package into its versioned home; an existing home is validated, never replaced.

@@ -12,9 +12,10 @@ use repository-recorded verification metadata.
   required downloads and verification materials are cached. This supports
   reliable CI, air-gapped installs, and reusable local tool repositories.
   Discovery may contact publishers to find and cache new releases.
-  Exception: in a git checkout, `toolshed update` and `toolshed available` first run `git pull --ff-only`
-  (`wants_pull`/`pull_checkout` in `lib/toolshed.sh`) to get the versions others recorded, then re-run the pulled
-  code. `--offline` or `TOOLSHED_OFFLINE` (`lib/env.sh`) skips the pull (and makes `toolshed discover` fail);
+  Exception: in a git checkout whose branch tracks an upstream, `toolshed update`, `available` and `installed` first
+  run `git pull --ff-only` (`wants_pull`/`pull_checkout` in `lib/toolshed.sh`) to get the versions others recorded,
+  then re-run the pulled code. A failed pull stops `update`; the read-only `available`/`installed` warn and use the
+  local data. `--offline` or `TOOLSHED_OFFLINE` (`lib/env.sh`) skips the pull (and makes `toolshed discover` fail);
   `toolshed update TOOL@VERSION...` skips it when every named version is recorded (`version_recorded`). Installs
   never pull; release tarballs have no `.git` and never pull.
 
@@ -102,12 +103,19 @@ use repository-recorded verification metadata.
   (`tool_install`/`tool_discover` hooks do the work). Other keys: `repo`, `tag`, `url`,
   `asset`, `member`, `archive`, `root`, `home`, `links`, `default_links`, `executable`, `version_args`,
   `version_env`, `version_match`, `checksum`, `license`, `license_file`, `table`,
-  `components`, `platforms`, `platform_names`, `version_prefix`, `version_scheme`, `detect`, `discover`,
+  `components`, `platforms`, `platform_names`, `version_prefix`, `version_scheme`, `detect`, `discover`, `verify`,
   `discover_version`, `release_versions`,
   `category`, `description`, `tags`, `strategy`. Use `strategy` to describe the destination of scripted installs. For bin and opt tools, the catalog derives the scheme from kind, home, and links.
   Each descriptor supplies one purpose category, a one-sentence description,
   and space-separated lowercase tags for the README catalog. Refresh it with `scripts/update-readme.sh`. Hooks: `tool_validate`, `tool_prepare`, `tool_vars`, `tool_before_install`,
-  `tool_after_install`, `tool_latest`, `tool_license`, `tool_after_discovery`, `tool_install`, `tool_discover`.
+  `tool_after_install`, `tool_latest`, `tool_license`, `tool_after_discovery`, `tool_install`, `tool_discover`,
+  `tool_verify`.
+- `toolshed version TOOL` prints the detected version (`installed_tool_version`); with `--verify` it runs
+  `verify_tool` (`lib/tool.sh`): `bin` executables must match the recorded digest or the
+  verified archive's member, `opt` packages must contain every file of the verified (and `tool_prepare`d) archive
+  unchanged (extra files allowed), then `validate_tool` runs. `verify=version` (packages built from source) and
+  scripted tools without a `tool_verify VERSION` hook only get the version check, reported on stderr. It never
+  repairs; the error names `toolshed install --force-update TOOL`.
 - When a download URL cannot be built from the version (such as a publisher build number), record it instead of
   pinning side files: `tool_latest` sets `discovered_url[<platform>]` (validated against the expected pattern) and
   discovery writes it to the optional fifth `url` column of `metadata/artifacts/<tool>.psv`. A recorded URL takes
@@ -125,6 +133,8 @@ use repository-recorded verification metadata.
   `lib/update.sh` (discovery), `lib/records.sh` (artifact-table lookups), `lib/provenance.sh` and `lib/toolshed.sh`
   (the `toolshed` commands and the README table of `scripts/update-readme.sh`). Prefer a new descriptor setting over a hook when several
   tools need the same behaviour.
+- Parse command options with `parse_options ALLOWED ARGS...` (`lib/tool.sh`): options may come anywhere among the
+  arguments; `install_options` is its install subset.
 - Prefer Bash with standard utilities over inline Python: use `jq` for JSON, `awk` for PSV lookups,
   and `grep`/`sed`/`sort` for simple text or XML extraction, then validate results with Bash regexes.
   Keep Python only where it has a real advantage: PSV validation and writing (`lib/artifact_metadata.py`),

@@ -40,10 +40,10 @@ toolshed install node16@16.20.2        # a specific recorded version, pinned aga
 toolshed update                        # git pull, then move unpinned tools to their default versions
 toolshed update --offline node22       # without pulling, move only node22
 toolshed available                     # git pull, then give an overview of available tools and versions
-toolshed installed                     # overview what is currently installed
+toolshed installed                     # git pull, then overview what is currently installed
 ```
 
-`git pull` (which `toolshed update` and `toolshed available` run first in a checkout) brings the versions others
+`git pull` (which `toolshed update`, `available` and `installed` run first in a checkout) brings the versions others
 have recorded. `toolshed install --as-of 2026-11-20 TOOL` installs what was
 the default then (see [Default versions and install records](#default-versions-and-install-records)).
 
@@ -102,11 +102,10 @@ RUN --mount=type=cache,target=/var/cache/toolshed/downloads \
   that contains it.## Offline-first installs
 
 Normal installs and `toolshed update` use verified cached downloads without
-contacting external servers when all required files are cached. In a git checkout, `toolshed update` and
-`toolshed available` first fetch the checkout's upstream (`git pull --ff-only`); `--offline` or `TOOLSHED_OFFLINE=1`
-skips that, and installs never pull. This reduces
-CI failures during outages and supports air-gapped installs and a reusable
-local tool repository. `toolshed discover` contacts publishers to find and cache new
+contacting external servers when all required files are cached. In a git checkout, `toolshed update`,
+`toolshed available` and `toolshed installed` first fetch the checkout's upstream (`git pull --ff-only`); `--offline`
+or `TOOLSHED_OFFLINE=1` skips that, and installs never pull. This reduces CI failures during outages and supports air-gapped installs 
+and a reusable local tool repository. `toolshed discover` contacts publishers to find and cache new
 releases.
 
 ## Available tools
@@ -356,7 +355,7 @@ into `TOOLSHED_BIN_DIR`; `jfrconv` needs a `java` on the `PATH`. To load the age
   does, so it updates or downgrades. For `toolshed` itself, `--force-update` replaces a link to another checkout
   or release.
 
-- `toolshed installed` checks configured locations offline and shows, per tool, the installed version (with
+- `toolshed installed [--offline] [--delay-days DAYS] [--as-of TIME]` checks configured locations and shows, per tool, the installed version (with
   `(pinned)` when `toolshed update` leaves it alone); under UPDATE what `toolshed update` would install (`-` when
   current or pinned, `(older)` when the default moved back); under AVAILABLE the newest recorded version; and under
   DEFAULT, for lines that share commands, `yes (node npm npx)` or `no`:
@@ -367,25 +366,33 @@ into `TOOLSHED_BIN_DIR`; `jfrconv` needs a `java` on the `PATH`. To load the age
   node16  16.20.2           -       16.20.2    yes (node npm npx)
   node22  22.23.4 (pinned)  -       22.23.5    no
   ```
-- `toolshed available [--offline]` lists every tool with its default version, installed version and number of
-  recorded versions.
-- `toolshed update [--offline] [TOOL[@VERSION]...]` moves each installed, unpinned tool (or only the named ones) to
+- `toolshed available [--offline] [--delay-days DAYS] [--as-of TIME]` lists every tool with its default version,
+  installed version and number of recorded versions.
+- `toolshed update [--offline] [--delay-days DAYS] [--as-of TIME] [TOOL[@VERSION]...]` moves each installed, unpinned tool (or only the named ones) to
   its default version (see above) and records each installation. `TOOL@VERSION` installs that recorded version and
   pins it, like `toolshed install --force-update TOOL@VERSION`.
-- In a git checkout, `toolshed update` and `toolshed available` first pull the checkout's upstream changes
-  (`git pull --ff-only`) and stop if that fails. `--offline`, or `TOOLSHED_OFFLINE=1` in the environment, skips the
+- In a git checkout whose branch tracks an upstream, `toolshed update`, `available` and `installed` first pull the
+  checkout's upstream changes (`git pull --ff-only`). If the pull fails, `update` stops, while `available` and
+  `installed` warn and show the local data. `--offline`, or `TOOLSHED_OFFLINE=1` in the environment, skips the
   pull; so does `toolshed update TOOL@VERSION...` when every named version is already recorded. Installs never pull,
-  and release tarballs have no checkout to pull. Toolshed itself does not modify the checkout. Use `toolshed update --delay-days DAYS` to take only releases known
+  and release tarballs have no checkout to pull. Toolshed itself does not modify the checkout. Options may come
+  anywhere among the arguments, and every command but `discover` accepts `--offline`. Use `toolshed update --delay-days DAYS` to take only releases known
   for that many days (`--delay-days 0` overrides a delay set in `lib/env.sh`). With a delay, the installed version remains
   eligible, including for repairs. With `--as-of TIME` (or
   from a release) tools can also move back to an older version.
+- `toolshed version TOOL` prints the installed version of a tool. `toolshed version --verify TOOL` verifies the
+  installation first: a single executable must have the
+  verified bytes, and every file of a package's verified archive must be installed unchanged (files added later,
+  such as global npm packages, are allowed); then the tool's version check runs. The verified download comes from
+  the cache, or is downloaded unless `--offline`/`TOOLSHED_OFFLINE`. Tools built from source (h2load) and NVM only
+  get the version check, as reported. `toolshed version`, `-V` and `--version` print Toolshed's own version.
 - `toolshed discover TOOL[@VERSION]...` checks only the named tools. With `@VERSION`, tools that
   support it (`node16`, `node22`, `composer`) record that release instead of the newest one, for example an older
   version a build still pins.
 - `toolshed discover` checks the publishers of the installed tools for new releases, verifies and caches them,
   and records their metadata. It does not install them; tools without an updater are reported and skipped.
   `toolshed discover --all` checks every tool that has a release discovery, installed or not. Discovery does not
-  pull the checkout; `toolshed available` and `toolshed update` bring the versions others have recorded.
+  pull the checkout; `toolshed available`, `installed` and `update` bring the versions others have recorded.
 
 Discovery does not modify the checkout, so `git pull` keeps working: it records into `TOOLSHED_METADATA_DIR`
 (default `TOOLSHED_STATE_DIR/metadata`, that is `~/.local/state/toolshed/metadata`), which has the same layout as

@@ -119,4 +119,21 @@ t_install_default_only_for_named_tools() {
     assert_eq "${install_args[*]}" line16 'remaining arguments'
 }
 
+t_parse_options_anywhere() {
+    echo "# options may follow the tool names, take --NAME=VALUE, and only allowed ones are accepted"
+    setup_lines
+    install_options line16 --force-update --delay-days=3 line22 --offline
+    assert_eq "${install_args[*]}" 'line16 line22' 'tools'
+    assert_eq "$TOOLSHED_FORCE_UPDATE|$TOOLSHED_DELAY_DAYS|$TOOLSHED_OFFLINE" '1|3|1' 'options'
+    parse_options 'all into-checkout' --all node
+    assert_eq "$option_all|${option_args[*]}" '1|node' '--all'
+    local status=0
+    (options_usage='Usage: x'; parse_options 'offline' --all) 2> "$case_dir/errors" || status=$?
+    assert_eq "$status" 2 'disallowed option'
+    grep -q 'Unknown option: --all' "$case_dir/errors" || fail "$(< "$case_dir/errors")"
+    status=0
+    (parse_options 'offline' --offline=yes) 2> /dev/null || status=$?
+    assert_eq "$status" 2 'value for a flag'
+}
+
 testsuite_main "$@"

@@ -7,6 +7,8 @@ tag=v
 url='https://github.com/nghttp2/nghttp2/releases/download/v{version}/nghttp2-{version}.tar.gz'
 root='nghttp2-{version}'
 links=bin/h2load
+# Built from source: the package cannot be compared with the archive, only its version checked.
+verify=version
 license=mit
 license_file=COPYING
 

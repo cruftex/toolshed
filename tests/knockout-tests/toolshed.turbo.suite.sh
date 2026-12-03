@@ -444,18 +444,19 @@ t_pins_are_recorded_in_state() {
 
 
 t_pull_checkout_only_for_git_checkouts_when_online() {
-    echo "# update/available pull a git checkout unless offline; the pull reports on stderr, a failure hints --offline"
+    echo "# pull only a git checkout with an upstream, unless offline; the pull reports on stderr"
     setup_shed
+    git() { [[ $3 != rev-parse ]] || return "${upstream_status:-0}"; printf '%s\n' "$*" > "$case_dir/git args"; echo pulled; }
     ! wants_pull "$repo" || fail 'pulls a directory without .git'
     mkdir -- "$repo/.git"
     wants_pull "$repo" || fail 'does not pull a git checkout'
     ! TOOLSHED_OFFLINE=1 wants_pull "$repo" || fail 'pulls when offline'
-    git() { printf '%s\n' "$*" > "$case_dir/git args"; echo pulled; }
+    ! upstream_status=1 wants_pull "$repo" || fail 'pulls a branch without upstream'
     assert_eq "$(pull_checkout "$repo" 2> /dev/null)" '' 'stdout stays clean'
     assert_eq "$(< "$case_dir/git args")" "-C $repo pull --ff-only" 'git arguments'
     git() { return 1; }
     ! pull_checkout "$repo" 2> "$case_dir/errors" || fail 'pull failure ignored'
-    grep -q -- 'use --offline' "$case_dir/errors" || fail 'no --offline hint'
+    grep -q -- 'git pull failed' "$case_dir/errors" || fail 'failure not reported'
     unset -f git
 }
 

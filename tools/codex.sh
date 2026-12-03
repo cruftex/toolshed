@@ -43,6 +43,28 @@ tool_install() {
     print_tool_license "$version"
 }
 
+# Verify both executables against the verified archives (`toolshed version codex`).
+tool_verify() {
+    local version=$1 platform name component checksum url archive binary digest
+    platform=$(platform_string)
+    for name in codex codex-code-mode-host; do
+        component=''
+        [[ $name == codex ]] || component=host
+        checksum=$(tool_checksum "$version" "$platform" "$component") ||
+            _installer_fail "No pinned $name checksum for $version/$platform."
+        url=$(codex_url "$version" "$name")
+        archive=$(cache_path "$url")
+        [[ -f $archive || -z ${TOOLSHED_OFFLINE:-} ]] ||
+            _installer_fail "Cannot verify $name $version offline: its download is not cached."
+        download_verified "$url" "$checksum" "$archive"
+        extract_tar_member "$archive" "$name-x86_64-unknown-linux-musl" binary
+        digest=$(sha256sum < "$binary")
+        binary_is_installed "$name" "${digest%% *}" ||
+            _installer_fail "$TOOLSHED_BIN_DIR/$name is not the verified $name $version; toolshed install --force-update codex reinstalls it."
+    done
+    verify_version "$TOOLSHED_BIN_DIR/codex" "codex-cli $version"
+}
+
 tool_discover() {
     local version staging name url archive binary
     local -A checksums=()

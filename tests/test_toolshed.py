@@ -239,8 +239,9 @@ class ToolshedCommandTests(unittest.TestCase):
             (commands / 'curl').write_text('#!/bin/sh\nexit 1\n')  # no network
             (commands / 'curl').chmod(0o755)
 
-            def stub_git(status):
-                git.write_text(f'#!/bin/sh\necho "$*" >> {shlex.quote(str(log))}\necho pulled\nexit {status}\n')
+            def stub_git(status, upstream=0):
+                git.write_text(f'#!/bin/sh\n[ "$3" = rev-parse ] && exit {upstream}\n'
+                               f'echo "$*" >> {shlex.quote(str(log))}\necho pulled\nexit {status}\n')
                 git.chmod(0o755)
                 log.unlink(missing_ok=True)
 
@@ -263,7 +264,7 @@ class ToolshedCommandTests(unittest.TestCase):
             self.assertIn('Updating Toolshed checkout', result.stderr)
 
             stub_git(0)
-            result = run('install', '--force-update', 'bun@9.9.9')
+            result = run('install', 'bun@9.9.9', '--force-update', '--offline')  # options anywhere
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(pulls(), [])
             result = run('update', '--offline')
@@ -293,17 +294,111 @@ class ToolshedCommandTests(unittest.TestCase):
             self.assertEqual(pulls(), [f'-C {repo} pull --ff-only'])
             self.assertIn('bun: pinned to 9.9.9', result.stdout)
 
+            result = run('installed', '--as-of', '2030-01-01')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(pulls(), [f'-C {repo} pull --ff-only', f'-C {repo} pull --ff-only'])
+            self.assertTrue(result.stdout.startswith('TOOL '), result.stdout)
+            self.assertIn('(pinned)', result.stdout)
+
+            stub_git(0, upstream=1)  # a branch without upstream: nothing to pull
+            for args in (('available',), ('installed',), ('update',)):
+                self.assertEqual(run(*args).returncode, 0, args)
+            self.assertEqual(pulls(), [])
+
             stub_git(1)
+            for command in ('available', 'installed'):  # read-only: warn, show local data
+                result = run(command)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn('showing local data', result.stderr)
+                self.assertTrue(result.stdout.startswith('TOOL '), result.stdout)
+            log.unlink()
             result = run('update')
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn('use --offline', result.stderr)
+            self.assertIn('--offline skips the pull', result.stderr)
             self.assertNotIn('bun:', result.stdout)
+            self.assertEqual(run('available', 'extra').returncode, 2)
+            self.assertEqual(run('update', '--bogus').returncode, 2)
             result = run('discover', '--offline')
             self.assertNotEqual(result.returncode, 0)
             result = run('discover', TOOLSHED_OFFLINE='1')
             self.assertNotEqual(result.returncode, 0)
             self.assertIn('Discovery needs network access', result.stderr)
             self.assertEqual(pulls(), [f'-C {repo} pull --ff-only'])
+
+    def test_version_verifies_installed_bin_and_opt_tools(self):
+        with tempfile.TemporaryDirectory(prefix='toolshed verify ') as tmp:
+            root = Path(tmp)
+            repo = root / 'checkout with spaces'
+            for directory in ('bin', 'tools', 'lib', 'metadata'):
+                shutil.copytree(ROOT / directory, repo / directory)
+            bindir, cache, opt = root / 'local bin', root / 'cache', root / 'opt'
+            (repo / 'lib/env.sh').write_text('\n'.join(
+                f'{key}={shlex.quote(str(value))}' for key, value in (
+                    ('TOOLSHED_BIN_DIR', bindir), ('TOOLSHED_OPT_DIR', opt), ('TOOLSHED_STATE_DIR', root / 'state'),
+                    ('TOOLSHED_DOWNLOAD_DIR', cache), ('TOOLSHED_NVM_DIR', root / 'nvm'))) + '\n')
+            bun_zip = cache / 'linux-x64/github.com/oven-sh/bun/releases/download/bun-v9.9.9/bun-linux-x64.zip'
+            bun_zip.parent.mkdir(parents=True)
+            with zipfile.ZipFile(bun_zip, 'w') as z:
+                z.writestr('bun-linux-x64/bun', b'#!/bin/sh\necho 9.9.9\n')
+            (repo / 'metadata/artifacts/bun.psv').write_text(
+                'version|artifact|sha256|discovered_at\n9.9.9|/linux-x64/archive/zip|'
+                + hashlib.sha256(bun_zip.read_bytes()).hexdigest() + '|2000-01-01T00:00:00Z\n')
+            (repo / 'tools/pkg.sh').write_text(
+                "kind=opt\nurl='https://example.invalid/pkg-{version}.tar.gz'\nroot='pkg-{version}'\nlinks=bin/pkg\n"
+                'tool_validate() { [ "$("$1/bin/pkg")" = "pkg $2" ]; }\n')
+            package = root / 'src/pkg-1.0.0'
+            (package / 'bin').mkdir(parents=True)
+            (package / 'bin/pkg').write_text('#!/bin/sh\necho pkg 1.0.0\n')
+            (package / 'bin/pkg').chmod(0o755)
+            (package / 'README').write_text('pkg\n')
+            pkg_tar = cache / 'linux-x64/example.invalid/pkg-1.0.0.tar.gz'
+            pkg_tar.parent.mkdir(parents=True)
+            subprocess.run(['tar', '-czf', pkg_tar, '-C', package.parent, 'pkg-1.0.0'], check=True)
+            (repo / 'metadata/artifacts/pkg.psv').write_text(
+                'version|artifact|sha256|discovered_at\n1.0.0|/linux-x64/archive/tar.gz|'
+                + hashlib.sha256(pkg_tar.read_bytes()).hexdigest() + '|2000-01-01T00:00:00Z\n')
+            commands = root / 'commands'
+            commands.mkdir()
+            (commands / 'curl').write_text('#!/bin/sh\nexit 1\n')  # no network
+            (commands / 'curl').chmod(0o755)
+            env = dict(os.environ, PATH=f'{commands}:{os.environ["PATH"]}')
+
+            def toolshed(*args, **extra):
+                return subprocess.run([repo / 'bin/toolshed', *args], cwd=root, capture_output=True, text=True,
+                                      env=dict(env, **extra))
+
+            for name in ('bun', 'pkg'):
+                result = toolshed('install', name)
+                self.assertEqual(result.returncode, 0, result.stderr)
+            result = toolshed('version', '--verify', 'bun')
+            self.assertEqual((result.returncode, result.stdout), (0, '9.9.9\n'), result.stderr)
+            result = toolshed('version', 'pkg', '--verify')
+            self.assertEqual((result.returncode, result.stdout), (0, '1.0.0\n'), result.stderr)
+            (opt / 'pkg/1.0.0/added-later').write_text('x')  # files added after installing are allowed
+            self.assertEqual(toolshed('version', 'pkg', '--verify').returncode, 0)
+
+            (opt / 'pkg/1.0.0/README').write_text('changed\n')
+            result = toolshed('version', 'pkg', '--verify')
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('is not the verified pkg 1.0.0 package', result.stderr)
+            self.assertIn('README', result.stderr)
+            (bindir / 'bun').write_text('#!/bin/sh\necho 9.9.9\n# modified\n')
+            result = toolshed('version', '--verify', 'bun')
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('is not the verified bun 9.9.9', result.stderr)
+            self.assertEqual(result.stdout, '')
+            result = toolshed('version', 'bun')  # without --verify: only the detected version
+            self.assertEqual((result.returncode, result.stdout), (0, '9.9.9\n'), result.stderr)
+            bun_zip.unlink()
+            result = toolshed('version', '--verify', 'bun', TOOLSHED_OFFLINE='1')
+            self.assertIn('not cached', result.stderr)
+            self.assertIn('not installed', toolshed('version', 'yq').stderr)
+            for args in (('-V',), ('--version',), ('version',), ('version', 'toolshed')):
+                result = toolshed(*args)
+                self.assertEqual(result.returncode, 0, args)
+                self.assertEqual(result.stdout, 'dev\n', args)
+            self.assertEqual(toolshed('version', 'bun', 'pkg').returncode, 2)
+            self.assertEqual(toolshed('-V', '--verify').returncode, 2)
 
     def test_select_pin_downgrade_and_release_time(self):
         with tempfile.TemporaryDirectory(prefix='toolshed select ') as tmp:
@@ -335,7 +430,7 @@ class ToolshedCommandTests(unittest.TestCase):
             self.assertIn('pinned to 1.0.0 (version)', toolshed('install', 'demo@1.0.0'))
             self.assertEqual(pin.read_text(), '1.0.0|version\n')
             self.assertIn('pinned', toolshed('installed'))
-            self.assertIn('demo: pinned to 1.0.0 (version); skipped', toolshed('update', '--delay-days', '0'))
+            self.assertIn('demo: pinned to 1.0.0 (version); skipped (toolshed install --force-update demo unpins)', toolshed('update', '--delay-days', '0'))
             self.assertIn('echo 1.0.0', demo.read_text())
             # No delay by default: the newest recorded version.
             self.assertIn('run toolshed install --force-update demo to replace it with 3.0.0',
