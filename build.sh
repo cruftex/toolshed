@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Build an install-only release tarball into output/: the files `toolshed install`/`update` need, without discovery,
-# provenance, tests or CI. The version is the HEAD commit time in UTC, YYYY.MM.DD.HH.
+# Build install-only release tarballs (.tar.gz and zstd .tar.zst, each with a .sha256) into output/: the files `toolshed install`/`update` need, without discovery,
+# provenance, tests, CI or license texts (only their short names). The version is the HEAD commit time in UTC,
+# YYYY.MM.DD.HH.
 # Usage: ./build.sh [--dirty]   (--dirty builds from the working tree, marked -dirty, without committing first)
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 source "$root/lib/install.sh"
 toolshed_init
-_installer_require git tar gzip sha256sum
+_installer_require git tar gzip zstd sha256sum
 
 dirty=
 case $# in
@@ -20,8 +21,12 @@ release_patterns=(
     README.md env bin/toolshed prepare-nvm-git.sh
     lib/install.sh lib/tool.sh lib/records.sh lib/toolshed.sh lib/install-tool.sh lib/platform.sh lib/replace-nvm.py
     'tools/*.sh' 'profile.d/*.sh' 'belts/*.sh'
-    'metadata/artifacts/*.psv' 'metadata/license/*' metadata/nvm.sh
+    'metadata/artifacts/*.psv' 'metadata/license/*.name.txt' metadata/nvm.sh
 )
+
+# Versions of each artifact table a release keeps: the newest, by version order. The checkout keeps all of them; a
+# release line that must stay installable gets its own descriptor (like java25 and java8), not old rows in one table.
+release_versions=3
 
 in_release() {
     local pattern
@@ -30,6 +35,30 @@ in_release() {
         [[ $1 == $pattern ]] && return 0
     done
     return 1
+}
+
+# Keep the newest KEEP versions in the artifact table FILE (all their rows, license rows included); print a note
+# when versions were dropped.
+prune_versions() {
+    local file=$1 keep=$2 kept total
+    total=$(awk -F'|' 'NR > 1 {print $1}' "$file" | sort -u | wc -l)
+    (( total > keep )) || return 0
+    kept=$(awk -F'|' 'NR > 1 {print $1}' "$file" | sort -uV | tail -n "$keep")
+    awk -F'|' -v kept="$kept" 'BEGIN {n = split(kept, list, "\n"); for (i = 1; i <= n; i++) keep[list[i]] = 1}
+        NR == 1 || ($1 in keep)' "$file" > "$file.pruned"
+    mv -f -- "$file.pruned" "$file"
+    printf '  %s: %s -> %s versions\n' "${file##*/}" "$total" "$keep"
+}
+
+# Remove license name files that no artifact table under the release DIRECTORY refers to any more.
+prune_license_names() {
+    local directory=$1 path digest
+    for path in "$directory"/metadata/license/*.name.txt; do
+        [[ -f $path ]] || continue
+        digest=${path##*/}
+        digest=${digest%.name.txt}
+        grep -qF "|$digest|" "$directory"/metadata/artifacts/*.psv || rm -f -- "$path"
+    done
 }
 
 cd -- "$root"
@@ -57,14 +86,23 @@ while IFS= read -r path; do
 done <<< "$candidates"
 [[ -s $staging/files ]] || _installer_fail 'No release files selected.'
 tar -C "$source_dir" -cf - -T "$staging/files" | tar -C "$staging/$name" -xf -
+for path in "$staging/$name"/metadata/artifacts/*.psv; do
+    prune_versions "$path" "$release_versions"
+done
+prune_license_names "$staging/$name"
 for path in bin/toolshed lib/install-tool.sh env 'metadata/artifacts/claude.psv'; do
     [[ -f $staging/$name/$path ]] || _installer_fail "Release is missing $path"
 done
 printf '%s\n' "${name#toolshed-}" > "$staging/$name/VERSION"
 
 archive="$name.tar.gz"
+zstd_archive="$name.tar.zst"
 tar -C "$staging" --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$commit_time" \
-    --mode='u+rwX,go+rX,go-w' --format=gnu -cf - "$name" | gzip -n -9 > "$staging/$archive"
+    --mode='u+rwX,go+rX,go-w' --format=gnu -cf "$staging/$name.tar" "$name"
+gzip -n -9 -c "$staging/$name.tar" > "$staging/$archive"
+# Level 19 is the highest without --ultra, whose larger window costs memory when decompressing.
+zstd -q -19 --no-progress -c "$staging/$name.tar" > "$staging/$zstd_archive"
+zstd -q -dc "$staging/$zstd_archive" | cmp -s - "$staging/$name.tar" || _installer_fail 'zstd archive does not round-trip'
 
 # Sanity check the packed result: syntax, and that the command runs without the discovery files.
 tar -C "$staging/check" -xzf "$staging/$archive"
@@ -78,8 +116,12 @@ HOME="$staging/home" "$staging/check/$name/bin/toolshed" available > /dev/null |
     _installer_fail 'toolshed version does not report the release version'
 
 mkdir -p -- "$root/output"
-(cd -- "$staging" && sha256sum -- "$archive" > "$archive.sha256")
-mv -f -- "$staging/$archive" "$root/output/$archive"
-mv -f -- "$staging/$archive.sha256" "$root/output/$archive.sha256"
-printf 'Built %s (%s files)\n  %s\n  %s\n' "${name#toolshed-}" "$(wc -l < "$staging/files")" \
-    "$root/output/$archive" "$root/output/$archive.sha256"
+for file in "$archive" "$zstd_archive"; do
+    (cd -- "$staging" && sha256sum -- "$file" > "$file.sha256")
+    mv -f -- "$staging/$file" "$root/output/$file"
+    mv -f -- "$staging/$file.sha256" "$root/output/$file.sha256"
+done
+printf 'Built %s (%s files)\n' "${name#toolshed-}" "$(find "$staging/check/$name" -type f | wc -l)"
+for file in "$archive" "$zstd_archive"; do
+    printf '  %s (%s bytes)\n  %s\n' "$root/output/$file" "$(wc -c < "$root/output/$file")" "$root/output/$file.sha256"
+done

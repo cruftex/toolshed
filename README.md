@@ -1,8 +1,21 @@
 # Toolshed
 
 Toolshed installs verified, recorded versions of development tools. Installers do not use
-sudo or edit shell profiles. Add `~/.local/bin` (or `TOOLSHED_BIN_DIR` from
-`env`) to your `PATH` to use installed commands.
+sudo or edit shell profiles. As a normal user, commands go to `~/.local/bin` and packages to `~/opt`; run as root
+(for example `sudo toolshed install yq`, or in a container) Toolshed installs system-wide into `/usr/local/bin` and
+`/opt` (see [Configuration and updates](#configuration-and-updates)).
+
+## Setting up PATH
+
+Installed commands are found only when `TOOLSHED_BIN_DIR` is on your `PATH`. After an install, Toolshed warns when
+it is not and prints a command for that directory. For the default `~/.local/bin`, paste this into Bash to add it
+to `~/.bashrc` (once; repeating it changes nothing) and to use it in the current shell right away:
+
+```bash
+grep -qxF 'export PATH="$HOME/.local/bin:$PATH"' ~/.bashrc 2>/dev/null || printf '%s\n' 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc; export PATH="$HOME/.local/bin:$PATH"; hash -r
+```
+
+New shells pick it up from `~/.bashrc`. `/usr/local/bin`, used for root installs, is normally already on `PATH`.
 
 Requirements: Bash, coreutils, curl, tar, jq and Python 3 (for discovery and
 `toolshed` reporting).
@@ -274,8 +287,11 @@ Update commands can change the selected `mvn` link.
 ## Releases
 
 A release is an install-only snapshot of a commit: the `toolshed` command, the library it needs for
-installs, the tool descriptors, `metadata/artifacts/` and `metadata/license/`. Discovery, provenance,
-tests and CI stay in the Git repository, so `toolshed discover` needs a checkout.
+installs, the tool descriptors, `metadata/artifacts/` and the license names (`metadata/license/*.name.txt`).
+Discovery, provenance, license texts, tests and CI stay in the Git repository, so `toolshed discover` needs a checkout.
+A release records only the three newest versions of each tool, so `TOOL@VERSION` and `--as-of` reach no further back;
+use the checkout or an older release for older versions. Release lines that must stay available have their own tool
+names, like `java25` and `java8`.
 Releases are named after the commit time in UTC, `YYYY.MM.DD.HH`; `toolshed version` prints it. In a checkout
 it prints the same followed by the short commit hash, e.g. `2026.12.03.14-4c44852`, and `-dirty` for uncommitted changes.
 
@@ -284,6 +300,9 @@ sha256sum -c toolshed-2026.12.03.14.tar.gz.sha256
 tar -xzf toolshed-2026.12.03.14.tar.gz
 toolshed-2026.12.03.14/bin/toolshed install toolshed yq
 ```
+
+Each release also comes as a smaller zstd archive, `toolshed-<version>.tar.zst` with its own `.sha256`; extract it
+with `tar --zstd -xf toolshed-2026.12.03.14.tar.zst` (needs `zstd`).
 
 To move to a newer release, unpack it and run its `bin/toolshed install --force-update toolshed`.
 
@@ -297,6 +316,9 @@ Edit `env` to configure the download cache (default
 `~/.cache/toolshed/downloads`), executable directory (`~/.local/bin`), package
 directory (`~/opt`), install records (`~/.local/state/toolshed`), NVM directory, NVM Git cache, Claude settings file, and the optional
 default delay before new releases are used (`TOOLSHED_DELAY_DAYS`, 0).
+Run as root (effective UID 0), the first four default to system-wide locations instead: `/var/cache/toolshed/downloads`,
+`/usr/local/bin`, `/opt` and `/var/lib/toolshed`. The NVM directory, NVM Git cache and Claude settings stay under
+root's `$HOME`, as they are per user.
 The values in `env` are defaults: an exported, non-empty `TOOLSHED_*` variable overrides them, for example
 `TOOLSHED_BIN_DIR=/tmp/bin toolshed install yq`. Child installers started by `toolshed update` inherit the same overrides.
 The tests drop exported `TOOLSHED_*` variables so they never touch the configured directories.

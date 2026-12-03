@@ -31,7 +31,10 @@ case ${1:-} in
         install_options "$@"
         (( ${#install_args[@]} )) ||
             { printf 'Usage: toolshed install [--force-update] [--as-of TIME] [--delay-days DAYS] TOOL[@VERSION]...\n' >&2; exit 2; }
+        export TOOLSHED_PATH_CHECKED=1
         for tool in "${install_args[@]}"; do "$root/lib/install-tool.sh" "$tool"; done
+        toolshed_init
+        warn_if_bin_dir_not_on_path
         ;;
     discover)
         require_discovery
@@ -61,7 +64,11 @@ case ${1:-} in
             { printf 'toolshed update: --delay-days must be a non-negative integer\n' >&2; exit 2; }
         toolshed_init
         [[ -z $delay ]] || export TOOLSHED_DELAY_DAYS=$delay
-        shed_run update "$(delay_days)"
+        export TOOLSHED_PATH_CHECKED=1
+        status=0
+        shed_run update "$(delay_days)" || status=$?
+        warn_if_bin_dir_not_on_path
+        exit "$status"
         ;;
     installed)
         [[ $# == 1 ]] || { printf 'Usage: toolshed installed\n' >&2; exit 2; }

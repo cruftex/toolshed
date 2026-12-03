@@ -306,11 +306,18 @@ link_tool_entries() {
     done
 }
 
+# Print the short license name recorded for VERSION of the loaded tool. Releases ship only the names, so the text's
+# path is given when it exists (a checkout), its SHA-256 otherwise.
 print_tool_license() {
-    local digest
+    local digest directory=$toolshed_root/metadata/license name
     digest=$(artifact_checksum "${tool[table]}" "$1" "${tool[component]:-}/license" 2>/dev/null) || return 0
-    printf 'License: %s (metadata/license/%s.txt)\n' \
-        "$(cat "$toolshed_root/metadata/license/$digest.name.txt")" "$digest"
+    [[ -f $directory/$digest.name.txt ]] || return 0
+    name=$(< "$directory/$digest.name.txt")
+    if [[ -f $directory/$digest.txt ]]; then
+        printf 'License: %s (metadata/license/%s.txt)\n' "$name" "$digest"
+    else
+        printf 'License: %s (sha256 %s)\n' "$name" "$digest"
+    fi
 }
 
 # Fail unless installing VERSION of the loaded tool NAME keeps or repairs what is installed: a different installed

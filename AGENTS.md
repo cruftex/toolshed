@@ -124,13 +124,17 @@ use repository-recorded verification metadata.
 - Use the directories in `env`; its values are defaults (`NAME=${NAME:-default}`) that exported, non-empty
   `TOOLSHED_*` variables override. Tests must not inherit them: Python tests import `tests/toolshed_env.py` first
   and the Bash suites source `tests/knockout-tests/lib/helpers.sh`, which both drop them.
+  As root (effective UID 0) `env` defaults to system-wide directories: `/usr/local/bin`, `/opt`,
+  `/var/lib/toolshed` and `/var/cache/toolshed/downloads`; per-user settings (NVM, Claude) stay under `$HOME`.
   Do not invoke sudo or edit shell profiles.
-  Users must put `TOOLSHED_BIN_DIR` on their `PATH` themselves.
+  Users must put `TOOLSHED_BIN_DIR` on their `PATH` themselves. After installing, `toolshed install`/`update` (and
+  `lib/install-tool.sh` run directly) call `warn_if_bin_dir_not_on_path` once, which prints a copy-paste command that
+  adds the directory to `~/.bashrc` (idempotently) and to the current shell.
 - Install self-contained, single-file executables directly into `TOOLSHED_BIN_DIR`.
   Install packages with multiple runtime files into
   `$TOOLSHED_OPT_DIR/<tool>/<version>/`, preserving their layout, and link their
   executable entry points into `TOOLSHED_BIN_DIR`.
-- `TOOLSHED_OPT_DIR` defaults to `~/opt`; it may be configured as `/opt` for a
+- `TOOLSHED_OPT_DIR` defaults to `~/opt`, and to `/opt` as root; a non-root user may configure `/opt` for a
   system-wide installation with appropriate existing write permissions.
 - Check prerequisites as needed, stage changes before replacing executables, and
   clean up temporary files on success, failure, or interruption.
@@ -155,11 +159,14 @@ older, newer or unknown, only with `TOOLSHED_FORCE_UPDATE=1` (`toolshed install 
 
 ## Releases
 
-`./build.sh` writes an install-only tarball and `.sha256` to `output/`, versioned `YYYY.MM.DD.HH` from the HEAD
+`./build.sh` writes install-only tarballs (`.tar.gz` and zstd `.tar.zst`, each with a `.sha256`) to `output/`, versioned `YYYY.MM.DD.HH` from the HEAD
 commit time in UTC; `--dirty` builds from the working tree, marked `-dirty`. In a checkout, `toolshed version` prints that version
 plus `-<short hash>` (and `-dirty`). Its explicit allow-list
 (`release_patterns`) leaves out discovery (`lib/update.sh`, `lib/provenance.sh`, `lib/discover-tool.sh`,
-`lib/artifact_metadata.py`), provenance, tests and CI; add a file there only when installs need it.
+`lib/artifact_metadata.py`), provenance, license texts (only `metadata/license/*.name.txt` ships), tests and CI; add a file there only when installs need it.
+A release keeps only the newest `release_versions` (3) versions of each artifact table, by version order; the
+checkout keeps all. Decision: count per tool, not per release line. A line that must stay installable gets its own
+descriptor and table, like `java25` and `java8`, rather than old rows in one tool's table.
 
 ## Validation
 

@@ -1,4 +1,12 @@
 # Installation directories. Each value is a default: an exported, non-empty TOOLSHED_* variable overrides it.
+# As root (effective UID 0) installs are system-wide; otherwise they go under $HOME.
+
+if [[ ${EUID:-$(id -u)} == 0 ]]; then
+    TOOLSHED_DOWNLOAD_DIR=${TOOLSHED_DOWNLOAD_DIR:-/var/cache/toolshed/downloads}
+    TOOLSHED_BIN_DIR=${TOOLSHED_BIN_DIR:-/usr/local/bin}
+    TOOLSHED_OPT_DIR=${TOOLSHED_OPT_DIR:-/opt}
+    TOOLSHED_STATE_DIR=${TOOLSHED_STATE_DIR:-/var/lib/toolshed}
+fi
 
 TOOLSHED_DOWNLOAD_DIR=${TOOLSHED_DOWNLOAD_DIR:-$HOME/.cache/toolshed/downloads}
 TOOLSHED_BIN_DIR=${TOOLSHED_BIN_DIR:-$HOME/.local/bin}

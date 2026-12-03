@@ -67,4 +67,20 @@ t_root_template_is_expanded_and_checked() {
     ! (tool_root "$case_dir/x" 1.3.0 linux-x64 root) 2>/dev/null || fail 'missing root accepted'
 }
 
+t_license_line_names_the_text_or_its_digest() {
+    echo "# the license name is printed with the text's path in a checkout, its digest in a release, nothing if unnamed"
+    setup_repo
+    local digest
+    digest=$(printf '4%.0s' {1..64})
+    printf '1.2.9|/license|%s|\n' "$digest" >> "$repo/metadata/artifacts/demo.psv"
+    tool_settings demo
+    assert_eq "$(print_tool_license 1.2.9)" '' 'no name file'
+    mkdir -p -- "$repo/metadata/license"
+    printf 'mit\n' > "$repo/metadata/license/$digest.name.txt"
+    assert_eq "$(print_tool_license 1.2.9)" "License: mit (sha256 $digest)" release
+    printf 'MIT License\n' > "$repo/metadata/license/$digest.txt"
+    assert_eq "$(print_tool_license 1.2.9)" "License: mit (metadata/license/$digest.txt)" checkout
+    assert_eq "$(print_tool_license 1.2.10)" '' 'no license row'
+}
+
 testsuite_main "$@"

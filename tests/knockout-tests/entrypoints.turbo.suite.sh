@@ -38,8 +38,24 @@ t_exported_values_override_env_defaults() {
     assert_eq "$output" "$case_dir/exported bin
 $case_dir/home/opt
 $case_dir/home/.local/state/toolshed" directories
-    output=$(HOME="$case_dir/home" TOOLSHED_BIN_DIR="$case_dir/exported bin" "$repository/lib/install-tool.sh" toolshed)
+    output=$(HOME="$case_dir/home" TOOLSHED_BIN_DIR="$case_dir/exported bin" PATH="$case_dir/exported bin:$PATH" \
+        "$repository/lib/install-tool.sh" toolshed)
     [[ -L $case_dir/exported\ bin/toolshed && ! -e $case_dir/home/.local/bin/toolshed ]] || fail "override not used: $output"
+}
+
+t_install_warns_once_when_bin_dir_is_not_on_path() {
+    echo "# toolshed install and install-tool.sh warn once on stderr when the bin dir is off PATH, not when it is on"
+    local errors
+    case_dir=$(mktemp -d "${TMPDIR:-/tmp}/toolshed test.XXXXXXXX")
+    trap 'rm -rf -- "$case_dir"' EXIT
+    mkdir -p -- "$case_dir/home"
+    errors=$(HOME="$case_dir/home" "$repository/bin/toolshed" install toolshed toolshed 2>&1 >/dev/null)
+    assert_eq "$(grep -c 'is not on your PATH' <<< "$errors")" 1 'toolshed install warnings'
+    [[ $errors == *"export PATH=\"\$HOME/.local/bin:\$PATH\""* ]] || fail "no command offered: $errors"
+    errors=$(HOME="$case_dir/home" "$repository/lib/install-tool.sh" toolshed 2>&1 >/dev/null)
+    assert_eq "$(grep -c 'is not on your PATH' <<< "$errors")" 1 'install-tool.sh warnings'
+    errors=$(HOME="$case_dir/home" PATH="$case_dir/home/.local/bin:$PATH" "$repository/bin/toolshed" install toolshed 2>&1 >/dev/null)
+    assert_eq "$errors" '' 'warning with bin dir on PATH'
 }
 
 # Copy the working tree (tracked and untracked, not ignored) into a fresh Git repository in $clone.

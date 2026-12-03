@@ -159,6 +159,41 @@ warn_if_modified() {
     fi
 }
 
+# Print directory DIR with symlinks resolved, or without trailing slashes when it does not exist. Builtins only, so it
+# works whatever PATH holds.
+_installer_resolve_dir() {
+    local directory=$1
+    if ! (cd -P -- "$directory" 2>/dev/null && pwd); then
+        while [[ $directory == */ && $directory != / ]]; do directory=${directory%/}; done
+        printf '%s\n' "$directory"
+    fi
+}
+
+# Warn on stderr when TOOLSHED_BIN_DIR is not a PATH entry (compared after resolving both), and print one command to
+# paste that adds it to ~/.bashrc (once) and to the current shell. Toolshed never edits shell profiles itself.
+warn_if_bin_dir_not_on_path() {
+    local bin entry dir line quoted
+    local -a entries=()
+    bin=$(_installer_resolve_dir "$TOOLSHED_BIN_DIR")
+    IFS=: read -ra entries <<< "${PATH:-}"
+    for entry in "${entries[@]}"; do
+        [[ -n $entry && $(_installer_resolve_dir "$entry") == "$bin" ]] && return 0
+    done
+    printf 'Warning: %s is not on your PATH, so the installed commands will not be found.\n' "$TOOLSHED_BIN_DIR" >&2
+    # Inside the double-quoted export, these characters would change meaning; then there is no safe command to offer.
+    [[ $TOOLSHED_BIN_DIR != *[\"\$\`\\]* ]] || return 0
+    # Relative to $HOME when possible, so the .bashrc line is portable.
+    if [[ -n ${HOME:-} && $TOOLSHED_BIN_DIR == "$HOME"/* ]]; then
+        dir="\$HOME/${TOOLSHED_BIN_DIR#"$HOME"/}"
+    else
+        dir=$TOOLSHED_BIN_DIR
+    fi
+    line="export PATH=\"$dir:\$PATH\""
+    quoted="'${line//\'/\'\\\'\'}'"
+    printf '%s\n' 'Paste this into your shell to add it to ~/.bashrc and use it right away:' '' \
+        "grep -qxF $quoted ~/.bashrc 2>/dev/null || printf '%s\\n' $quoted >> ~/.bashrc; $line; hash -r" '' >&2
+}
+
 # Preserve the HTTPS host and path as cache directories, rejecting ambiguous paths.
 cache_path() {
     local path=${1#https://} target=${2:-}
