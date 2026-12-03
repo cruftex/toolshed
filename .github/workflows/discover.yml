@@ -23,6 +23,11 @@ jobs:
           fetch-depth: 0
       - name: Pull latest main
         run: git pull --ff-only origin main
+      # h2load discovery builds nghttp2 from source as a smoke test.
+      - name: Install build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libev-dev libc-ares-dev libssl-dev zlib1g-dev
       - name: Discover, verify, and commit releases
         shell: bash
         env:
