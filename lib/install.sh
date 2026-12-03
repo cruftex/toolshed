@@ -116,25 +116,84 @@ jdk_recorded_version() {
     printf '%s\n' "$version"
 }
 
-# The artifact table of TOOL (in toolshed_root when lib/tool.sh is loaded).
+# The checkout's metadata directory (in toolshed_root when lib/tool.sh is loaded).
+checkout_metadata_dir() {
+    printf '%s/metadata\n' "${toolshed_root:-$_installer_library_dir/..}"
+}
+
+# Print the metadata directories to read: the checkout's, then TOOLSHED_METADATA_DIR (where discovery records
+# locally, see `env`) unless it is unset or the same directory.
+metadata_dirs() {
+    local checkout overlay=${TOOLSHED_METADATA_DIR:-}
+    checkout=$(checkout_metadata_dir)
+    printf '%s\n' "$checkout"
+    [[ -z $overlay || $(readlink -m -- "$overlay") == "$(readlink -m -- "$checkout")" ]] || printf '%s\n' "$overlay"
+}
+
+# Print the metadata directory discovery records into: TOOLSHED_METADATA_DIR, else the checkout's.
+record_metadata_dir() {
+    if [[ ${TOOLSHED_METADATA_DIR:-} ]]; then printf '%s\n' "$TOOLSHED_METADATA_DIR"; else checkout_metadata_dir; fi
+}
+
+# The checkout's artifact table of TOOL.
 artifact_table() {
-    printf '%s/metadata/artifacts/%s.psv\n' "${toolshed_root:-$_installer_library_dir/..}" "$1"
+    printf '%s/artifacts/%s.psv\n' "$(checkout_metadata_dir)" "$1"
+}
+
+# Print the artifact rows of TOOL's table, without header and always with five fields
+# (version|artifact|sha256|discovered_at|url), merged from the metadata directories (`metadata_dirs`). A key in both
+# is one row: the checkout's values, empty ones filled from the overlay. Different digests or URLs for a key fail
+# (status 3). Duplicates within one table are kept, so lookups still reject them.
+artifact_rows() {
+    local directory table
+    local -a tables=()
+    while IFS= read -r directory; do
+        table="$directory/artifacts/$1.psv"
+        [[ ! -f $table ]] || tables+=("$table")
+    done < <(metadata_dirs)
+    (( ${#tables[@]} )) || return 0
+    awk 'BEGIN { FS = OFS = "|" }
+        FNR == 1 { next }
+        {   key = $1 SUBSEP $2
+            if ((key in row) && source[key] != FILENAME) {
+                i = row[key]
+                if (($3 != "" && sha[i] != "" && $3 != sha[i]) || ($5 != "" && url[i] != "" && $5 != url[i])) {
+                    printf "Conflicting artifact metadata: %s %s in %s and %s\n", $1, $2, source[key], FILENAME > "/dev/stderr"
+                    bad = 1; exit 3
+                }
+                if (sha[i] == "") sha[i] = $3
+                if (at[i] == "") at[i] = $4
+                if (url[i] == "") url[i] = $5
+                next
+            }
+            i = ++n; row[key] = i; source[key] = FILENAME
+            version[i] = $1; artifact[i] = $2; sha[i] = $3; at[i] = $4; url[i] = $5 }
+        END { if (bad) exit 3
+              for (i = 1; i <= n; i++) print version[i], artifact[i], sha[i], at[i], url[i] }' "${tables[@]}"
+}
+
+# Print the path of the stored license file DIGEST.SUFFIX (SUFFIX txt or name.txt) in the metadata directories; fail
+# when there is none.
+license_file() {
+    local directory
+    while IFS= read -r directory; do
+        [[ ! -f $directory/license/$1.$2 ]] || { printf '%s\n' "$directory/license/$1.$2"; return 0; }
+    done < <(metadata_dirs)
+    return 1
 }
 
 artifact_checksum() {
-    local tool=$1 version=$2 artifact=$3
-    awk -F'|' -v v="$version" -v a="$artifact" '$1 == v && $2 == a {n++; d = $3}
-        END {if (n != 1 || d !~ /^[0-9a-f]{64}$/) exit 1; print d}' "$(artifact_table "$tool")" ||
+    local tool=$1 version=$2 artifact=$3 rows
+    rows=$(artifact_rows "$tool") && awk -F'|' -v v="$version" -v a="$artifact" '$1 == v && $2 == a {n++; d = $3}
+        END {if (n != 1 || d !~ /^[0-9a-f]{64}$/) exit 1; print d}' <<< "$rows" ||
         { printf 'Cannot select artifact checksum: %s %s %s\n' "$tool" "$version" "$artifact" >&2; return 1; }
 }
 
 # Print the download URL recorded for TOOL's VERSION and ARTIFACT in the optional fifth column, or nothing.
 artifact_url() {
-    local tool=$1 version=$2 artifact=$3 table
-    table=$(artifact_table "$tool")
-    [[ -f $table ]] || return 0
-    awk -F'|' -v v="$version" -v a="$artifact" '$1 == v && $2 == a {n++; u = $5}
-        END {if (n > 1 || u !~ /^(https:\/\/[^ \t|]+)?$/) exit 1; print u}' "$table" ||
+    local tool=$1 version=$2 artifact=$3 rows
+    rows=$(artifact_rows "$tool") && awk -F'|' -v v="$version" -v a="$artifact" '$1 == v && $2 == a {n++; u = $5}
+        END {if (n > 1 || u !~ /^(https:\/\/[^ \t|]+)?$/) exit 1; print u}' <<< "$rows" ||
         { printf 'Cannot select artifact URL: %s %s %s\n' "$tool" "$version" "$artifact" >&2; return 1; }
 }
 

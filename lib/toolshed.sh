@@ -47,10 +47,6 @@ tool_names() {
     done | LC_ALL=C sort
 }
 
-shed_table() {
-    printf '%s\n' "$toolshed_root/metadata/artifacts/${tool[table]}.psv"
-}
-
 # Print the version that executable PATH reports when run with ARGS and the caller's `version_env` assignments:
 # `?` when it fails or prints none, nothing when PATH is not an executable file.
 executable_version() {
@@ -75,9 +71,9 @@ detect_version() {
             executable_version "$executable" "${args[@]}" ;;
         digest) # No version flag: identify the verified bytes by their recorded digest.
             [[ -f $executable && -x $executable ]] || return 0
-            path=$(shed_table)
-            if [[ -f $path ]] && output=$(sha256sum < "$executable") && home=$(platform_string 2> /dev/null); then
-                version=$(awk -F'|' -v d="${output%% *}" -v a="/$home/binary" '$2 == a && $3 == d {print $1}' "$path" |
+            if path=$(artifact_rows "${tool[table]}") && output=$(sha256sum < "$executable") &&
+                    home=$(platform_string 2> /dev/null); then
+                version=$(awk -F'|' -v d="${output%% *}" -v a="/$home/binary" '$2 == a && $3 == d {print $1}' <<< "$path" |
                     version_max)
             fi
             printf '%s\n' "${version:-?}" ;;
@@ -127,10 +123,10 @@ target_version() {
 
 # Print every recorded version of the loaded tool, ascending.
 recorded_versions() {
-    local table version
-    table=$(shed_table)
-    [[ -f $table ]] || return 0
-    awk -F'|' 'NR > 1 && $2 !~ /\/license$/ {print $1}' "$table" | while IFS= read -r version; do
+    local rows version
+    rows=$(artifact_rows "${tool[table]}") || return
+    [[ $rows ]] || return 0
+    awk -F'|' '$2 !~ /\/license$/ {print $1}' <<< "$rows" | while IFS= read -r version; do
         [[ $version != "${tool[version_prefix]:-}"* ]] || ! version_valid "$version" || printf '%s\n' "$version"
     done | sort -uV
 }

@@ -128,12 +128,13 @@ version_max() {
 # Print "VERSION NEWEST_DISCOVERED_AT" for each version of the loaded tool that has a digest for every component
 # on PLATFORM; the time is empty when a row has none.
 complete_versions() {
-    local table="$toolshed_root/metadata/artifacts/${tool[table]}.psv"
-    [[ -f $table ]] || return 0
+    local rows
+    rows=$(artifact_rows "${tool[table]}") || return
+    [[ $rows ]] || return 0
     awk -F'|' -v platform="$1" -v prefix="${tool[version_prefix]:-}" -v components="${tool[components]:-}" '
         BEGIN { required[""]; n = split(components, pairs, " ")
                 for (i = 1; i <= n; i++) { split(pairs[i], pair, "="); required[pair[1]] } }
-        NR > 1 && $3 != "" && index($1, prefix) == 1 {
+        $3 != "" && index($1, prefix) == 1 {
             split($2, parts, "/")
             if (parts[2] != platform) next
             have[$1, parts[1]]; versions[$1]
@@ -141,7 +142,7 @@ complete_versions() {
         }
         END { for (v in versions) { complete = 1
                   for (c in required) if (!((v, c) in have)) complete = 0
-                  if (complete) print v, (v in missing ? "" : newest[v]) } }' "$table"
+                  if (complete) print v, (v in missing ? "" : newest[v]) } }' <<< "$rows"
 }
 
 # Print TIME (anything GNU date accepts, read as UTC) as YYYY-MM-DDTHH:MM:SSZ; fail when it is not a time.
@@ -361,14 +362,15 @@ claim_default_link() {
 }
 
 # Print the short license name recorded for VERSION of the loaded tool. Releases ship only the names, so the text's
-# path is given when it exists (a checkout), its SHA-256 otherwise.
+# path is given when it exists (a checkout or the local metadata), its SHA-256 otherwise.
 print_tool_license() {
-    local digest directory=$toolshed_root/metadata/license name
+    local digest file name
     digest=$(artifact_checksum "${tool[table]}" "$1" "${tool[component]:-}/license" 2>/dev/null) || return 0
-    [[ -f $directory/$digest.name.txt ]] || return 0
-    name=$(< "$directory/$digest.name.txt")
-    if [[ -f $directory/$digest.txt ]]; then
-        printf 'License: %s (metadata/license/%s.txt)\n' "$name" "$digest"
+    file=$(license_file "$digest" name.txt) || return 0
+    name=$(< "$file")
+    if file=$(license_file "$digest" txt); then
+        [[ $file != "$(checkout_metadata_dir)/license/$digest.txt" ]] || file=metadata/license/$digest.txt
+        printf 'License: %s (%s)\n' "$name" "$file"
     else
         printf 'License: %s (sha256 %s)\n' "$name" "$digest"
     fi

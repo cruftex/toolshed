@@ -27,27 +27,33 @@ github_release_asset_digest() {
     [[ $digest =~ ^sha256:[0-9a-f]{64}$ ]] || _installer_fail "Missing or invalid release digest for $2"
     printf '%s\n' "${digest#sha256:}"
 }
-# Store a license text once as metadata/license/<sha256>.txt, its short name in <sha256>.name.txt; set the
-# variable named by the third argument to the digest.
+# Store a license text once as <metadata>/license/<sha256>.txt, its short name in <sha256>.name.txt, in
+# `record_metadata_dir` unless a metadata directory (`metadata_dirs`) already holds that file; set the variable
+# named by the third argument to the digest.
 store_license() {
-    local _text=$1 _name=$2 _directory="$toolshed_root/metadata/license" _digest _stored _temporary
+    local _text=$1 _name=$2 _directory _digest _stored _temporary _file
     local -n _store_digest=$3
+    _directory="$(record_metadata_dir)/license"
     [[ $_name =~ ^[a-z0-9][a-z0-9.+-]*$ ]] || _installer_fail "Invalid license name: $_name"
     [[ -n $(tr -d '[:space:]' < "$_text") ]] || _installer_fail 'Empty license text'
     _digest=$(sha256sum < "$_text")
     _digest=${_digest%% *}
-    if [[ -e $_directory/$_digest.name.txt ]]; then
-        _stored=$(< "$_directory/$_digest.name.txt")
-        [[ $_stored == "$_name" ]] || _installer_fail "License $_digest already stored as $_stored"
-    fi
-    [[ ! -e $_directory/$_digest.txt ]] || _installer_check_sha256 "$_directory/$_digest.txt" "$_digest" ||
-        _installer_fail "Stored license is corrupt: $_digest.txt"
+    while IFS= read -r _file; do
+        if [[ -e $_file/license/$_digest.name.txt ]]; then
+            _stored=$(< "$_file/license/$_digest.name.txt")
+            [[ $_stored == "$_name" ]] || _installer_fail "License $_digest already stored as $_stored"
+        fi
+        [[ ! -e $_file/license/$_digest.txt ]] || _installer_check_sha256 "$_file/license/$_digest.txt" "$_digest" ||
+            _installer_fail "Stored license is corrupt: $_file/license/$_digest.txt"
+    done < <(metadata_dirs)
+    license_file "$_digest" txt > /dev/null && license_file "$_digest" name.txt > /dev/null &&
+        { _store_digest=$_digest; return 0; }
     mkdir -p -- "$_directory"
     stage_directory _temporary "$_directory"
-    if [[ ! -e $_directory/$_digest.txt ]]; then
+    if ! license_file "$_digest" txt > /dev/null; then
         cp -- "$_text" "$_temporary/text" && mv -f -- "$_temporary/text" "$_directory/$_digest.txt"
     fi
-    if [[ ! -e $_directory/$_digest.name.txt ]]; then
+    if ! license_file "$_digest" name.txt > /dev/null; then
         printf '%s\n' "$_name" > "$_temporary/name" && mv -f -- "$_temporary/name" "$_directory/$_digest.name.txt"
     fi
     _store_digest=$_digest

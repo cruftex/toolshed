@@ -54,6 +54,20 @@ use repository-recorded verification metadata.
   verified files. Fail without replacing installed executables on download,
   checksum, extraction, or version-check errors.
 
+## Local discovery metadata
+
+- Discovery never modifies the checkout by default, so `git pull` does not clash: it records into
+  `TOOLSHED_METADATA_DIR` (`env`, default `$TOOLSHED_STATE_DIR/metadata`), laid out like `metadata/`
+  (`artifacts/`, `license/`, `provenance/`). `record_metadata_dir` (`lib/install.sh`) is the write target; unset (as
+  in tests with their own `env`), it is the checkout's metadata. `toolshed discover --into-checkout` and
+  `lib/discover-tool.sh --into-checkout` (the discovery workflow) set it to the checkout to commit results.
+- Read artifact tables only through `artifact_rows TOOL` (`lib/install.sh`), never the PSV file directly: it merges
+  the checkout's and the local table (`metadata_dirs`, the same directory read once). A key in both is one row with
+  the checkout's values (its `discovered_at` wins), empty fields filled from the local row; a different digest or URL
+  fails the whole table. Licenses are found with `license_file`. Writers (`record_checksums`, `store_license`,
+  `record_provenance`) skip what the checkout already holds complete, so the local metadata only gains releases the
+  checkout lacks. Local versions count for defaults like recorded ones. Releases (`build.sh`) only ship the checkout's metadata.
+
 ## Licenses
 
 - Record each tool's license text as a `/license` artifact (`<component>/license` for extra components) in

@@ -382,8 +382,18 @@ into `TOOLSHED_BIN_DIR`; `jfrconv` needs a `java` on the `PATH`. To load the age
   and records their metadata. It does not install them; tools
   without an updater are reported and skipped. Discovery stops if the pull fails.
 
+Discovery does not modify the checkout, so `git pull` keeps working: it records into `TOOLSHED_METADATA_DIR`
+(default `TOOLSHED_STATE_DIR/metadata`, that is `~/.local/state/toolshed/metadata`), which has the same layout as
+the checkout's `metadata/` (`artifacts/`, `license/`, `provenance/`). Installs and reports read both: a version
+recorded in either counts, also for default versions. Releases the checkout already holds are not recorded again,
+and when a pull later brings a locally discovered release, the checkout's discovery time applies; the local rows are
+then redundant and may be deleted. A checksum or URL recorded differently in the two makes that tool's table
+unusable until resolved. Maintainers record into the checkout to commit the result with
+`toolshed discover --into-checkout [TOOL[@VERSION]...]` (`lib/discover-tool.sh --into-checkout TOOL`), as the
+discovery workflow does.
+
 Successful discovery records the first verification time, checksum source URL,
-effective URL, and connected peer IP in `metadata/provenance/`, per version and
+effective URL, and connected peer IP in `provenance/`, per version and
 platform. The IP is the network peer reported by curl; when a proxy is used it
 may identify the proxy rather than the publisher. Missing values are recorded as
 null. Update eligibility reads discovery times from `metadata/artifacts/` rather

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Provenance records (metadata/provenance/<tool>.json): when, from where and over which TLS certificate each
-# release was first verified. Functions only; source after lib/install.sh and lib/records.sh. Needs jq and openssl.
+# Provenance records (<metadata>/provenance/<tool>.json in `record_metadata_dir`): when, from where and over which TLS
+# certificate each release was first verified. Functions only; source after lib/install.sh and lib/records.sh. Needs jq and openssl.
 
 # jq filter: newest version first (numeric parts, missing parts count as zero, so 25.0.5.1 precedes 25.0.5), then
 # platform; keys sorted inside each entry. New releases are thus prepended, so a discovery's diff only adds lines.
@@ -41,12 +41,20 @@ provenance_tls() {
 
 # Record the first successful verification of NAME's KEY from SOURCE_URL without inventing history: create the
 # entry, or only fill in missing peer details; then rewrite the file canonically (unchanged files are not touched).
+# Nothing is written to the local metadata when the checkout already holds the entry with its peer details.
 record_provenance() {
-    local name=$1 key=$2 source_url=$3 peer_file=$4 file="$toolshed_root/metadata/provenance/$1.json"
+    local name=$1 key=$2 source_url=$3 peer_file=$4 file checkout
     local timestamp ip='' url='' tls='' staging ip_pattern='^([0-9]{1,3}\.){3}[0-9]{1,3}$|^[0-9a-fA-F:]*:[0-9a-fA-F:.]*$'
     local -a peer=()
     _installer_require jq openssl
+    file="$(record_metadata_dir)/provenance/$name.json"
+    checkout="$(checkout_metadata_dir)/provenance/$name.json"
     timestamp=$(recorded_timestamp "$name" "$key") || return
+    if [[ $(readlink -m -- "$file") != "$(readlink -m -- "$checkout")" && -f $checkout ]] &&
+            jq -e --arg key "$key" '.[$key] | (.peer_ip // "") != "" and (.effective_url // "") != ""' \
+                "$checkout" > /dev/null 2>&1; then
+        return 0
+    fi
     if [[ -f $peer_file ]]; then
         mapfile -t -n 2 peer < "$peer_file"
         [[ ! ${peer[0]:-} =~ $ip_pattern ]] || ip=${peer[0]}

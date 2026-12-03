@@ -13,6 +13,10 @@ TOOLSHED_BIN_DIR=${TOOLSHED_BIN_DIR:-$HOME/.local/bin}
 TOOLSHED_OPT_DIR=${TOOLSHED_OPT_DIR:-$HOME/opt}
 TOOLSHED_STATE_DIR=${TOOLSHED_STATE_DIR:-$HOME/.local/state/toolshed}
 
+# Where `toolshed discover` records releases (artifacts, licenses, provenance), so the checkout stays clean; read
+# together with the checkout's metadata. `toolshed discover --into-checkout` sets it to the checkout's metadata.
+TOOLSHED_METADATA_DIR=${TOOLSHED_METADATA_DIR:-$TOOLSHED_STATE_DIR/metadata}
+
 TOOLSHED_NVM_DIR=${TOOLSHED_NVM_DIR:-$HOME/.nvm}
 TOOLSHED_CLAUDE_SETTINGS=${TOOLSHED_CLAUDE_SETTINGS:-$HOME/.claude/settings.json}
 

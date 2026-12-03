@@ -135,4 +135,74 @@ t_artifact_url_rejects_ambiguous_or_invalid_rows() {
     ! artifact_url demo 2.0.0 /linux-x64/archive/tar.gz 2>/dev/null || fail 'duplicate rows accepted'
 }
 
+# setup_repo plus a local metadata directory (TOOLSHED_METADATA_DIR) outside the checkout, holding demo rows in
+# OVERLAY_ROWS (without header).
+setup_overlay() {
+    setup_repo
+    TOOLSHED_METADATA_DIR="$case_dir/local metadata"
+    mkdir -p -- "$TOOLSHED_METADATA_DIR/artifacts"
+    printf 'version|artifact|sha256|discovered_at|url\n%s' "${1:-}" > "$TOOLSHED_METADATA_DIR/artifacts/demo.psv"
+}
+
+t_rows_merge_checkout_and_local_metadata() {
+    echo "# local rows are added; a key in both is one row with the checkout's values, empty ones filled"
+    setup_overlay "1.2.10|/linux-x64/archive/tar.gz|2222222222222222222222222222222222222222222222222222222222222222|2026-11-30T00:00:00Z|https://example.com/b.tar.gz
+1.3.0|/linux-x64/archive/tar.gz|3333333333333333333333333333333333333333333333333333333333333333|2026-11-20T00:00:00Z|
+1.4.0|/linux-x64/archive/tar.gz|4444444444444444444444444444444444444444444444444444444444444444|2026-11-25T00:00:00Z|
+"
+    assert_eq "$(artifact_rows demo)" \
+        "1.2.9|/linux-x64/archive/tar.gz|1111111111111111111111111111111111111111111111111111111111111111|2026-11-01T00:00:00Z|
+1.2.10|/linux-x64/archive/tar.gz|2222222222222222222222222222222222222222222222222222222222222222|2026-11-18T00:00:00Z|https://example.com/b.tar.gz
+1.3.0|/linux-x64/archive/tar.gz|3333333333333333333333333333333333333333333333333333333333333333|2026-11-20T00:00:00Z|
+1.4.0|/linux-x64/archive/tar.gz|4444444444444444444444444444444444444444444444444444444444444444|2026-11-25T00:00:00Z|" rows
+    assert_eq "$(artifact_checksum demo 1.4.0 /linux-x64/archive/tar.gz)" \
+        4444444444444444444444444444444444444444444444444444444444444444 'local checksum'
+    assert_eq "$(artifact_url demo 1.2.10 /linux-x64/archive/tar.gz)" https://example.com/b.tar.gz 'local URL'
+    tool_settings demo
+    assert_eq "$(complete_versions linux-x64 | sort -V)" "1.2.9 2026-11-01T00:00:00Z
+1.2.10 2026-11-18T00:00:00Z
+1.3.0 2026-11-20T00:00:00Z
+1.4.0 2026-11-25T00:00:00Z" 'complete versions'
+}
+
+t_rows_reject_conflicting_local_metadata() {
+    echo "# a different digest in the local metadata makes the table unusable"
+    setup_overlay "1.2.10|/linux-x64/archive/tar.gz|5555555555555555555555555555555555555555555555555555555555555555|2026-11-30T00:00:00Z|
+"
+    local error
+    error=$(artifact_rows demo 2>&1 >/dev/null) && fail 'conflict accepted'
+    [[ $error == *'Conflicting artifact metadata: 1.2.10 /linux-x64/archive/tar.gz'* ]] || fail "unexpected error: $error"
+    ! artifact_checksum demo 1.2.9 /linux-x64/archive/tar.gz 2>/dev/null || fail 'checksum selected from a conflicting table'
+    error=$( (check_recorded_checksums demo 1.4.0/linux-x64 4444444444444444444444444444444444444444444444444444444444444444) 2>&1) &&
+        fail 'discovery accepted a conflicting table'
+    [[ $error == *'Conflicting artifact metadata in the checkout and'* ]] || fail "unexpected error: $error"
+}
+
+t_same_directory_is_read_once() {
+    echo "# TOOLSHED_METADATA_DIR naming the checkout's metadata (--into-checkout) reads and writes the checkout"
+    setup_repo
+    TOOLSHED_METADATA_DIR="$repo/metadata/../metadata"
+    assert_eq "$(metadata_dirs)" "$repo/metadata" dirs
+    record_checksums demo 2.0.0/linux-x64 8888888888888888888888888888888888888888888888888888888888888888
+    grep -q '^2\.0\.0|' "$repo/metadata/artifacts/demo.psv" || fail 'not recorded into the checkout'
+}
+
+t_discovery_records_locally_and_keeps_the_checkout() {
+    echo "# discovery writes only the local metadata; releases the checkout already holds write nothing"
+    setup_overlay
+    rm -- "$TOOLSHED_METADATA_DIR/artifacts/demo.psv"
+    local before
+    before=$(cksum < "$repo/metadata/artifacts/demo.psv")
+    record_checksums demo 1.2.10/linux-x64 2222222222222222222222222222222222222222222222222222222222222222
+    [[ ! -e $TOOLSHED_METADATA_DIR/artifacts/demo.psv ]] || fail 'known release recorded again'
+    record_checksums demo 2.0.0/linux-x64 8888888888888888888888888888888888888888888888888888888888888888
+    record_checksums demo 1.3.0/linux-x64 3333333333333333333333333333333333333333333333333333333333333333
+    assert_eq "$(cksum < "$repo/metadata/artifacts/demo.psv")" "$before" 'checkout table'
+    assert_eq "$(< "$TOOLSHED_METADATA_DIR/artifacts/demo.psv")" "version|artifact|sha256|discovered_at
+1.3.0|/linux-x64/archive/tar.gz|3333333333333333333333333333333333333333333333333333333333333333|2026-11-19T10:00:00Z
+2.0.0|/linux-x64/archive/tar.gz|8888888888888888888888888888888888888888888888888888888888888888|2026-11-19T10:00:00Z" 'local table'
+    assert_eq "$(recorded_timestamp demo 1.3.0/linux-x64)" 2026-11-19T10:00:00Z 'filled timestamp'
+    assert_eq "$(recorded_timestamp demo 1.2.10/linux-x64)" 2026-11-18T00:00:00Z 'checkout timestamp'
+}
+
 testsuite_main "$@"

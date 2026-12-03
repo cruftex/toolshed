@@ -10,7 +10,7 @@ root=$(cd -- "$(dirname -- "$script")/.." && pwd)
 source "$root/lib/install.sh"
 source "$root/lib/tool.sh"
 source "$root/lib/toolshed.sh"
-usage='Usage: toolshed {available|installed|install [--force-update] [--default] [--as-of TIME] [--delay-days DAYS] TOOL[@VERSION]...|update [--delay-days DAYS] [--as-of TIME]|discover [TOOL[@VERSION]...]|log [TOOL]|version}'
+usage='Usage: toolshed {available|installed|install [--force-update] [--default] [--as-of TIME] [--delay-days DAYS] TOOL[@VERSION]...|update [--delay-days DAYS] [--as-of TIME]|discover [--into-checkout] [TOOL[@VERSION]...]|log [TOOL]|version}'
 # Release tarballs (build.sh) only carry what installs need.
 require_discovery() {
     [[ -x $root/lib/discover-tool.sh ]] ||
@@ -38,8 +38,13 @@ case ${1:-} in
         ;;
     discover)
         require_discovery
-        if (( $# > 1 )); then
+        shift
+        # Discovery records into TOOLSHED_METADATA_DIR (see env); maintainers record into the checkout to commit.
+        if [[ ${1:-} == --into-checkout ]]; then
+            export TOOLSHED_METADATA_DIR=$root/metadata
             shift
+        fi
+        if (( $# )); then
             for tool in "$@"; do "$root/lib/discover-tool.sh" "$tool"; done
             exit
         fi

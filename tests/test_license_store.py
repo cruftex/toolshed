@@ -18,7 +18,8 @@ class LicenseStoreTests(unittest.TestCase):
     def store(self, text, name):
         source = self.root / 'source.txt'
         source.write_bytes(text)
-        script = 'source "$1"; toolshed_init; toolshed_root=$2; store_license "$3" "$4" digest; printf "%s\\n" "$digest"'
+        script = ('source "$1"; TOOLSHED_STATE_DIR=$2/state; toolshed_init; toolshed_root=$2;'
+                  ' TOOLSHED_METADATA_DIR=$2/metadata; store_license "$3" "$4" digest; printf "%s\\n" "$digest"')
         return subprocess.run(['bash', '-c', script, '_', LIBRARY, self.root, source, name], capture_output=True, text=True)
 
     def test_store_is_deduplicated_by_content(self):
@@ -48,6 +49,24 @@ class LicenseStoreTests(unittest.TestCase):
         (self.root / f'metadata/license/{digest}.txt').write_bytes(b'tampered')
         self.assertNotEqual(self.store(b'text\n', 'mit').returncode, 0)
         self.assertEqual((self.root / f'metadata/license/{digest}.txt').read_bytes(), b'tampered')
+
+    def test_local_metadata_gets_only_licenses_the_checkout_lacks(self):
+        def store(text, name, local):
+            source = self.root / 'source.txt'
+            source.write_bytes(text)
+            script = ('source "$1"; TOOLSHED_STATE_DIR=$2/state; toolshed_init; toolshed_root=$2/checkout;'
+                      ' TOOLSHED_METADATA_DIR=$5; store_license "$3" "$4" digest; printf "%s\\n" "$digest"')
+            return subprocess.run(['bash', '-c', script, '_', LIBRARY, self.root, source, name, local],
+                                  capture_output=True, text=True)
+        checkout, local = self.root / 'checkout/metadata', self.root / 'local metadata'
+        self.assertEqual(store(b'known\n', 'mit', checkout).returncode, 0)
+        self.assertEqual(store(b'known\n', 'mit', local).returncode, 0)
+        self.assertFalse(local.exists())
+        self.assertNotEqual(store(b'known\n', 'apache-2.0', local).returncode, 0)
+        result = store(b'new\n', 'mit', local)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(list((local / 'license').iterdir())), 2)
+        self.assertEqual(len(list((checkout / 'license').iterdir())), 2)
 
     def test_no_temporary_files_left(self):
         self.store(b'text\n', 'mit')

@@ -60,6 +60,20 @@ t_newest_version_is_prepended_as_pure_addition() {
     ! diff -- "$case_dir/before.json" "$repo/metadata/provenance/demo.json" | grep -q '^<' || fail 'existing lines changed'
 }
 
+t_local_metadata_gets_provenance_the_checkout_lacks() {
+    echo "# with TOOLSHED_METADATA_DIR, provenance goes there, except for entries the checkout has complete"
+    setup_repo
+    peer_file 192.0.2.10 "$source_url" certs
+    record_provenance demo 1.2.9/linux-x64 "$source_url" "$case_dir/peer"
+    cp -- "$repo/metadata/provenance/demo.json" "$case_dir/before.json"
+    TOOLSHED_METADATA_DIR="$case_dir/local metadata"
+    record_provenance demo 1.2.9/linux-x64 "$source_url" "$case_dir/peer"
+    [[ ! -e $TOOLSHED_METADATA_DIR/provenance/demo.json ]] || fail 'complete checkout entry recorded again'
+    record_provenance demo 1.2.10/linux-x64 "$source_url" "$case_dir/peer"
+    cmp -s -- "$case_dir/before.json" "$repo/metadata/provenance/demo.json" || fail 'checkout provenance changed'
+    assert_eq "$(jq -r 'keys | join(" ")' "$TOOLSHED_METADATA_DIR/provenance/demo.json")" 1.2.10/linux-x64 'local keys'
+}
+
 t_complete_entry_is_left_untouched() {
     echo "# rediscovering a recorded version changes nothing, even from another peer"
     setup_repo
