@@ -279,7 +279,7 @@ class ToolshedCommandTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('bun', result.stdout)
             # A link into another checkout or release is replaced only with --force-update.
-            other = root / 'toolshed-2026.01.01.00/bin/toolshed'
+            other = root / 'release 2026.01.01.00/toolshed/bin/toolshed'
             command.unlink()
             command.symlink_to(other)
             result = subprocess.run(installer, cwd=root, capture_output=True, text=True)

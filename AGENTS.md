@@ -123,7 +123,8 @@ use repository-recorded verification metadata.
   and `grep`/`sed`/`sort` for simple text or XML extraction, then validate results with Bash regexes.
   Keep Python only where it has a real advantage: PSV validation and writing (`lib/artifact_metadata.py`),
   NVM file replacement with rollback (`lib/replace-nvm.py`), and parsing that Bash cannot do well, such as
-  HTML to text (the Oracle license in `tools/oracle-java25.sh`). `jq` is a prerequisite; check it with `_installer_require jq`.
+  HTML to text (the Oracle license in `tools/oracle-java25.sh`). `jq` is a discovery prerequisite; check it with `_installer_require jq`. Installs must not need jq: the
+  only install-time use is `set_json_env` merging into an existing settings file (a new one is written with `json_string`).
 - Library files only define functions and variables when sourced, so each function can be unit tested
   in a knockout.sh turbo suite. Entry points call `toolshed_init` (install) or `discovery_init` (discovery),
   which load `env` and install the cleanup and signal traps.
@@ -194,8 +195,10 @@ older, newer or unknown, only with `TOOLSHED_FORCE_UPDATE=1` (`toolshed install 
 
 ## Releases
 
-`./build.sh` writes install-only tarballs (`.tar.gz` and zstd `.tar.zst`, each with a `.sha256`) to `output/`, versioned `YYYY.MM.DD.HH` from the HEAD
-commit time in UTC; `--dirty` builds from the working tree, marked `-dirty`. In a checkout, `toolshed version` prints that version
+`./build.sh` writes install-only tarballs (`toolshed.tar.gz` and zstd `toolshed.tar.zst`, each with a `.sha256`,
+top-level directory `toolshed/`) to `output/<version>/`, versioned `YYYY.MM.DD.HH` from the HEAD commit time in UTC;
+`--dirty` builds from the working tree, marked `-dirty`. Only the directory (the release tag) and `toolshed/VERSION`
+carry the version, not the file or directory names. In a checkout, `toolshed version` prints that version
 plus `-<short hash>` (and `-dirty`). Its explicit allow-list
 (`release_patterns`) leaves out discovery (`lib/update.sh`, `lib/provenance.sh`, `lib/discover-tool.sh`,
 `lib/artifact_metadata.py`), provenance, license texts (only `metadata/license/*.name.txt` ships), tests and CI; add a file there only when installs need it.

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Build install-only release tarballs (.tar.gz and zstd .tar.zst, each with a .sha256) into output/: the files `toolshed install`/`update` need, without discovery,
-# provenance, tests, CI or license texts (only their short names). The version is the HEAD commit time in UTC,
-# YYYY.MM.DD.HH.
+# Build install-only release tarballs (toolshed.tar.gz and zstd toolshed.tar.zst, each with a .sha256) into
+# output/<version>/: the files `toolshed install`/`update` need, without discovery, provenance, tests, CI or license
+# texts (only their short names), in a top-level directory toolshed/. The version is the HEAD commit time in UTC,
+# YYYY.MM.DD.HH; like the release tag, only the directory and toolshed/VERSION carry it.
 # Usage: ./build.sh [--dirty]   (--dirty builds from the working tree, marked -dirty, without committing first)
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -66,7 +67,8 @@ fi
 version=$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y.%m.%d.%H HEAD)
 [[ $version =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}\.[0-9]{2}$ ]] || _installer_fail "Unexpected version: $version"
 commit_time=$(git log -1 --format=%ct HEAD)
-name="toolshed-$version${dirty:+-dirty}"
+version+=${dirty:+-dirty}
+name=toolshed
 
 stage_directory staging
 mkdir -p -- "$staging/source" "$staging/$name" "$staging/check"
@@ -98,7 +100,7 @@ prune_license_names "$staging/$name"
 for path in bin/toolshed lib/install-tool.sh env 'metadata/artifacts/claude.psv'; do
     [[ -f $staging/$name/$path ]] || _installer_fail "Release is missing $path"
 done
-printf '%s\n' "${name#toolshed-}" > "$staging/$name/VERSION"
+printf '%s\n' "$version" > "$staging/$name/VERSION"
 
 archive="$name.tar.gz"
 zstd_archive="$name.tar.zst"
@@ -117,16 +119,17 @@ done < <(find "$staging/check/$name" -type f \( -name '*.sh' -o -path '*/bin/too
 mkdir -p -- "$staging/home"
 HOME="$staging/home" "$staging/check/$name/bin/toolshed" available > /dev/null ||
     _installer_fail 'toolshed available failed in the release'
-[[ $(HOME="$staging/home" "$staging/check/$name/bin/toolshed" version) == "${name#toolshed-}" ]] ||
+[[ $(HOME="$staging/home" "$staging/check/$name/bin/toolshed" version) == "$version" ]] ||
     _installer_fail 'toolshed version does not report the release version'
 
-mkdir -p -- "$root/output"
+output="$root/output/$version"
+mkdir -p -- "$output"
 for file in "$archive" "$zstd_archive"; do
     (cd -- "$staging" && sha256sum -- "$file" > "$file.sha256")
-    mv -f -- "$staging/$file" "$root/output/$file"
-    mv -f -- "$staging/$file.sha256" "$root/output/$file.sha256"
+    mv -f -- "$staging/$file" "$output/$file"
+    mv -f -- "$staging/$file.sha256" "$output/$file.sha256"
 done
-printf 'Built %s (%s files)\n' "${name#toolshed-}" "$(find "$staging/check/$name" -type f | wc -l)"
+printf 'Built %s (%s files)\n' "$version" "$(find "$staging/check/$name" -type f | wc -l)"
 for file in "$archive" "$zstd_archive"; do
-    printf '  %s (%s bytes)\n  %s\n' "$root/output/$file" "$(wc -c < "$root/output/$file")" "$root/output/$file.sha256"
+    printf '  %s (%s bytes)\n  %s\n' "$output/$file" "$(wc -c < "$output/$file")" "$output/$file.sha256"
 done

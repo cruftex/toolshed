@@ -463,18 +463,29 @@ install_symlink() {
     mv -fT -- "$temporary/link" "$TOOLSHED_BIN_DIR/$name"
 }
 
-# Preserve other JSON settings and permissions; replace the file atomically.
+# Print TEXT as a JSON string literal; fail on control characters, which settings never need.
+json_string() {
+    local text=$1
+    [[ $text != *[[:cntrl:]]* ]] || return 1
+    text=${text//\\/\\\\}
+    printf '"%s"\n' "${text//\"/\\\"}"
+}
+
+# Set env.KEY to VALUE in the JSON settings file PATH, preserving other settings and permissions; replace the file
+# atomically. A new file is written without jq, so installs need jq only to edit an existing file.
 set_json_env() {
-    local path=$1 key=$2 value=$3 directory temporary
-    _installer_require jq mkdir dirname
+    local path=$1 key=$2 value=$3 directory temporary json_key json_value
+    _installer_require mkdir dirname
     directory=$(dirname -- "$path")
     mkdir -p -- "$directory"
     stage_directory temporary "$directory"
     if [[ -e $path ]]; then
+        _installer_require jq
         jq --arg k "$key" --arg v "$value" '.env[$k] = $v' "$path" > "$temporary/settings.json"
         chmod --reference="$path" -- "$temporary/settings.json"
     else
-        jq -n --arg k "$key" --arg v "$value" '{env: {($k): $v}}' > "$temporary/settings.json"
+        json_key=$(json_string "$key") && json_value=$(json_string "$value") &&
+            printf '{\n  "env": {\n    %s: %s\n  }\n}\n' "$json_key" "$json_value" > "$temporary/settings.json"
         chmod 600 -- "$temporary/settings.json"
     fi || _installer_fail "Cannot update $path."
     mv -f -- "$temporary/settings.json" "$path"

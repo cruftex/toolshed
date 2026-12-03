@@ -17,8 +17,9 @@ grep -qxF 'export PATH="$HOME/.local/bin:$PATH"' ~/.bashrc 2>/dev/null || printf
 
 New shells pick it up from `~/.bashrc`. `/usr/local/bin`, used for root installs, is normally already on `PATH`.
 
-Requirements: Bash, coreutils, curl, tar, jq and Python 3 (for discovery and
-`toolshed` reporting).
+Requirements: Bash, coreutils, curl and tar. Discovery (in a checkout) also needs jq and Python 3. Installs need jq
+only to add Claude Code's updater setting to an existing `~/.claude/settings.json`, and Python 3 only to upgrade
+an existing NVM installation.
 
 ## Usage
 
@@ -46,15 +47,15 @@ the default then (see [Default versions and install records](#default-versions-a
 ### From a release
 
 A release is a tarball of one commit without discovery, tests and provenance (see [Releases](#releases)). Releases
-are published on GitHub, each under a tag named after its version:
+are published on GitHub, each under a tag named after its version; only the tag carries the version, the files are
+always `toolshed.tar.gz` and `toolshed.tar.zst`, unpacking to `toolshed/`:
 
 ```bash
-version=2026.12.03.14
-base=https://github.com/cruftex/toolshed/releases/download/$version
-curl -fL -O "$base/toolshed-$version.tar.gz" -O "$base/toolshed-$version.tar.gz.sha256"
-sha256sum -c "toolshed-$version.tar.gz.sha256"
-tar -xzf "toolshed-$version.tar.gz"
-"toolshed-$version/bin/toolshed" install node22 composer
+base=https://github.com/cruftex/toolshed/releases/download/2026.12.03.14
+curl -fL -O "$base/toolshed.tar.gz" -O "$base/toolshed.tar.gz.sha256"
+sha256sum -c toolshed.tar.gz.sha256
+tar -xzf toolshed.tar.gz
+toolshed/bin/toolshed install node22 composer
 ```
 
 Without a selection, a release installs the defaults as of its commit time, so the same release always installs the
@@ -63,46 +64,24 @@ move to a newer release. Only fast-moving tools (Claude Code, Codex) are cut to 
 
 ### In Docker image builds
 
-Add the release with a checksum, so BuildKit verifies it before the build uses it. Run as root, Toolshed installs
-commands into `/usr/local/bin` (already on `PATH`) and packages into `/opt`. Keep tool versions as build arguments,
-so they can be pinned and updated (for example by Renovate) independently of the Toolshed release:
+`ADD --checksum` verifies the release before `--unpack` extracts it. Run as root, Toolshed installs commands into
+`/usr/local/bin` (already on `PATH`) and packages into `/opt`. The base image needs curl and CA certificates; the
+official `php` images have them, and Composer needs PHP anyway (with `debian:*-slim`, install `ca-certificates curl`):
 
 ```dockerfile
-# syntax=docker/dockerfile:1.7
-FROM debian:trixie-slim
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl jq \
-    && rm -rf /var/lib/apt/lists/*
-
+# syntax=docker/dockerfile:1.17
+FROM php:8.4-cli
 ARG TOOLSHED_VERSION=2026.12.03.14
-ARG TOOLSHED_SHA256=<the SHA-256 from toolshed-2026.12.03.14.tar.gz.sha256>
-# renovate: datasource=node-version depName=node
-ARG NODE16_VERSION=16.20.2
-# renovate: datasource=node-version depName=node
-ARG NODE22_VERSION=22.23.4
-# renovate: datasource=github-releases depName=composer/composer
-ARG COMPOSER_VERSION=2.11.3
-
-ADD --checksum=sha256:${TOOLSHED_SHA256} \
-    https://github.com/cruftex/toolshed/releases/download/${TOOLSHED_VERSION}/toolshed-${TOOLSHED_VERSION}.tar.gz \
-    /tmp/toolshed.tar.gz
-RUN --mount=type=cache,target=/var/cache/toolshed/downloads <<EOF
-set -e
-mkdir -p /opt/toolshed
-tar -xzf /tmp/toolshed.tar.gz -C /opt/toolshed --strip-components=1
-rm /tmp/toolshed.tar.gz
-# The first Node line installed provides node, npm and npx; Node 22 is also available as node22.
-/opt/toolshed/bin/toolshed install node16@${NODE16_VERSION} node22@${NODE22_VERSION} composer@${COMPOSER_VERSION}
-EOF
+ADD --unpack=true --checksum=sha256:<the SHA-256 from that release's toolshed.tar.zst.sha256> \
+    https://github.com/cruftex/toolshed/releases/download/${TOOLSHED_VERSION}/toolshed.tar.zst /opt/
+RUN --mount=type=cache,target=/var/cache/toolshed/downloads \
+    /opt/toolshed/bin/toolshed install node22@22.23.4 composer@2.11.3
 ```
 
 - The cache mount keeps downloads between builds; cached files are verified again before use.
 - A version that the Toolshed release has not recorded fails the build with `No pinned ... checksum`; nothing
   unverified is installed. Record it with `toolshed discover node22@VERSION` in a checkout, then use a release
-  that contains it.
-- Composer needs PHP at run time, which the base image provides (for example an official `php` image).
-- To run Node 22's own `npm`, put its directory first: `PATH="$(dirname "$(readlink -f "$(command -v node22)")"):$PATH" npm ...`.
-
-## Offline-first installs
+  that contains it.## Offline-first installs
 
 Normal installs and `toolshed update` use verified cached downloads without
 contacting external servers when all required files are cached. This reduces
@@ -420,22 +399,25 @@ Discovery, provenance, license texts, tests and CI stay in the Git repository, s
 A release records every version of the checkout, so `TOOL@VERSION` pins keep working with newer releases. Tools
 whose descriptor sets `release_versions=N` (Claude Code and Codex, with 3) keep only their newest N versions; use the
 checkout for older ones. Release lines that must stay available have their own tool names, like `java25` and `java8`.
-Releases are named after the commit time in UTC, `YYYY.MM.DD.HH`; `toolshed version` prints it. In a checkout
-it prints the same followed by the short commit hash, e.g. `2026.12.03.14-4c44852`, and `-dirty` for uncommitted changes.
+Releases are named after the commit time in UTC, `YYYY.MM.DD.HH`: the release tag carries it, the files do not
+(`toolshed.tar.gz`, `toolshed.tar.zst`, unpacking to `toolshed/`). `toolshed version` prints it from `toolshed/VERSION`.
+In a checkout it prints the same followed by the short commit hash, e.g. `2026.12.03.14-4c44852`, and `-dirty` for
+uncommitted changes.
 
 ```bash
-sha256sum -c toolshed-2026.12.03.14.tar.gz.sha256
-tar -xzf toolshed-2026.12.03.14.tar.gz
-toolshed-2026.12.03.14/bin/toolshed install toolshed yq
+sha256sum -c toolshed.tar.gz.sha256
+tar -xzf toolshed.tar.gz
+toolshed/bin/toolshed install toolshed yq
 ```
 
-Each release also comes as a smaller zstd archive, `toolshed-<version>.tar.zst` with its own `.sha256`; extract it
-with `tar --zstd -xf toolshed-2026.12.03.14.tar.zst` (needs `zstd`).
+Each release also comes as a smaller zstd archive, `toolshed.tar.zst` with its own `.sha256`; extract it
+with `tar --zstd -xf toolshed.tar.zst` (needs `zstd`).
 
-To move to a newer release, unpack it and run its `bin/toolshed install --force-update toolshed`.
+To move to a newer release, unpack it into an empty directory (or remove the old `toolshed/` first, so no stale files
+stay) and run its `bin/toolshed install --force-update toolshed`.
 
-Build one from a clean checkout with `./build.sh`; it writes `output/toolshed-<version>.tar.gz` and its
-`.sha256`. The same commit builds the same bytes. `./build.sh --dirty` tries a build from the working tree
+Build one from a clean checkout with `./build.sh`; it writes `output/<version>/toolshed.tar.gz` and
+`toolshed.tar.zst`, each with its `.sha256`. The same commit builds the same bytes. `./build.sh --dirty` tries a build from the working tree
 without committing; its result is marked `-dirty`.
 
 ## Configuration and updates

@@ -73,16 +73,18 @@ release_clone() {
 }
 
 t_build_creates_install_only_release() {
-    echo "# build.sh packs only install files, versioned by the commit time in UTC, with a valid .sha256"
-    local output name=toolshed-2026.11.19.08 listing
+    echo "# build.sh packs only install files into output/<commit time in UTC>/toolshed.tar.*, with valid .sha256 files"
+    local output name=toolshed listing out
     release_clone
+    out="$clone/output/2026.11.19.08"
     cd -- "$case_dir"
     assert_eq "$("$clone/bin/toolshed" version)" "2026.11.19.08-$(git -C "$clone" rev-parse --short HEAD)" \
         'checkout version'
     output=$(HOME="$case_dir/home" "$clone/build.sh" 2>&1) || fail "build failed: $output"
-    [[ -f $clone/output/$name.tar.gz ]] || fail "missing archive: $output"
-    (cd -- "$clone/output" && sha256sum -c --quiet "$name.tar.gz.sha256") || fail 'checksum file does not match'
-    listing=$(tar -tzf "$clone/output/$name.tar.gz")
+    [[ -f $out/$name.tar.gz && -f $out/$name.tar.zst ]] || fail "missing archive: $output"
+    (cd -- "$out" && sha256sum -c --quiet "$name.tar.gz.sha256" "$name.tar.zst.sha256") ||
+        fail 'checksum file does not match'
+    listing=$(tar -tzf "$out/$name.tar.gz")
     local path
     for path in bin/toolshed lib/install-tool.sh env VERSION tools/yq.sh metadata/artifacts/yq.psv; do
         grep -qxF "$name/$path" <<< "$listing" || fail "missing $path"
@@ -92,21 +94,22 @@ t_build_creates_install_only_release() {
         ! grep -q "^$name/$path" <<< "$listing" || fail "unexpected $path"
     done
     mkdir -p -- "$case_dir/extracted"
-    tar -C "$case_dir/extracted" -xzf "$clone/output/$name.tar.gz"
+    tar -C "$case_dir/extracted" -xzf "$out/$name.tar.gz"
     assert_eq "$("$case_dir/extracted/$name/bin/toolshed" version)" 2026.11.19.08 version
     local status=0
     output=$(HOME="$case_dir/home" "$case_dir/extracted/$name/bin/toolshed" discover 2>&1) || status=$?
     (( status == 1 )) && [[ $output == *'Discovery is not part of this release'* ]] || fail "discover: $output"
     # Same commit, same bytes.
-    cp -- "$clone/output/$name.tar.gz" "$case_dir/first.tar.gz"
+    cp -- "$out/$name.tar.gz" "$case_dir/first.tar.gz"
     HOME="$case_dir/home" "$clone/build.sh" > /dev/null 2>&1 || fail 'rebuild failed'
-    cmp -s -- "$case_dir/first.tar.gz" "$clone/output/$name.tar.gz" || fail 'build is not reproducible'
+    cmp -s -- "$case_dir/first.tar.gz" "$out/$name.tar.gz" || fail 'build is not reproducible'
 }
 
 t_build_prunes_only_tools_with_release_versions() {
     echo "# a release keeps every recorded version, except the newest release_versions of tools that set it"
-    local name=toolshed-2026.11.19.08 output version
+    local name=toolshed output version archive
     release_clone
+    archive="$clone/output/2026.11.19.08/$name.tar.gz"
     cd -- "$case_dir"
     printf 'kind=bin\nrelease_versions=2\n' > "$clone/tools/fast.sh"
     printf 'kind=bin\n' > "$clone/tools/slow.sh"
@@ -121,16 +124,17 @@ t_build_prunes_only_tools_with_release_versions() {
         commit -q -m tables
     output=$(HOME="$case_dir/home" "$clone/build.sh" 2>&1) || fail "build failed: $output"
     [[ $output == *'fast.psv: 4 -> 2 versions'* && $output != *slow.psv* ]] || fail "unexpected pruning: $output"
-    assert_eq "$(tar -xzOf "$clone/output/$name.tar.gz" "$name/metadata/artifacts/fast.psv" | awk -F'|' 'NR > 1 {print $1}' |
+    assert_eq "$(tar -xzOf "$archive" "$name/metadata/artifacts/fast.psv" | awk -F'|' 'NR > 1 {print $1}' |
         paste -sd' ')" '1.9.0 1.10.0' 'pruned table'
-    assert_eq "$(tar -xzOf "$clone/output/$name.tar.gz" "$name/metadata/artifacts/slow.psv" | awk 'NR > 1' | wc -l)" 4 \
+    assert_eq "$(tar -xzOf "$archive" "$name/metadata/artifacts/slow.psv" | awk 'NR > 1' | wc -l)" 4 \
         'complete table'
 }
 
 t_build_refuses_changes_unless_dirty() {
     echo "# build.sh refuses uncommitted changes; --dirty takes the working tree and marks the result"
-    local output status=0 name=toolshed-2026.11.19.08-dirty
+    local output status=0 name=toolshed archive
     release_clone
+    archive="$clone/output/2026.11.19.08-dirty/$name.tar.gz"
     cd -- "$case_dir"
     printf '# changed\n' >> "$clone/tools/yq.sh"
     printf 'kind=bin\n' > "$clone/tools/extra.sh"
@@ -141,10 +145,10 @@ t_build_refuses_changes_unless_dirty() {
     output=$(HOME="$case_dir/home" "$clone/build.sh" --dirty 2>&1) || fail "dirty build failed: $output"
     # Capture first: grep -q in a pipe can stop tar with SIGPIPE, which pipefail reports as a failure.
     local listing
-    listing=$(tar -tzf "$clone/output/$name.tar.gz")
+    listing=$(tar -tzf "$archive")
     grep -qxF "$name/tools/extra.sh" <<< "$listing" || fail 'untracked file missing'
-    [[ $(tar -xzOf "$clone/output/$name.tar.gz" "$name/tools/yq.sh") == *$'\n# changed' ]] || fail 'modification missing'
-    assert_eq "$(tar -xzOf "$clone/output/$name.tar.gz" "$name/VERSION")" 2026.11.19.08-dirty VERSION
+    [[ $(tar -xzOf "$archive" "$name/tools/yq.sh") == *$'\n# changed' ]] || fail 'modification missing'
+    assert_eq "$(tar -xzOf "$archive" "$name/VERSION")" 2026.11.19.08-dirty VERSION
 }
 
 testsuite_main "$@"
