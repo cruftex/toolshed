@@ -1,22 +1,26 @@
 kind=opt
 category='Languages and runtimes'
-description='Run server-side JavaScript and command-line tools with Node.js 24.'
+description='Run server-side JavaScript and command-line tools with the Node.js 24 LTS line.'
 tags='javascript runtime'
 url='https://nodejs.org/dist/v{version}/node-v{version}-linux-x64.tar.gz'
 root='node-v{version}-linux-x64'
-home='{nvm}/versions/node/v{version}'
-detect=node
-discover=none
+version_prefix=24.
+discover_version=yes
+links=bin/node=node24
+default_links='bin/node bin/npm bin/npx'
 license=mit+third-party
-
-# Node versions live in the NVM directory, so NVM is installed first.
-tool_before_install() {
-    env -u TOOLSHED_OVERRIDE_TOOL_VERSION "$_installer_library_dir/install-tool.sh" nvm
-}
 
 tool_validate() {
     local home=$1 version=$2 output
-    [[ -x $home/bin/node && -x $home/bin/npm ]] || return 1
+    [[ -x $home/bin/node && -e $home/bin/npm && -e $home/bin/npx ]] || return 1
     output=$("$home/bin/node" --version) || return 1
     [[ $output == "v$version" ]]
+}
+
+tool_latest() {
+    node_latest 24 "$1"
+}
+
+tool_license() {
+    node_license "$@"
 }

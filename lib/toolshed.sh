@@ -65,15 +65,6 @@ executable_version() {
     printf '%s\n' "${version:-?}"
 }
 
-# Print the version of every installed Node.js release of the loaded node tool (`?` when unreadable).
-node_versions() {
-    local path prefix="v${tool[name]#node}" version_env=''
-    for path in "${TOOLSHED_NVM_DIR:-.}/versions/node/$prefix".*; do
-        [[ ${path##*/} =~ ^${prefix}\.[0-9]+\.[0-9]+$ ]] || continue
-        executable_version "$path/bin/node" --version
-    done
-}
-
 # Print the installed version of the loaded tool: nothing when absent, `?` when it cannot be determined.
 detect_version() {
     local executable="$TOOLSHED_BIN_DIR/${tool[executable]}" version='' path home output version_env=${tool[version_env]:-}
@@ -114,11 +105,6 @@ detect_version() {
                 version=$(version_in "$output")
             fi
             printf '%s\n' "${version:-?}" ;;
-        node)
-            mapfile -t versions < <(node_versions)
-            (( ${#versions[@]} )) || return 0
-            version=$(printf '%s\n' "${versions[@]}" | awk '$0 != "?"' | version_max)
-            printf '%s\n' "${version:-?}" ;;
     esac
 }
 
@@ -158,16 +144,27 @@ versioned_tool_names() {
     done < <(tool_names)
 }
 
+# Print TAB-separated rows from stdin as left-aligned columns, two spaces apart (the last column is not padded).
+print_columns() {
+    awk -F'\t' '{ rows[NR] = $0; if (NF > columns) columns = NF
+                  for (i = 1; i <= NF; i++) if (length($i) > width[i]) width[i] = length($i) }
+        END { for (r = 1; r <= NR; r++) { n = split(rows[r], cell, "\t"); line = ""
+                  for (i = 1; i <= n; i++) line = line (i < n ? sprintf("%-" width[i] + 2 "s", cell[i]) : cell[i])
+                  sub(/ +$/, "", line); print line } }'
+}
+
+# `toolshed available`: each tool's default version, its installed version and how many versions are recorded.
 shed_available() {
     local name version delay
     delay=$(delay_days) || return
-    printf '%-12s %-16s %-16s %s\n' TOOL DEFAULT INSTALLED 'RECORDED VERSIONS'
-    while IFS= read -r name; do
-        tool_settings "$name"
-        version=$(detect_version)
-        printf '%-12s %-16s %-16s %s\n' "$name" "$(default_version "$delay")" "${version:--}" \
-            "$(recorded_versions | wc -l)"
-    done < <(versioned_tool_names)
+    {
+        printf 'TOOL\tDEFAULT\tINSTALLED\tVERSIONS\n'
+        while IFS= read -r name; do
+            tool_settings "$name"
+            version=$(detect_version)
+            printf '%s\t%s\t%s\t%s\n' "$name" "$(default_version "$delay")" "${version:--}" "$(recorded_versions | wc -l)"
+        done < <(versioned_tool_names)
+    } | print_columns
 }
 
 shed_discoverable() {
@@ -178,41 +175,66 @@ shed_discoverable() {
     done < <(tool_names)
 }
 
-shed_installed() {
-    local name known shown status
-    detect_installed
-    printf '%-12s %-16s %-16s %-16s %s\n' TOOL INSTALLED RECORDED KNOWN UPDATE
-    while IFS= read -r name; do
-        tool_settings "$name"
-        known=$(target_version)
-        shown=${installed[$name]}
-        if [[ ${tool[detect]} == node ]]; then
-            shown=$(node_versions | awk '$0 != "?"' | sort -rV; node_versions | awk '$0 == "?"')
-            shown=${shown//$'\n'/,}
-        fi
-        status=$(version_status "${installed[$name]}" "$known")
-        [[ -z $(pinned_record "$name") ]] || status=pinned
-        printf '%-12s %-16s %-16s %-16s %s\n' "$name" "$shown" "$(installed_record "$name" | grep . || echo -)" \
-            "${known:-unavailable}" "$status"
-    done < <(printf '%s\n' "${!installed[@]}" | LC_ALL=C sort | awk 'NF')
-    (( ${#installed[@]} )) || echo 'No installed tools found in configured locations.'
-    shed_default_commands
+# Print the UPDATE cell of `toolshed installed`: what `toolshed update` would install. `-` when the tool is current or
+# PINNED (update skips it), the default version KNOWN when it differs (`KNOWN (older)` when the default moved back:
+# --as-of, a delay or an older release), `?` when either version is unknown.
+update_cell() {
+    local current=$1 known=$2 pinned=${3:-}
+    if [[ $pinned ]]; then echo -; return; fi
+    case $(version_status "$current" "$known") in
+        no) echo - ;;
+        unknown) echo '?' ;;
+        *) if version_greater "$known" "$current"; then echo "$known"; else echo "$known (older)"; fi ;;
+    esac
 }
 
-# Print which tool provides each shared command (`default_links`, see claim_default_link), grouped by tool.
-shed_default_commands() {
+# Print the newest version of the loaded tool recorded complete for this platform, whatever the delay or reference
+# time, or `-` when there is none.
+latest_version() {
+    local platform version
+    platform=$(platform_string 2> /dev/null) || { echo -; return; }
+    version=$(complete_versions "$platform" | awk '{print $1}' | while IFS= read -r version; do
+        ! version_valid "$version" || printf '%s\n' "$version"; done | version_max)
+    printf '%s\n' "${version:--}"
+}
+
+# Print the shared commands (`default_links`, see claim_default_link) that tool NAME provides, space-separated.
+default_commands() {
     local path owner
-    local -A commands=()
+    local -a commands=()
     for path in "${TOOLSHED_STATE_DIR:-}"/defaults/*; do
         [[ -f $path && ${path##*/} != .* ]] || continue
         read -r owner < "$path" || continue
-        commands[$owner]+="${commands[$owner]:+, }${path##*/}"
+        [[ $owner != "$1" ]] || commands+=("${path##*/}")
     done
-    (( ${#commands[@]} )) || return 0
-    printf '\nDefault commands (change with toolshed install --default TOOL):\n'
-    for owner in $(printf '%s\n' "${!commands[@]}" | LC_ALL=C sort); do
-        printf '  %s: %s\n' "$owner" "${commands[$owner]}"
-    done
+    printf '%s\n' "${commands[*]}"
+}
+
+# `toolshed installed`: each installed tool's version (marked when pinned), what `toolshed update` would install
+# (UPDATE), the newest recorded version (AVAILABLE) and, for release lines that share commands such as node or mvn,
+# whether the line is the default and for which commands.
+shed_installed() {
+    local name default commands pinned delay
+    delay=$(delay_days) || return
+    detect_installed
+    if (( ${#installed[@]} == 0 )); then
+        echo 'No installed tools found in configured locations.'
+        return 0
+    fi
+    {
+        printf 'TOOL\tINSTALLED\tUPDATE\tAVAILABLE\tDEFAULT\n'
+        while IFS= read -r name; do
+            tool_settings "$name"
+            default=-
+            if [[ ${tool[default_links]:-} ]]; then
+                commands=$(default_commands "$name")
+                if [[ $commands ]]; then default="yes ($commands)"; else default=no; fi
+            fi
+            pinned=$(pinned_record "$name")
+            printf '%s\t%s\t%s\t%s\t%s\n' "$name" "${installed[$name]}${pinned:+ (pinned)}" \
+                "$(update_cell "${installed[$name]}" "$(target_version "$delay")" "$pinned")" "$(latest_version)" "$default"
+        done < <(printf '%s\n' "${!installed[@]}" | LC_ALL=C sort | awk 'NF')
+    } | print_columns
 }
 
 # `toolshed update DELAY_DAYS` installs the default version (as of TOOLSHED_AS_OF or a release's time) of each installed,
@@ -252,11 +274,6 @@ shed_run() {
                     echo "$name: $version is current"
                     continue ;;
             esac
-            if [[ $name == node24 && ${installed[nvm]:-} != "$(tool_settings nvm; target_version "$delay")" ]]; then
-                echo 'node24: configured NVM version must be repaired or upgraded first; skipped' >&2
-                failures=1
-                continue
-            fi
             echo "$name: installing $known..."
             status=0
             found=$(TOOLSHED_OVERRIDE_TOOL_VERSION=$known TOOLSHED_INSTALL_SELECTION=update TOOLSHED_FORCE_UPDATE=1 \

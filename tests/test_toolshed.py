@@ -128,7 +128,7 @@ class ToolshedCommandTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('1.0.0', result.stdout)
             self.assertIn('3.0.0', result.stdout)
-            self.assertIn('yes', result.stdout)
+            self.assertRegex(result.stdout, r'(?m)^bun +1\.0\.0 +3\.0\.0 +3\.0\.0 +-$')
             result = subprocess.run([toolshed, 'discover'], cwd=root, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('3.0.0 available and cached', result.stdout)

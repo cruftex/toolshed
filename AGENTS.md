@@ -151,13 +151,14 @@ use repository-recorded verification metadata.
 | h2load (nghttp2, built from source) | 1.71.0 | Linux x86_64, glibc | `tools/h2load.sh` |
 | Node.js 16 | 16.20.2 | Linux x86_64, glibc | `tools/node16.sh` |
 | Node.js 22 | 22.23.4, 22.23.5 | Linux x86_64, glibc | `tools/node22.sh` |
+| Node.js 24 | 24.22.3, 24.23.0 | Linux x86_64, glibc | `tools/node24.sh` |
 | Composer | 2.11.3 | Linux x86_64, glibc (needs PHP) | `tools/composer.sh` |
 
 Bun's `bunx` entry point is a relative symlink to the `bun` executable.
 
 ## Default links
 
-Commands that several release lines provide (`node`/`npm`/`npx` of node16 and node22, `mvn` of maven39 and maven310)
+Commands that several release lines provide (`node`/`npm`/`npx` of node16, node22 and node24, `mvn` of maven39 and maven310)
 go in `default_links`; each line's own command (`node16`, `mvn39`) goes in `links`. `claim_default_link`
 (`lib/tool.sh`) gives a shared command to the first line installed and records the owner in
 `TOOLSHED_STATE_DIR/defaults/<command>`; only `toolshed install --default TOOL` (`TOOLSHED_INSTALL_DEFAULT`, ignored for
@@ -168,7 +169,7 @@ dependencies and `toolshed update`) moves it. Never replace a file or link Tools
 `toolshed discover TOOL@VERSION` (`TOOLSHED_DISCOVER_VERSION`, read with `requested_discovery_version` in
 `lib/update.sh`) records an older or skipped release, for example one a build still pins. Only descriptors with
 `discover_version=yes` accept it, and their `tool_latest` must verify that the publisher lists that version.
-Node lines use `node_latest` (nodejs.org's `index.json` and the release's `SHASUMS256.txt`); Composer checks the
+Node lines (all in `$TOOLSHED_OPT_DIR/nodeNN/<version>`, none in NVM) use `node_latest` (nodejs.org's `index.json` and the release's `SHASUMS256.txt`); Composer checks the
 Packagist GPG signature (fingerprint `161DFBE342889F01DDAC4E61CBB3D576F2A0946F`) and the published `.sha256sum`.
 
 ## Install guard

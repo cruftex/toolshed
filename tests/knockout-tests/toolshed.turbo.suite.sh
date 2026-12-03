@@ -226,22 +226,14 @@ t_detect_link_and_dirs() {
     assert_eq "$(detect_version)" '' none
 }
 
-t_detect_nvm_and_node() {
-    echo "# nvm: the sourced nvm's version; node: the newest Node.js release of the line"
+t_detect_nvm() {
+    echo "# nvm: the sourced nvm's version"
     setup_shed
     printf 'kind=scripted\ndetect=nvm\n' > "$repo/tools/nvm.sh"
-    printf 'kind=scripted\ndetect=node\n' > "$repo/tools/node24.sh"
     tool_settings nvm
     assert_eq "$(detect_version)" '' absent
     printf 'nvm() { echo 0.41.0; }\n' > "$case_dir/nvm/nvm.sh"
     assert_eq "$(detect_version)" 0.41.0 nvm
-    tool_settings node24
-    assert_eq "$(detect_version)" '' 'no node'
-    script "$case_dir/nvm/versions/node/v24.9.0/bin/node" '[ "$1" = --version ] && echo v24.9.0'
-    script "$case_dir/nvm/versions/node/v24.10.1/bin/node" '[ "$1" = --version ] && echo v24.10.1'
-    script "$case_dir/nvm/versions/node/v22.1.0/bin/node" 'echo v22.1.0'
-    assert_eq "$(detect_version)" 24.10.1 node
-    assert_eq "$(node_versions | sort -V | paste -sd, -)" 24.9.0,24.10.1 versions
 }
 
 t_record_install_writes_state_and_log() {
@@ -270,15 +262,44 @@ t_available_reports_versions() {
     setup_shed
     printf 'kind=scripted\ndetect=none\n' > "$repo/tools/self.sh"
     rm -- "$repo/tools/multi.sh"
-    local header='TOOL         DEFAULT          INSTALLED        RECORDED VERSIONS'
-    assert_eq "$(shed_available)" "$header
-demo         1.3.0            -                3" absent
+    assert_eq "$(shed_available)" "TOOL  DEFAULT  INSTALLED  VERSIONS
+demo  1.3.0    -          3" absent
     script "$case_dir/bin/demo" 'echo 1.2.8'
-    assert_eq "$(shed_available)" "$header
-demo         1.3.0            1.2.8            3" installed
+    assert_eq "$(shed_available)" "TOOL  DEFAULT  INSTALLED  VERSIONS
+demo  1.3.0    1.2.8      3" installed
     script "$case_dir/bin/demo" 'echo no version'
-    assert_eq "$(TOOLSHED_DELAY_DAYS=8 shed_available)" "$header
-demo         1.2.10           ?                3" 'unreadable, delayed'
+    assert_eq "$(TOOLSHED_DELAY_DAYS=8 shed_available)" "TOOL  DEFAULT  INSTALLED  VERSIONS
+demo  1.2.10   ?          3" 'unreadable, delayed'
+}
+
+t_update_cell_shows_the_version_to_move_to() {
+    echo "# UPDATE: - when current or pinned, a newer default, an older one marked, ? when unknown"
+    assert_eq "$(update_cell 1.9.0 1.10.0)" 1.10.0 newer
+    assert_eq "$(update_cell 1.10.0 1.10.0)" - current
+    assert_eq "$(update_cell 1.10.0 1.9.0)" '1.9.0 (older)' older
+    assert_eq "$(update_cell '?' 1.9.0)" '?' unknown
+    assert_eq "$(update_cell 1.9.0 1.10.0 '1.9.0|version')" - pinned
+}
+
+t_installed_table_shows_updates_and_default_lines() {
+    echo "# toolshed installed: pinned versions marked, the update, the newest recorded version, default lines"
+    setup_shed
+    rm -- "$repo/tools/multi.sh"
+    printf 'kind=bin\ndefault_links=node\n' > "$repo/tools/line.sh"
+    printf 'version|artifact|sha256|discovered_at\n1.0.0|/linux-x64/binary|%s|\n' "$(printf '1%.0s' {1..64})" \
+        > "$repo/metadata/artifacts/line.psv"
+    script "$case_dir/bin/demo" 'echo 1.2.9'
+    script "$case_dir/bin/line" 'echo 1.0.0'
+    assert_eq "$(TOOLSHED_DELAY_DAYS=8 shed_installed)" "TOOL  INSTALLED  UPDATE  AVAILABLE  DEFAULT
+demo  1.2.9      1.2.10  1.3.0      -
+line  1.0.0      -       1.0.0      no" 'not default, delayed'
+    mkdir -p -- "$TOOLSHED_STATE_DIR/defaults" "$TOOLSHED_STATE_DIR/pinned"
+    printf 'line\n' > "$TOOLSHED_STATE_DIR/defaults/node"
+    printf 'line\n' > "$TOOLSHED_STATE_DIR/defaults/npm"
+    printf '1.2.9|version\n' > "$TOOLSHED_STATE_DIR/pinned/demo"
+    assert_eq "$(shed_installed)" "TOOL  INSTALLED       UPDATE  AVAILABLE  DEFAULT
+demo  1.2.9 (pinned)  -       1.3.0      -
+line  1.0.0           -       1.0.0      yes (node npm)" 'pinned, default'
 }
 
 t_readme_catalog_groups_all_descriptors() {
@@ -311,7 +332,7 @@ t_readme_opt_install_schemes() {
     catalog=$(readme_tools_table)
     grep -F '[go](tools/go.sh)' <<< "$catalog" | grep -Fq 'Verified package in opt, entry points linked in bin' || fail 'linked opt'
     grep -F '[java8](tools/java8.sh)' <<< "$catalog" | grep -Fq 'Verified package in opt (source' || fail 'unlinked opt'
-    grep -F '[node24](tools/node24.sh)' <<< "$catalog" | grep -Fq 'Verified package in `$TOOLSHED_NVM_DIR/versions/node/v<version>` (source' || fail 'custom home'
+    grep -F '[node24](tools/node24.sh)' <<< "$catalog" | grep -Fq 'entry points linked in bin (source' || fail 'profile'
 }
 
 t_repository_descriptors_are_complete() {

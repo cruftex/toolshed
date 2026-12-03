@@ -57,8 +57,8 @@ t_default_moves_the_shared_commands() {
     assert_eq "$(target_of node)" "$TOOLSHED_OPT_DIR/line16/16.1.0/bin/node" node
     assert_eq "$(target_of npm)" "$TOOLSHED_OPT_DIR/line16/16.1.0/bin/npm" npm
     assert_eq "$(default_link_owner npm)" line16 owner
-    assert_eq "$(shed_default_commands)" $'\nDefault commands (change with toolshed install --default TOOL):\n  line16: node, npm' \
-        report
+    assert_eq "$(default_commands line16)" 'node npm' commands
+    assert_eq "$(default_commands line22)" '' 'none left'
 }
 
 t_owner_follows_its_own_version_changes() {

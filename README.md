@@ -177,7 +177,7 @@ Run `toolshed available` for default and installed versions.
 | [java8](tools/java8.sh) | Build and run applications targeting Java 8 with the Eclipse Temurin JDK. | `jvm` `compiler` | Verified package in opt (source [`profile.d/java8.sh`](profile.d/java8.sh)) |
 | [node16](tools/node16.sh) | Run JavaScript build tools that still need Node.js 16, the final release of its line. | `javascript` `runtime` | Verified package in opt, entry points linked in bin |
 | [node22](tools/node22.sh) | Run server-side JavaScript and command-line tools with the Node.js 22 LTS line. | `javascript` `runtime` | Verified package in opt, entry points linked in bin |
-| [node24](tools/node24.sh) | Run server-side JavaScript and command-line tools with Node.js 24. | `javascript` `runtime` | Verified package in `$TOOLSHED_NVM_DIR/versions/node/v<version>` (source [`profile.d/node24.sh`](profile.d/node24.sh)) |
+| [node24](tools/node24.sh) | Run server-side JavaScript and command-line tools with the Node.js 24 LTS line. | `javascript` `runtime` | Verified package in opt, entry points linked in bin (source [`profile.d/node24.sh`](profile.d/node24.sh)) |
 | [nvm](tools/nvm.sh) | Install Node.js releases and switch between them in the current shell. | `javascript` `version-management` | Verified Git archive in the NVM directory |
 | [oracle-java25](tools/oracle-java25.sh) | Compile and run Java 25 applications with Oracle’s JDK distribution. | `jvm` `compiler` | Verified package in opt (source [`profile.d/oracle-java25.sh`](profile.d/oracle-java25.sh)) |
 
@@ -231,15 +231,15 @@ You can select versions in three ways:
   moves all unpinned tools to their versions as of that time.
 
 A version selected with `@VERSION`, `--as-of` or `TOOLSHED_OVERRIDE_TOOL_VERSION` is pinned in
-`TOOLSHED_STATE_DIR/pinned/<tool>`: `toolshed update` skips the tool, and `toolshed installed` shows `pinned`. Installing
+`TOOLSHED_STATE_DIR/pinned/<tool>`: `toolshed update` skips the tool, and `toolshed installed` marks the version `(pinned)`. Installing
 it again without a selection (`toolshed install --force-update TOOL`) removes the pin. The checkout is never changed.
 
 Each successful install is recorded outside the checkout, in `TOOLSHED_STATE_DIR` (default
 `~/.local/state/toolshed`): `installed/<tool>` holds the installed version, and `install.log` gets a
 `time|tool|version|platform|selection|result` line, where `selection` is `default`, `version` (`TOOL@VERSION`),
-`override`, `as-of=TIME`, `update`, `dependency` (installed by another tool's installer, such as NVM for Node) or
+`override`, `as-of=TIME`, `update`, `dependency` (installed by another tool's installer) or
 `detected` (an installation from before these records, adopted by `toolshed update`) and `result` is `installed` or
-`failed`. `toolshed log [TOOL]` prints the log; `toolshed installed` shows the recorded version next to the detected one.
+`failed`. `toolshed log [TOOL]` prints the log; `toolshed installed` shows the detected version.
 
 Choose a kubectl version compatible with your cluster. kubectl includes Kustomize, and the standalone
 `kustomize` command is available separately. Go installs both `go` and `gofmt` and defaults to
@@ -278,20 +278,22 @@ Each tool version's license text is stored once in `metadata/license/<sha256>.tx
 `oracle-nftc`; Eclipse Temurin uses GPLv2 with the Classpath Exception, `gpl-2.0-classpath`).
 Licenses were backfilled for all current tools from the project's `LICENSE` file at the release tag
 (Claude Code: its `LICENSE.md`, `proprietary`; Bun and Node.js include bundled third-party licenses, `mit+third-party`).
-Discovery records the license automatically for every tool with discovery; mvnd, Node.js 24 and NVM have none yet
-(node16 and node22 take the `LICENSE` file from the verified Node.js archive).
+Discovery records the license automatically for every tool with discovery; mvnd and NVM have none yet
+(the Node.js lines take the `LICENSE` file from the verified Node.js archive).
 
 ## Activation
 
-Most commands are available in `TOOLSHED_BIN_DIR` after installation. Source
-`profile.d/node24.sh` to activate Node, or `profile.d/java25.sh` to set
+Most commands are available in `TOOLSHED_BIN_DIR` after installation. Node.js lines (`node16`, `node22`, `node24`)
+install into `$TOOLSHED_OPT_DIR/nodeNN/<version>` without NVM; the first line installed provides `node`, `npm` and
+`npx` (see [Default line of a command](#default-line-of-a-command)). Source `profile.d/node24.sh` to put Node 24 first
+on `PATH` in the current shell, or `profile.d/java25.sh` to set
 `JAVA_HOME` and activate Eclipse Temurin Java. Oracle JDK is installed by
 `toolshed install oracle-java25` into opt only (no `bin` links); source
 `profile.d/oracle-java25.sh` to use it. Source `belts/n24j25.sh` to activate Node 24 and Java 25 in the
 current shell. These scripts do not install missing tools.
 The profiles select the version recorded as installed in `TOOLSHED_STATE_DIR`, including after an installation
 with an override. Without a record (installs made before records existed), the Java profiles use the newest
-installed version directory and the Node profile the newest installed Node 24.
+installed version directory, and the Node profile the newest installed Node 24 directory.
 
 Eclipse Temurin Java 8 (`toolshed install java8`) is a full JDK (compiler and runtime) installed into
 `$TOOLSHED_OPT_DIR/java8/<version>` only; it adds no `bin` links, so `java` and `javac` in
@@ -316,7 +318,7 @@ uses its own bundled Maven and does not enable the Maven Build Cache Extension.
 
 ### Default line of a command
 
-Some release lines provide the same commands: `node16` and `node22` both provide `node`, `npm` and `npx`, and
+Some release lines provide the same commands: `node16`, `node22` and `node24` all provide `node`, `npm` and `npx`, and
 `maven39` and `maven310` both provide `mvn`. Each line always gets its own command (`node16`, `node22`, `mvn39`,
 `mvn310`). The shared commands belong to the first line installed; installing another line leaves them alone and
 says so. `toolshed install --default TOOL` makes TOOL's line the default, moving all of its shared commands:
@@ -355,8 +357,18 @@ into `TOOLSHED_BIN_DIR`; `jfrconv` needs a `java` on the `PATH`. To load the age
   does, so it updates or downgrades. For `toolshed` itself, `--force-update` replaces a link to another checkout
   or release.
 
-- `toolshed installed` shows installed versions and whether they differ from the
-  default for the current platform, or are pinned. It checks configured locations offline.
+- `toolshed installed` checks configured locations offline and shows, per tool, the installed version (with
+  `(pinned)` when `toolshed update` leaves it alone); under UPDATE what `toolshed update` would install (`-` when
+  current or pinned, `(older)` when the default moved back); under AVAILABLE the newest recorded version; and under
+  DEFAULT, for lines that share commands, `yes (node npm npx)` or `no`:
+
+  ```text
+  TOOL    INSTALLED         UPDATE  AVAILABLE  DEFAULT
+  bun     1.4.4             1.4.5   1.4.5      -
+  node16  16.20.2           -       16.20.2    yes (node npm npx)
+  node22  22.23.4 (pinned)  -       22.23.5    no
+  ```
+- `toolshed available` lists every tool with its default version, installed version and number of recorded versions.
 - `toolshed update` moves each installed, unpinned tool to its default version (see above) and records each
   installation; the checkout is not modified. Use `toolshed update --delay-days DAYS` to take only releases known
   for that many days (`--delay-days 0` overrides a delay set in `env`). With a delay, the installed version remains
@@ -384,8 +396,8 @@ Backfilled entries marked `timestamp_source: cache_mtime` use the verified local
 cache file's modification time as an approximation of discovery time; their
 checksum-source URL and peer remain unknown until observed during rediscovery.
 
-Only tools found in Toolshed’s configured directories are considered. Node
-status lists installed Node 24 versions and compares the newest one. NVM updates
+Only tools found in Toolshed’s configured directories are considered. NVM is a separate tool; Toolshed's Node.js
+lines do not use it. NVM updates
 preserve Node versions and settings, and back up replaced files and any existing
 Git metadata. Run `./prepare-nvm-git.sh` first to prepare the default NVM archive
 from the Git mirror; installers use that verified archive offline.

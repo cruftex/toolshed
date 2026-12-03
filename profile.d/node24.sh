@@ -1,16 +1,12 @@
 #!/usr/bin/env bash
-
+# Source this file to put Node.js 24 (node, npm, npx) first on PATH in the current shell.
 _node24_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-source "$_node24_root/env"
-export NVM_DIR="$TOOLSHED_NVM_DIR"
-
-if [[ -s "$NVM_DIR/nvm.sh" ]]; then
-    . "$NVM_DIR/nvm.sh" --no-use
-    # The version recorded as installed, else (installed before recording) the newest installed Node 24.
-    if [[ -f $TOOLSHED_STATE_DIR/installed/node24 ]]; then
-        nvm use --silent "$(head -n 1 -- "$TOOLSHED_STATE_DIR/installed/node24")"
-    else
-        nvm use --silent 24
-    fi
+# The version recorded as installed, else (installed before recording) the newest version directory.
+_node24_home=$(source "$_node24_root/env"
+    version=$(head -n 1 -- "$TOOLSHED_STATE_DIR/installed/node24" 2> /dev/null) ||
+        version=$(cd -- "$TOOLSHED_OPT_DIR/node24" 2> /dev/null && printf '%s\n' * | sort -V | tail -n 1)
+    printf '%s/node24/%s' "$TOOLSHED_OPT_DIR" "$version")
+if [[ -x "$_node24_home/bin/node" ]]; then
+    export PATH="$_node24_home/bin:$PATH"
 fi
-unset _node24_root
+unset _node24_root _node24_home
