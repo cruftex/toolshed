@@ -37,7 +37,7 @@ t_exported_values_override_env_defaults() {
         toolshed_init
         printf "%s\n" "$TOOLSHED_BIN_DIR" "$TOOLSHED_OPT_DIR" "$TOOLSHED_STATE_DIR"' _ "$repository")
     assert_eq "$output" "$case_dir/exported bin
-$case_dir/home/opt
+$case_dir/home/.toolshed/opt
 $case_dir/home/.local/state/toolshed" directories
     output=$(HOME="$case_dir/home" TOOLSHED_BIN_DIR="$case_dir/exported bin" PATH="$case_dir/exported bin:$PATH" \
         "$repository/lib/install-tool.sh" toolshed)

@@ -1,0 +1,10 @@
+kind=bin
+category='Build and code quality'
+description='Find bugs and pitfalls in shell scripts with static analysis.'
+tags='shell linting'
+repo=koalaman/shellcheck
+tag=v
+asset='shellcheck-v{version}.linux.x86_64.tar.gz'
+member='shellcheck-v{version}/shellcheck'
+version_match='*version: {version}*'
+license=gpl-3.0

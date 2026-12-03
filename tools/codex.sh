@@ -37,9 +37,9 @@ tool_install() {
     done
     [[ -z ${staged[codex]:-} ]] || verify_version "${staged[codex]}" "codex-cli $version"
     for name in codex-code-mode-host codex; do
-        [[ -z ${staged[$name]:-} ]] || install_binary "${staged[$name]}" "$name"
+        if [[ ${staged[$name]:-} ]]; then install_binary "${staged[$name]}" "$name"; else link_binary "$name"; fi
     done
-    printf 'Codex %s and code mode host are installed in %s\n' "$version" "$TOOLSHED_BIN_DIR"
+    printf 'Codex %s and code mode host are installed in %s\n' "$version" "$TOOLSHED_EXEC_DIR"
     print_tool_license "$version"
 }
 
@@ -60,9 +60,9 @@ tool_verify() {
         extract_tar_member "$archive" "$name-x86_64-unknown-linux-musl" binary
         digest=$(sha256sum < "$binary")
         binary_is_installed "$name" "${digest%% *}" ||
-            _installer_fail "$TOOLSHED_BIN_DIR/$name is not the verified $name $version; toolshed install --force-update codex reinstalls it."
+            _installer_fail "$TOOLSHED_EXEC_DIR/$name is not the verified $name $version; toolshed install --force-update codex reinstalls it."
     done
-    verify_version "$TOOLSHED_BIN_DIR/codex" "codex-cli $version"
+    verify_version "$TOOLSHED_EXEC_DIR/codex" "codex-cli $version"
 }
 
 tool_discover() {

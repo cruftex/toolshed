@@ -1,0 +1,10 @@
+kind=bin
+category='Build and code quality'
+description='Format and parse shell scripts consistently with shfmt.'
+tags='shell formatting'
+repo=mvdan/sh
+tag=v
+asset='shfmt_v{version}_linux_amd64'
+archive=binary
+version_match='v{version}'
+license=bsd-3-clause

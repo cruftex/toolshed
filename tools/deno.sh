@@ -1,0 +1,12 @@
+kind=bin
+category='Languages and runtimes'
+description='Run JavaScript and TypeScript with Deno, a secure runtime with built-in tooling.'
+tags='javascript typescript runtime'
+repo=denoland/deno
+tag=v
+asset=deno-x86_64-unknown-linux-gnu.zip
+archive=zip
+member=deno
+version_match='deno {version} *'
+license=mit
+license_file=LICENSE.md

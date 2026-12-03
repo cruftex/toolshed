@@ -26,7 +26,7 @@ class CodexInstallerTests(unittest.TestCase):
             shutil.copytree(ROOT / "lib", repo / "lib")
             shutil.copytree(ROOT / "metadata", repo / "metadata")
             cache, dest = root / "cache", root / "bin"
-            (repo / "lib/env.sh").write_text(f"TOOLSHED_DOWNLOAD_DIR={shlex.quote(str(cache))}\nTOOLSHED_BIN_DIR={shlex.quote(str(dest))}\nTOOLSHED_OPT_DIR={shlex.quote(str(root / 'opt'))}\nTOOLSHED_STATE_DIR={shlex.quote(str(root / 'state'))}\n")
+            (repo / "lib/env.sh").write_text(f"TOOLSHED_DOWNLOAD_DIR={shlex.quote(str(cache))}\nTOOLSHED_BIN_DIR={shlex.quote(str(dest))}\nTOOLSHED_EXEC_DIR={shlex.quote(str(root / "toolshed exec"))}\nTOOLSHED_OPT_DIR={shlex.quote(str(root / 'opt'))}\nTOOLSHED_STATE_DIR={shlex.quote(str(root / 'state'))}\n")
             binaries = {}
             for name, archive_pin, binary_pin in PINS:
                 asset = name + "-x86_64-unknown-linux-musl"
@@ -80,7 +80,7 @@ cp "$FIXTURES/${url##*/}" "$out"
             for directory in ("tools", "lib", "metadata"):
                 shutil.copytree(ROOT / directory, repo / directory)
             cache, dest = root / "cache", root / "bin"
-            (repo / "lib/env.sh").write_text(f"TOOLSHED_DOWNLOAD_DIR={shlex.quote(str(cache))}\nTOOLSHED_BIN_DIR={shlex.quote(str(dest))}\nTOOLSHED_OPT_DIR={shlex.quote(str(root / 'opt'))}\nTOOLSHED_STATE_DIR={shlex.quote(str(root / 'state'))}\n")
+            (repo / "lib/env.sh").write_text(f"TOOLSHED_DOWNLOAD_DIR={shlex.quote(str(cache))}\nTOOLSHED_BIN_DIR={shlex.quote(str(dest))}\nTOOLSHED_EXEC_DIR={shlex.quote(str(root / "toolshed exec"))}\nTOOLSHED_OPT_DIR={shlex.quote(str(root / 'opt'))}\nTOOLSHED_STATE_DIR={shlex.quote(str(root / 'state'))}\n")
             assets = []
             binaries = {}
             for name, *_ in PINS:

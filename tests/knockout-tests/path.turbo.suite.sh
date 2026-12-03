@@ -86,13 +86,16 @@ t_no_command_for_unsafe_bin_dir() {
 }
 
 t_root_defaults_are_system_wide() {
-    echo "# as root, env defaults to /usr/local/bin, /opt, /var/lib and /var/cache; exported values still win"
+    echo "# as root, env defaults to /usr/local/bin, /usr/local/toolshed, /var/lib and /var/cache; exported values still win"
     setup_home
     unshare -r true 2>/dev/null || { echo '# SKIP: unshare -r is not available'; return 0; }
     local output
     output=$(HOME="$case_dir/home" unshare -r bash -c 'source "$1/lib/env.sh"
-        printf "%s\n" "$TOOLSHED_BIN_DIR" "$TOOLSHED_OPT_DIR" "$TOOLSHED_STATE_DIR" "$TOOLSHED_DOWNLOAD_DIR"' _ "$repository")
+        printf "%s\n" "$TOOLSHED_BIN_DIR" "$TOOLSHED_EXEC_DIR" "$TOOLSHED_OPT_DIR" "$TOOLSHED_LEGACY_OPT_DIR" \
+            "$TOOLSHED_STATE_DIR" "$TOOLSHED_DOWNLOAD_DIR"' _ "$repository")
     assert_eq "$output" '/usr/local/bin
+/usr/local/toolshed/bin
+/usr/local/toolshed/opt
 /opt
 /var/lib/toolshed
 /var/cache/toolshed/downloads' 'root defaults'
@@ -106,9 +109,14 @@ t_user_defaults_are_under_home() {
     echo "# as a normal user, env defaults stay under HOME"
     setup_home
     (( EUID != 0 )) || { echo '# SKIP: running as root'; return 0; }
-    assert_eq "$(HOME="$case_dir/home" bash -c 'source "$1/lib/env.sh"; printf "%s\n" "$TOOLSHED_BIN_DIR" "$TOOLSHED_OPT_DIR"' _ \
+    assert_eq "$(HOME="$case_dir/home" bash -c 'source "$1/lib/env.sh"
+        printf "%s\n" "$TOOLSHED_BIN_DIR" "$TOOLSHED_EXEC_DIR" "$TOOLSHED_OPT_DIR" "$TOOLSHED_LEGACY_OPT_DIR"' _ \
         "$repository")" "$case_dir/home/.local/bin
+$case_dir/home/.toolshed/bin
+$case_dir/home/.toolshed/opt
 $case_dir/home/opt" 'user defaults'
+    assert_eq "$(HOME="$case_dir/home" TOOLSHED_OPT_DIR="$case_dir/home/opt" bash -c 'source "$1/lib/env.sh"
+        printf "[%s]\n" "$TOOLSHED_LEGACY_OPT_DIR"' _ "$repository")" '[]' 'no legacy when packages stay in ~/opt'
 }
 
 testsuite_main "$@"

@@ -151,4 +151,34 @@ t_composer_validation_without_php() {
     ! tool_validate "$case_dir/other" 2.11.3 || fail 'non-PHP entry point accepted'
 }
 
+# Publish Adoptium's answer for Temurin 21 with PATCH (0 for none) and the package NAME.
+publish_adoptium() {
+    local patch=$1 short=$2 name=$3
+    publish 'api.adoptium.net/v3/assets/latest/21/hotspot?architecture=x64&image_type=jdk&os=linux&vendor=eclipse' "[
+      {\"binary\": {\"image_type\": \"jdk\", \"os\": \"linux\", \"architecture\": \"x64\", \"heap_size\": \"normal\",
+        \"package\": {\"name\": \"$name\", \"checksum\": \"$sum22\",
+          \"link\": \"https://github.com/adoptium/temurin21-binaries/releases/download/jdk-$short%2B7/$name\"}},
+       \"release_name\": \"jdk-$short+7\",
+       \"version\": {\"major\": 21, \"minor\": 0, \"security\": 13, \"patch\": $patch, \"build\": 7,
+         \"openjdk_version\": \"$short+7-LTS\"}},
+      {\"binary\": {\"image_type\": \"jre\", \"os\": \"linux\", \"architecture\": \"x64\", \"heap_size\": \"normal\"}}]"
+}
+
+t_adoptium_latest_reads_a_temurin_line() {
+    echo "# adoptium_latest takes the JDK's JEP 322 version, checksum and recorded URL; a mismatch fails"
+    setup_discovery java21
+    publish_adoptium 1 21.0.13.1 OpenJDK21U-jdk_x64_linux_hotspot_21.0.13.1_7.tar.gz
+    adoptium_latest 21 "$staging"
+    assert_eq "$version" 21.0.13.1 version
+    assert_eq "${discovered[linux-x64]}" "$sum22" checksum
+    assert_eq "${discovered_url[linux-x64]}" \
+        https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B7/OpenJDK21U-jdk_x64_linux_hotspot_21.0.13.1_7.tar.gz url
+    publish_adoptium 0 21.0.13 OpenJDK21U-jdk_x64_linux_hotspot_21.0.13_7.tar.gz
+    adoptium_latest 21 "$staging"
+    assert_eq "$version" 21.0.13 'no patch part'
+    publish_adoptium 0 21.0.13 OpenJDK25U-jdk_x64_linux_hotspot_21.0.13_7.tar.gz
+    ! (adoptium_latest 21 "$staging") 2> /dev/null || fail 'wrong package accepted'
+    ! (adoptium_latest 25 "$staging") 2> /dev/null || fail 'other feature accepted'
+}
+
 testsuite_main "$@"

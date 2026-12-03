@@ -22,7 +22,7 @@ class MavenTests(unittest.TestCase):
         for name in ('tools', 'lib', 'metadata'):
             shutil.copytree(ROOT / name, self.repo / name)
         self.cache, self.bin, self.opt = (self.root / name for name in ('cache', 'bin', 'opt'))
-        (self.repo / 'lib/env.sh').write_text('\n'.join(f'{k}={shlex.quote(str(v))}' for k, v in [('TOOLSHED_DOWNLOAD_DIR', self.cache), ('TOOLSHED_BIN_DIR', self.bin), ('TOOLSHED_OPT_DIR', self.opt), ('TOOLSHED_STATE_DIR', (self.opt).parent / 'state')]) + '\n')
+        (self.repo / 'lib/env.sh').write_text('\n'.join(f'{k}={shlex.quote(str(v))}' for k, v in [('TOOLSHED_DOWNLOAD_DIR', self.cache), ('TOOLSHED_BIN_DIR', self.bin), ('TOOLSHED_EXEC_DIR', Path(self.bin).parent / 'toolshed exec'), ('TOOLSHED_OPT_DIR', self.opt), ('TOOLSHED_STATE_DIR', (self.opt).parent / 'state')]) + '\n')
         self.archive = self.root / 'archive.tar.gz'
         body = b'#!/bin/sh\necho "Apache Maven 3.9.17 (test)"\n'
         with tarfile.open(self.archive, 'w:gz') as archive:

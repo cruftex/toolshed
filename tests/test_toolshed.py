@@ -13,6 +13,15 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def install_command(bindir, name, text):
+    """Install command NAME as Toolshed does: the file in the exec dir next to BINDIR, linked from BINDIR."""
+    executable = Path(bindir).parent / 'toolshed exec' / name
+    executable.parent.mkdir(parents=True, exist_ok=True)
+    executable.write_text(text)
+    executable.chmod(0o755)
+    (Path(bindir) / name).symlink_to(executable)
+
+
 def write_tool(repo, name, body):
     """Replace a tool descriptor with a scripted test double."""
     (repo / 'tools' / f'{name}.sh').write_text('kind=scripted\n' + body)
@@ -34,11 +43,14 @@ class ToolshedCommandTests(unittest.TestCase):
             curl.chmod(0o755)
             (repo / 'lib/env.sh').write_text('\n'.join(
                 f'{key}={shlex.quote(str(value))}' for key, value in (
-                    ('TOOLSHED_BIN_DIR', bindir), ('TOOLSHED_OPT_DIR', root / 'opt'), ('TOOLSHED_STATE_DIR', (root / 'opt').parent / 'state'),
+                    ('TOOLSHED_BIN_DIR', bindir), ('TOOLSHED_EXEC_DIR', Path(bindir).parent / 'toolshed exec'), ('TOOLSHED_OPT_DIR', root / 'opt'), ('TOOLSHED_STATE_DIR', (root / 'opt').parent / 'state'),
                     ('TOOLSHED_DOWNLOAD_DIR', cache), ('TOOLSHED_NVM_DIR', root / 'nvm'))) + '\n')
-            old = bindir / 'bun'
+            # An installed bun 1.0.0 in today's layout: the file in the exec dir, linked from the bin dir.
+            (root / 'toolshed exec').mkdir()
+            old = root / 'toolshed exec/bun'
             old.write_text('#!/bin/sh\necho 1.0.0\n')
             old.chmod(0o755)
+            (bindir / 'bun').symlink_to(old)
             binary = b'#!/bin/sh\necho 9.9.9\n'
             archive = cache / 'linux-x64/github.com/oven-sh/bun/releases/download/bun-v9.9.9/bun-linux-x64.zip'
             archive.parent.mkdir(parents=True)
@@ -102,7 +114,7 @@ class ToolshedCommandTests(unittest.TestCase):
             (root / 'local bin').mkdir()
             (repo / 'lib/env.sh').write_text('\n'.join(
                 f'{key}={shlex.quote(str(root / value))}' for key, value in (
-                    ('TOOLSHED_BIN_DIR', 'local bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state'),
+                    ('TOOLSHED_BIN_DIR', 'local bin'), ('TOOLSHED_EXEC_DIR', 'toolshed exec'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state'),
                     ('TOOLSHED_DOWNLOAD_DIR', 'cache'), ('TOOLSHED_NVM_DIR', 'nvm'))) + '\n')
             provenance = repo / 'metadata/provenance/bun.json'
             provenance.parent.mkdir(exist_ok=True)
@@ -110,9 +122,8 @@ class ToolshedCommandTests(unittest.TestCase):
             artifacts = repo / 'metadata/artifacts/bun.psv'
             artifacts.parent.mkdir(exist_ok=True)
             artifacts.write_text('version|artifact|sha256|discovered_at\n2.0.0|/linux-x64/archive/zip|' + 'b' * 64 + '|\n3.0.0|/linux-x64/archive/zip|' + 'a' * 64 + '|2000-01-01T00:00:00Z\n')
+            install_command(root / 'local bin', 'bun', '#!/bin/sh\necho 1.0.0\n')
             bun = root / 'local bin/bun'
-            bun.write_text('#!/bin/sh\necho 1.0.0\n')
-            bun.chmod(0o755)
             record = 'printf "%s" "${TOOLSHED_OVERRIDE_TOOL_VERSION-unset}" > ' + shlex.quote(str(root))
             write_tool(repo, 'bun', f'tool_install() {{ {record}/install; }}\n'
                                     f'tool_discover() {{ {record}/discover; printf "3.0.0\\n"; }}\n')
@@ -175,11 +186,9 @@ class ToolshedCommandTests(unittest.TestCase):
             bindir.mkdir()
             (repo / 'lib/env.sh').write_text('\n'.join(
                 f'{key}={shlex.quote(str(value))}' for key, value in (
-                    ('TOOLSHED_BIN_DIR', bindir), ('TOOLSHED_OPT_DIR', root / 'opt'), ('TOOLSHED_STATE_DIR', (root / 'opt').parent / 'state'),
+                    ('TOOLSHED_BIN_DIR', bindir), ('TOOLSHED_EXEC_DIR', Path(bindir).parent / 'toolshed exec'), ('TOOLSHED_OPT_DIR', root / 'opt'), ('TOOLSHED_STATE_DIR', (root / 'opt').parent / 'state'),
                     ('TOOLSHED_DOWNLOAD_DIR', root / 'cache'), ('TOOLSHED_NVM_DIR', root / 'nvm'))) + '\n')
-            bun = bindir / 'bun'
-            bun.write_text('#!/bin/sh\necho 1.0.0\n')
-            bun.chmod(0o755)
+            install_command(bindir, 'bun', '#!/bin/sh\necho 1.0.0\n')
             for tool in (repo / 'tools').glob('*.sh'):
                 tool.unlink()
             write_tool(repo, 'bun', 'tool_discover() { echo 1.0.0; }\n')
@@ -221,10 +230,9 @@ class ToolshedCommandTests(unittest.TestCase):
             bindir.mkdir()
             (repo / 'lib/env.sh').write_text('\n'.join(
                 f'{key}={shlex.quote(str(value))}' for key, value in (
-                    ('TOOLSHED_BIN_DIR', bindir), ('TOOLSHED_OPT_DIR', root / 'opt'), ('TOOLSHED_STATE_DIR', root / 'state'),
+                    ('TOOLSHED_BIN_DIR', bindir), ('TOOLSHED_EXEC_DIR', Path(bindir).parent / 'toolshed exec'), ('TOOLSHED_OPT_DIR', root / 'opt'), ('TOOLSHED_STATE_DIR', root / 'state'),
                     ('TOOLSHED_DOWNLOAD_DIR', cache), ('TOOLSHED_NVM_DIR', root / 'nvm'))) + '\n')
-            (bindir / 'bun').write_text('#!/bin/sh\necho 1.0.0\n')
-            (bindir / 'bun').chmod(0o755)
+            install_command(bindir, 'bun', '#!/bin/sh\necho 1.0.0\n')
             archive = cache / 'linux-x64/github.com/oven-sh/bun/releases/download/bun-v9.9.9/bun-linux-x64.zip'
             archive.parent.mkdir(parents=True)
             with zipfile.ZipFile(archive, 'w') as z:
@@ -334,7 +342,7 @@ class ToolshedCommandTests(unittest.TestCase):
             bindir, cache, opt = root / 'local bin', root / 'cache', root / 'opt'
             (repo / 'lib/env.sh').write_text('\n'.join(
                 f'{key}={shlex.quote(str(value))}' for key, value in (
-                    ('TOOLSHED_BIN_DIR', bindir), ('TOOLSHED_OPT_DIR', opt), ('TOOLSHED_STATE_DIR', root / 'state'),
+                    ('TOOLSHED_BIN_DIR', bindir), ('TOOLSHED_EXEC_DIR', Path(bindir).parent / 'toolshed exec'), ('TOOLSHED_OPT_DIR', opt), ('TOOLSHED_STATE_DIR', root / 'state'),
                     ('TOOLSHED_DOWNLOAD_DIR', cache), ('TOOLSHED_NVM_DIR', root / 'nvm'))) + '\n')
             bun_zip = cache / 'linux-x64/github.com/oven-sh/bun/releases/download/bun-v9.9.9/bun-linux-x64.zip'
             bun_zip.parent.mkdir(parents=True)
@@ -400,6 +408,82 @@ class ToolshedCommandTests(unittest.TestCase):
             self.assertEqual(toolshed('version', 'bun', 'pkg').returncode, 2)
             self.assertEqual(toolshed('-V', '--verify').returncode, 2)
 
+    def test_update_moves_old_packages_and_leaves_files_to_force_update(self):
+        with tempfile.TemporaryDirectory(prefix='toolshed move ') as tmp:
+            root = Path(tmp)
+            repo = root / 'checkout with spaces'
+            for directory in ('bin', 'tools', 'lib', 'metadata'):
+                shutil.copytree(ROOT / directory, repo / directory)
+            bindir, cache, opt, old_opt, executables = (root / 'local bin', root / 'cache', root / 'toolshed opt',
+                                                       root / 'old opt', root / 'toolshed exec')
+            bindir.mkdir()
+            (repo / 'lib/env.sh').write_text('\n'.join(
+                f'{key}={shlex.quote(str(value))}' for key, value in (
+                    ('TOOLSHED_BIN_DIR', bindir), ('TOOLSHED_EXEC_DIR', executables), ('TOOLSHED_OPT_DIR', opt),
+                    ('TOOLSHED_LEGACY_OPT_DIR', old_opt), ('TOOLSHED_STATE_DIR', root / 'state'),
+                    ('TOOLSHED_DOWNLOAD_DIR', cache), ('TOOLSHED_NVM_DIR', root / 'nvm'))) + '\n')
+            for tool in (repo / 'tools').glob('*.sh'):
+                if tool.name not in ('bun.sh',):
+                    tool.unlink()
+            # bun 9.9.9 as an older Toolshed (or anyone) installed it: a regular file in the bin dir; its archive is cached.
+            binary = b'#!/bin/sh\necho 9.9.9\n'
+            bun_zip = cache / 'linux-x64/github.com/oven-sh/bun/releases/download/bun-v9.9.9/bun-linux-x64.zip'
+            bun_zip.parent.mkdir(parents=True)
+            with zipfile.ZipFile(bun_zip, 'w') as z:
+                z.writestr('bun-linux-x64/bun', binary)
+            (bindir / 'bun').write_bytes(binary)
+            (bindir / 'bun').chmod(0o755)
+            (repo / 'metadata/artifacts/bun.psv').write_text(
+                'version|artifact|sha256|discovered_at\n9.9.9|/linux-x64/archive/zip|'
+                + hashlib.sha256(bun_zip.read_bytes()).hexdigest() + '|2000-01-01T00:00:00Z\n')
+            (repo / 'metadata/provenance/bun.json').unlink(missing_ok=True)
+            # pkg 1.0.0 as an older Toolshed installed it: a package in the old opt dir, linked from the bin dir.
+            (repo / 'tools/pkg.sh').write_text(
+                "kind=opt\nurl='https://example.invalid/pkg-{version}.tar.gz'\nroot='pkg-{version}'\nlinks=bin/pkg\n"
+                'tool_validate() { [ "$("$1/bin/pkg")" = "pkg $2" ]; }\n')
+            package = root / 'src/pkg-1.0.0'
+            (package / 'bin').mkdir(parents=True)
+            (package / 'bin/pkg').write_text('#!/bin/sh\necho pkg 1.0.0\n')
+            (package / 'bin/pkg').chmod(0o755)
+            pkg_tar = cache / 'linux-x64/example.invalid/pkg-1.0.0.tar.gz'
+            pkg_tar.parent.mkdir(parents=True)
+            subprocess.run(['tar', '-czf', pkg_tar, '-C', package.parent, 'pkg-1.0.0'], check=True)
+            (repo / 'metadata/artifacts/pkg.psv').write_text(
+                'version|artifact|sha256|discovered_at\n1.0.0|/linux-x64/archive/tar.gz|'
+                + hashlib.sha256(pkg_tar.read_bytes()).hexdigest() + '|2000-01-01T00:00:00Z\n')
+            shutil.copytree(package, old_opt / 'pkg/1.0.0')
+            (bindir / 'pkg').symlink_to(old_opt / 'pkg/1.0.0/bin/pkg')
+            commands = root / 'commands'
+            commands.mkdir()
+            (commands / 'curl').write_text(f'#!/bin/sh\ntouch {shlex.quote(str(root / "network-called"))}\nexit 1\n')
+            (commands / 'curl').chmod(0o755)
+            env = dict(os.environ, PATH=f'{commands}:{os.environ["PATH"]}')
+            result = subprocess.run([repo / 'bin/toolshed', 'update', '--offline'], cwd=root, env=env,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn('pkg: moving 1.0.0', result.stdout)
+            # A regular file in the bin dir is not Toolshed's, whoever wrote it: update leaves it alone...
+            self.assertNotIn('bun:', result.stdout)
+            self.assertFalse((bindir / 'bun').is_symlink())
+            listing = subprocess.run([repo / 'bin/toolshed', 'installed', '--offline'], cwd=root, env=env,
+                                     capture_output=True, text=True).stdout
+            self.assertRegex(listing, r"(?m)^bun +- \(not Toolshed's: 9\.9\.9\)")
+            self.assertIn(f'Old packages remain in {old_opt / "pkg"}', result.stdout)
+            # ...and --force-update replaces it with a link to Toolshed's verified copy.
+            result = subprocess.run([repo / 'bin/toolshed', 'install', '--force-update', 'bun'], cwd=root, env=env,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(os.readlink(bindir / 'bun'), str(executables / 'bun'))
+            self.assertEqual((executables / 'bun').read_bytes(), binary)
+            self.assertEqual(os.readlink(bindir / 'pkg'), str(opt / 'pkg/1.0.0/bin/pkg'))
+            self.assertTrue((old_opt / 'pkg/1.0.0').is_dir(), 'old package deleted')
+            self.assertFalse((root / 'network-called').exists())
+            result = subprocess.run([repo / 'bin/toolshed', 'update', '--offline'], cwd=root, env=env,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotIn('moving', result.stdout)
+            self.assertIn('bun: 9.9.9 is current', result.stdout)
+
     def test_select_pin_downgrade_and_release_time(self):
         with tempfile.TemporaryDirectory(prefix='toolshed select ') as tmp:
             root = Path(tmp)
@@ -409,7 +493,7 @@ class ToolshedCommandTests(unittest.TestCase):
             (root / 'local bin').mkdir()
             (repo / 'lib/env.sh').write_text('\n'.join(
                 f'{key}={shlex.quote(str(root / value))}' for key, value in (
-                    ('TOOLSHED_BIN_DIR', 'local bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state'),
+                    ('TOOLSHED_BIN_DIR', 'local bin'), ('TOOLSHED_EXEC_DIR', 'toolshed exec'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state'),
                     ('TOOLSHED_DOWNLOAD_DIR', 'cache'), ('TOOLSHED_NVM_DIR', 'nvm'))) + '\n')
             now = subprocess.run(['date', '-u', '+%Y-%m-%dT%H:%M:%SZ'], capture_output=True, text=True).stdout.strip()
             (repo / 'metadata/artifacts/demo.psv').write_text(
@@ -419,7 +503,7 @@ class ToolshedCommandTests(unittest.TestCase):
                 f'3.0.0|/linux-x64/binary|{"c" * 64}|{now}\n')
             write_tool(repo, 'demo', 'executable=demo\n'
                        'tool_install() { local v; v=$(select_tool_version)\n'
-                       '  printf "#!/bin/sh\\necho %s\\n" "$v" > "$TOOLSHED_BIN_DIR/demo"; chmod +x "$TOOLSHED_BIN_DIR/demo"; }\n')
+                       '  mkdir -p "$TOOLSHED_EXEC_DIR"; printf "#!/bin/sh\\necho %s\\n" "$v" > "$TOOLSHED_EXEC_DIR/demo"; chmod +x "$TOOLSHED_EXEC_DIR/demo"; ln -sfn "$TOOLSHED_EXEC_DIR/demo" "$TOOLSHED_BIN_DIR/demo"; }\n')
             demo, pin = root / 'local bin/demo', root / 'state/pinned/demo'
 
             def toolshed(*args, ok=True):
@@ -472,7 +556,7 @@ class ToolshedCommandTests(unittest.TestCase):
             bindir = root / 'local bin'
             (repo / 'lib/env.sh').write_text('\n'.join(
                 f'{key}={shlex.quote(str(root / value))}' for key, value in (
-                    ('TOOLSHED_BIN_DIR', 'local bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state'),
+                    ('TOOLSHED_BIN_DIR', 'local bin'), ('TOOLSHED_EXEC_DIR', 'toolshed exec'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state'),
                     ('TOOLSHED_DOWNLOAD_DIR', 'cache'))) + '\n')
             installer = [repo / 'bin/toolshed', 'install', 'toolshed']
             for _ in range(2):
@@ -512,7 +596,7 @@ class ToolshedCommandTests(unittest.TestCase):
             bindir.mkdir()
             (repo / 'lib/env.sh').write_text('\n'.join(
                 f'{key}={shlex.quote(str(root / value))}' for key, value in (
-                    ('TOOLSHED_BIN_DIR', 'local bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state'),
+                    ('TOOLSHED_BIN_DIR', 'local bin'), ('TOOLSHED_EXEC_DIR', 'toolshed exec'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state'),
                     ('TOOLSHED_DOWNLOAD_DIR', 'cache'))) + '\n')
             installer = [repo / 'bin/toolshed', 'install', 'toolshed']
             old = bindir / 'shed'

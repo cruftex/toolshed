@@ -15,7 +15,8 @@ _installer_cleanup() {
 # Load the configured directories and own temporary-file cleanup for this process.
 toolshed_init() {
     source "$_installer_library_dir/env.sh"
-    : "${TOOLSHED_DOWNLOAD_DIR:?}" "${TOOLSHED_BIN_DIR:?}" "${TOOLSHED_OPT_DIR:?}" "${TOOLSHED_STATE_DIR:?}"
+    : "${TOOLSHED_DOWNLOAD_DIR:?}" "${TOOLSHED_BIN_DIR:?}" "${TOOLSHED_EXEC_DIR:?}" "${TOOLSHED_OPT_DIR:?}" \
+        "${TOOLSHED_STATE_DIR:?}"
     trap _installer_cleanup EXIT
     trap 'exit 130' INT
     trap 'exit 143' TERM
@@ -210,15 +211,16 @@ load_archive_checksum() {
     archive_sha256[$version/$platform]=$digest
 }
 
-# Check bytes and executable permission without executing an untrusted local file.
+# Succeed if executable NAME in TOOLSHED_EXEC_DIR has digest SHA256: checks bytes and executable permission without
+# executing an untrusted local file.
 binary_is_installed() {
     _installer_require sha256sum
-    [[ -f $TOOLSHED_BIN_DIR/$1 && -x $TOOLSHED_BIN_DIR/$1 ]] &&
-        _installer_check_sha256 "$TOOLSHED_BIN_DIR/$1" "$2"
+    [[ -f $TOOLSHED_EXEC_DIR/$1 && ! -L $TOOLSHED_EXEC_DIR/$1 && -x $TOOLSHED_EXEC_DIR/$1 ]] &&
+        _installer_check_sha256 "$TOOLSHED_EXEC_DIR/$1" "$2"
 }
 
 warn_if_modified() {
-    local name=$1 expected=$2 path="$TOOLSHED_BIN_DIR/$1"
+    local name=$1 expected=$2 path="$TOOLSHED_EXEC_DIR/$1"
     if [[ -f $path ]] && ! _installer_check_sha256 "$path" "$expected"; then
         printf 'WARNING: installed %s differs from the verified executable.\n' "$name" >&2
     fi
@@ -446,16 +448,25 @@ verify_version() {
     [[ $actual == "$2" ]] || _installer_fail "Expected version $2, got $actual."
 }
 
+# Install verified executable SOURCE as NAME into TOOLSHED_EXEC_DIR, replacing it atomically, and link it from
+# TOOLSHED_BIN_DIR (link_binary).
 install_binary() {
     local source=$1 name=$2 temporary
     _installer_require mkdir mktemp install mv rm
     [[ -n $name && $name != */* && $name != . && $name != .. ]] || _installer_fail 'Invalid executable name.'
-    mkdir -p -- "$TOOLSHED_BIN_DIR"
-    [[ ! -d $TOOLSHED_BIN_DIR/$name ]] || _installer_fail "Destination is a directory: $TOOLSHED_BIN_DIR/$name"
-    temporary=$(mktemp -d "$TOOLSHED_BIN_DIR/.install.XXXXXXXX")
+    mkdir -p -- "$TOOLSHED_EXEC_DIR"
+    [[ ! -d $TOOLSHED_EXEC_DIR/$name ]] || _installer_fail "Destination is a directory: $TOOLSHED_EXEC_DIR/$name"
+    temporary=$(mktemp -d "$TOOLSHED_EXEC_DIR/.install.XXXXXXXX")
     _installer_temp_dirs+=("$temporary")
     install -m 755 -- "$source" "$temporary/binary"
-    mv -fT -- "$temporary/binary" "$TOOLSHED_BIN_DIR/$name"
+    mv -fT -- "$temporary/binary" "$TOOLSHED_EXEC_DIR/$name"
+    link_binary "$name"
+}
+
+# Link executable NAME of TOOLSHED_EXEC_DIR from TOOLSHED_BIN_DIR; this also replaces a file an older Toolshed wrote
+# there directly, and repairs a missing link.
+link_binary() {
+    install_symlink "$TOOLSHED_EXEC_DIR/$1" "$1"
 }
 
 install_symlink() {

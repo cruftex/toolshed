@@ -2,7 +2,7 @@
 # `toolshed available|installed|update|discover`: report and update the tools in the configured locations.
 # Functions only; source after lib/install.sh and lib/tool.sh. Commands that touch installations need toolshed_init.
 
-declare -gA installed=()
+declare -gA installed=() foreign=()
 
 # Print TEXT without leading and trailing whitespace.
 trim() {
@@ -80,7 +80,10 @@ detect_version() {
         link) # The version is the linked package directory: <opt>/<table>/<version>/<dir>/<executable>.
             [[ -f $executable && -x $executable ]] || return 0
             path=$(readlink -f -- "$executable")
-            home=$(readlink -m -- "$TOOLSHED_OPT_DIR/${tool[table]}")
+            while IFS= read -r home; do
+                home=$(readlink -m -- "$home/${tool[table]}")
+                [[ $path == "$home"/* ]] && break
+            done < <(opt_dirs)
             version=${path#"$home"/}
             version=${version%%/*}
             if [[ $path == "$home"/* && ${path#"$home"/} =~ ^[^/]+/[^/]+/[^/]+$ ]] && version_valid "$version"; then
@@ -88,10 +91,12 @@ detect_version() {
             else
                 echo '?'
             fi ;;
-        dirs) # The newest version-named directory in <opt>/<table>.
-            for path in "$TOOLSHED_OPT_DIR/${tool[table]}"/*; do
-                ! version_valid "${path##*/}" || versions+=("${path##*/}")
-            done
+        dirs) # The newest version-named directory in <opt>/<table> (or where older Toolshed versions put it).
+            while IFS= read -r home; do
+                for path in "$home/${tool[table]}"/*; do
+                    ! version_valid "${path##*/}" || versions+=("${path##*/}")
+                done
+            done < <(opt_dirs)
             (( ${#versions[@]} == 0 )) || printf '%s\n' "${versions[@]}" | version_max ;;
         nvm)
             path="${TOOLSHED_NVM_DIR:-.}/nvm.sh"
@@ -104,14 +109,58 @@ detect_version() {
     esac
 }
 
-# Detect every installed tool into the `installed` array (name → version or `?`).
+# Print the package directories to look in: TOOLSHED_OPT_DIR, then TOOLSHED_LEGACY_OPT_DIR (older versions' ~/opt)
+# when set.
+opt_dirs() {
+    printf '%s\n' "$TOOLSHED_OPT_DIR"
+    [[ -z ${TOOLSHED_LEGACY_OPT_DIR:-} ]] || printf '%s\n' "$TOOLSHED_LEGACY_OPT_DIR"
+}
+
+# Print where the loaded tool's command in TOOLSHED_BIN_DIR comes from when it is not Toolshed's: the path itself for
+# a regular file (Toolshed only puts links there; files written by older versions are replaced with
+# `toolshed install --force-update`), or the resolved target of a symlink that leads neither into TOOLSHED_EXEC_DIR,
+# nor into the tool's package directory (<opt>/<table>, also in TOOLSHED_LEGACY_OPT_DIR), nor into the Toolshed
+# checkout. Nothing when it is Toolshed's or absent. Tools detected in their own directories (detect=dirs, nvm, none)
+# have no such command.
+foreign_command() {
+    local path="$TOOLSHED_BIN_DIR/${tool[executable]}" target home
+    case ${tool[detect]} in run|digest|link) ;; *) return 0 ;; esac
+    if [[ -e $path && ! -L $path ]]; then printf '%s\n' "$path"; return 0; fi
+    [[ -L $path ]] || return 0
+    target=$(readlink -m -- "$path")
+    [[ $target != "$(readlink -m -- "$TOOLSHED_EXEC_DIR")"/* && $target != "$(readlink -m -- "$toolshed_root")"/* ]] ||
+        return 0
+    while IFS= read -r home; do
+        [[ $target != "$(readlink -m -- "$home/${tool[table]}")"/* ]] || return 0
+    done < <(opt_dirs)
+    printf '%s\n' "$target"
+}
+
+# Succeed if the loaded tool's package was installed by an older Toolshed and should be moved into TOOLSHED_HOME: its
+# command links into TOOLSHED_LEGACY_OPT_DIR, or (detect=dirs) its newest version exists only there.
+legacy_install() {
+    local path="$TOOLSHED_BIN_DIR/${tool[executable]}" legacy=${TOOLSHED_LEGACY_OPT_DIR:-} version
+    case ${tool[detect]} in
+        run|digest|link)
+            [[ -n $legacy && -L $path && $(readlink -m -- "$path") == "$(readlink -m -- "$legacy/${tool[table]}")"/* ]] ;;
+        dirs)
+            version=$(detect_version)
+            [[ -n $legacy && -n $version && -d $legacy/${tool[table]}/$version && ! -d $TOOLSHED_OPT_DIR/${tool[table]}/$version ]] ;;
+        *) return 1 ;;
+    esac
+}
+
+# Detect every installed tool into the `installed` array (name → version or `?`); a command another installer put in
+# TOOLSHED_BIN_DIR (foreign_command) goes into `foreign` (name → target|version) instead.
 detect_installed() {
-    local name version
-    installed=()
+    local name version target
+    installed=() foreign=()
     while IFS= read -r name; do
         tool_settings "$name"
         version=$(detect_version)
-        [[ -z $version ]] || installed[$name]=$version
+        [[ $version ]] || continue
+        target=$(foreign_command)
+        if [[ $target ]]; then foreign[$name]="$target|$version"; else installed[$name]=$version; fi
     done < <(tool_names)
 }
 
@@ -158,6 +207,7 @@ shed_available() {
         while IFS= read -r name; do
             tool_settings "$name"
             version=$(detect_version)
+            [[ -z $version || -z $(foreign_command) ]] || version="$version (not Toolshed's)"
             printf '%s\t%s\t%s\t%s\n' "$name" "$(default_version "$delay")" "${version:--}" "$(recorded_versions | wc -l)"
         done < <(versioned_tool_names)
     } | print_columns
@@ -211,9 +261,10 @@ default_commands() {
 # whether the line is the default and for which commands.
 shed_installed() {
     local name default commands pinned delay
+    local -a shared=()
     delay=$(delay_days) || return
     detect_installed
-    if (( ${#installed[@]} == 0 )); then
+    if (( ${#installed[@]} + ${#foreign[@]} == 0 )); then
         echo 'No installed tools found in configured locations.'
         return 0
     fi
@@ -224,12 +275,20 @@ shed_installed() {
             default=-
             if [[ ${tool[default_links]:-} ]]; then
                 commands=$(default_commands "$name")
+                # Many commands (a JDK's) are shortened: the first three and how many more.
+                read -ra shared <<< "$commands"
+                (( ${#shared[@]} <= 4 )) || commands="${shared[*]:0:3} +$(( ${#shared[@]} - 3 ))"
                 if [[ $commands ]]; then default="yes ($commands)"; else default=no; fi
             fi
             pinned=$(pinned_record "$name")
             printf '%s\t%s\t%s\t%s\t%s\n' "$name" "${installed[$name]}${pinned:+ (pinned)}" \
                 "$(update_cell "${installed[$name]}" "$(target_version "$delay")" "$pinned")" "$(latest_version)" "$default"
         done < <(printf '%s\n' "${!installed[@]}" | LC_ALL=C sort | awk 'NF')
+        # Commands Toolshed did not install: shown so it is clear why it leaves them alone.
+        while IFS= read -r name; do
+            tool_settings "$name"
+            printf '%s\t%s\t-\t%s\t-\n' "$name" "- (not Toolshed's: ${foreign[$name]##*|})" "$(latest_version)"
+        done < <(printf '%s\n' "${!foreign[@]}" | LC_ALL=C sort | awk 'NF')
     } | print_columns
 }
 
@@ -265,7 +324,8 @@ version_recorded() {
 shed_run() {
     local command=$1 delay=${2:-0} name version known found errors staging status pin request all='' failures=0
     local -A requested=()
-    local -a names=()
+    local -a names=() moved=()
+    local moving=
     shift 2 || shift
     detect_installed
     if [[ $command == discover && ${1:-} == --all ]]; then
@@ -284,6 +344,11 @@ shed_run() {
     fi
     stage_directory staging
     for name in "${names[@]}"; do
+        if [[ ${foreign[$name]+x} && -z $all ]]; then
+            echo "$name: $TOOLSHED_BIN_DIR/$name is not Toolshed's; skipped (toolshed install --force-update $name replaces it)" >&2
+            failures=1
+            continue
+        fi
         if [[ ! ${installed[$name]+x} && -z $all ]]; then
             echo "$name: not installed; skipped" >&2
             failures=1
@@ -325,7 +390,9 @@ shed_run() {
                 failures=1
                 continue
             fi
-            case $(version_status "$version" "$known") in
+            status=$(version_status "$version" "$known")
+            [[ $status != no ]] || ! legacy_install || status=move
+            case $status in
                 no) # Already there: record an installation from before bookkeeping without reinstalling it.
                     if [[ $(installed_record "$name") != "$known" ]] && ! record_install "$name" "$known" detected; then
                         echo "$name: could not record $known" >&2
@@ -334,7 +401,13 @@ shed_run() {
                     echo "$name: $version is current"
                     continue ;;
             esac
-            echo "$name: installing $known..."
+            moving=
+            if [[ $status == move ]]; then
+                moving=1
+                echo "$name: moving $known from where an older Toolshed installed it..."
+            else
+                echo "$name: installing $known..."
+            fi
             status=0
             found=$(TOOLSHED_OVERRIDE_TOOL_VERSION=$known TOOLSHED_INSTALL_SELECTION=update TOOLSHED_FORCE_UPDATE=1 \
                 "$toolshed_root/lib/install-tool.sh" "$name" 2> "$staging/errors") || status=$?
@@ -349,6 +422,14 @@ shed_run() {
                 status=$?
         fi
         errors=$(trim "$(< "$staging/errors")")
+        if [[ $command == update && ${moving:-} ]] && (( status )); then
+            # Not fatal: the install where an older Toolshed put it keeps working (the download may be unavailable).
+            printf '%s: could not move %s; it stays where it is\n' "$name" "$known" >&2
+            [[ -z $errors ]] || printf '%s\n' "$errors" >&2
+            [[ $(installed_record "$name") == "$known" ]] || record_install "$name" "$known" detected ||
+                echo "$name: could not record $known" >&2
+            continue
+        fi
         if [[ $command == discover ]] && (( status == 75 )); then # rate limited (_installer_download)
             [[ -z $errors ]] || printf '%s\n' "$errors" >&2
             echo "$name: rate limited; skipped" >&2
@@ -366,6 +447,8 @@ shed_run() {
         if [[ $command == update ]]; then
             installed[$name]=$known
             echo "$name: installed $known"
+            [[ -z $moving || ${tool[kind]} != opt || ! -d ${TOOLSHED_LEGACY_OPT_DIR:-}/${tool[table]} ]] ||
+                moved+=("$TOOLSHED_LEGACY_OPT_DIR/${tool[table]}")
         else
             found=$(trim "$found")
             if ! version_valid "$found"; then
@@ -382,6 +465,8 @@ shed_run() {
             fi
         fi
     done
+    # Packages an older Toolshed put elsewhere are not deleted: a running JDK or Node may still use them.
+    (( ! ${#moved[@]} )) || printf 'Old packages remain in %s; delete them when nothing uses them.\n' "${moved[*]}"
     return "$failures"
 }
 
@@ -401,7 +486,7 @@ readme_tools_table() {
             labels+="${labels:+ }\`$tag\`"
         done
         case ${tool[kind]} in
-            bin) strategy='Verified executable in bin' ;;
+            bin) strategy='Verified executable, linked in bin' ;;
             opt)
                 strategy='Verified package in opt'
                 if [[ ${tool[home]:-} ]]; then

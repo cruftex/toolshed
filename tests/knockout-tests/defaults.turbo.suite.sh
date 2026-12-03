@@ -11,6 +11,7 @@ source "$TESTSUITE_DIR/lib/helpers.sh"
 setup_lines() {
     setup_repo
     TOOLSHED_BIN_DIR="$case_dir/bin dir"
+    TOOLSHED_EXEC_DIR="$case_dir/exec dir" TOOLSHED_LEGACY_OPT_DIR=
     TOOLSHED_OPT_DIR="$case_dir/opt dir"
     TOOLSHED_STATE_DIR="$case_dir/state dir"
     local line
@@ -134,6 +135,45 @@ t_parse_options_anywhere() {
     status=0
     (parse_options 'offline' --offline=yes) 2> /dev/null || status=$?
     assert_eq "$status" 2 'value for a flag'
+}
+
+# setup_lines whose lines share every executable of bin/ (like the JDKs) instead of naming them.
+setup_glob_lines() {
+    setup_lines
+    local line command
+    for line in 16 22; do
+        printf "kind=opt\nversion_prefix=%s.\nlinks=bin/node=line%s\ndefault_links='bin/*'\n" "$line" "$line" \
+            > "$repo/tools/line$line.sh"
+        for command in node npm npx tool4 tool5 tool6; do
+            printf '#!/bin/sh\n' > "$TOOLSHED_OPT_DIR/line$line/$line.1.0/bin/$command"
+            chmod +x -- "$TOOLSHED_OPT_DIR/line$line/$line.1.0/bin/$command"
+        done
+        printf 'not executable\n' > "$TOOLSHED_OPT_DIR/line$line/$line.1.0/bin/README"
+    done
+}
+
+t_glob_default_links_share_every_executable() {
+    echo "# default_links='bin/*' claims each executable of bin/, --default moves them all, a long hint is shortened"
+    setup_glob_lines
+    link_line 22 22.1.0 > /dev/null
+    assert_eq "$(default_commands line22)" 'node npm npx tool4 tool5 tool6' 'claimed'
+    [[ ! -e $TOOLSHED_BIN_DIR/README ]] || fail 'non-executable linked'
+    assert_eq "$(target_of line22)" "$TOOLSHED_OPT_DIR/line22/22.1.0/bin/node" 'own link'
+    assert_eq "$(link_line 16 16.1.0)" \
+        'line16: node, npm, npx, tool4, tool5 and 1 more kept by line22; run toolshed install --default line16 to switch' hint
+    link_line 16 16.1.0 take_default=1 > /dev/null
+    assert_eq "$(default_commands line16)" 'node npm npx tool4 tool5 tool6' 'moved'
+    assert_eq "$(target_of tool6)" "$TOOLSHED_OPT_DIR/line16/16.1.0/bin/tool6" tool6
+}
+
+t_glob_default_links_adopt_links_from_before_ownership() {
+    echo "# links to the line's own home made before ownership was recorded (old java25 installs) are adopted"
+    setup_glob_lines
+    mkdir -p -- "$TOOLSHED_BIN_DIR"
+    ln -s -- "$TOOLSHED_OPT_DIR/line22/22.1.0/bin/node" "$TOOLSHED_BIN_DIR/node"
+    ln -s -- "$TOOLSHED_OPT_DIR/line22/22.1.0/bin/tool4" "$TOOLSHED_BIN_DIR/tool4"
+    assert_eq "$(link_line 22 22.1.0)" '' 'no hint'
+    assert_eq "$(default_commands line22)" 'node npm npx tool4 tool5 tool6' 'adopted'
 }
 
 testsuite_main "$@"

@@ -1,0 +1,17 @@
+{
+  "9.9.3/linux-x64": {
+    "checksum_url": "https://services.gradle.org/distributions/gradle-9.9.3-bin.zip.sha256",
+    "discovered_at": "2026-12-03T10:48:00Z",
+    "effective_url": "https://downloads.gradle.org/distributions/gradle-9.9.3-bin.zip.sha256",
+    "peer_ip": "104.16.72.101",
+    "tls": {
+      "subject": "CN=gradle.org",
+      "issuer": "CN=WE1,O=Google Trust Services,C=US",
+      "serial": "0aa117ca108467c30e219eb9dd308698",
+      "not_before": "2026-11-09T04:41:30Z",
+      "not_after": "2027-02-07T05:38:59Z",
+      "sha256": "691db9871b184e582e59e0d7cdd6deb92a410d14f3fd17d0dfdf11dcc81a76e0",
+      "issuer_sha256": "1dfc1605fbad358d8bc844f76d15203fac9ca5c1a79fd4857ffaf2864fbebf96"
+    }
+  }
+}

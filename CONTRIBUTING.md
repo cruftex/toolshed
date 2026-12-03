@@ -30,7 +30,7 @@ Python tests alone); discovery also needs jq and Python 3.
   `TOOLSHED_GITHUB_TOKEN=$(gh auth token)`) to avoid GitHub's low API rate limit for unauthenticated requests.
 - DO NOT run `scripts/update-readme.sh`.
 - Smoke-test the install in temporary directories, for example
-  `TOOLSHED_BIN_DIR=/tmp/t/bin TOOLSHED_OPT_DIR=/tmp/t/opt TOOLSHED_STATE_DIR=/tmp/t/state toolshed install TOOL`,
+  `TOOLSHED_BIN_DIR=/tmp/t/bin TOOLSHED_HOME=/tmp/t/home TOOLSHED_STATE_DIR=/tmp/t/state toolshed install TOOL`,
   and describe the test and its result in the commit message.
 
 ## Code changes

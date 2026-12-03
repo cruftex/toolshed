@@ -104,7 +104,8 @@ tool_checksum() {
 }
 
 # Set the variable named ROOT_VARIABLE to the package root inside extracted DIRECTORY: the expanded `root`
-# setting, or with root='*' the archive's single top-level directory.
+# setting, root='.' for an archive whose files sit at its top level, or with root='*' the archive's single
+# top-level directory.
 tool_root() {
     local _directory=$1 _version=$2 _platform=$3
     local -n _tool_root=$4
@@ -279,6 +280,17 @@ validate_tool() {
     [[ $output == $pattern ]] || _installer_fail "Unexpected ${tool[name]} version: $output"
 }
 
+# Extract the loaded tool's verified package ARCHIVE into DIRECTORY: a zip with archive=zip, else a gzip tar.
+extract_package() {
+    if [[ ${tool[archive]:-} == zip ]]; then
+        _installer_require unzip
+        unzip -q -- "$1" -d "$2" || _installer_fail "Cannot extract ${tool[name]} archive."
+    else
+        _installer_require tar
+        tar -xzf "$1" -C "$2" || _installer_fail "Cannot extract ${tool[name]} archive."
+    fi
+}
+
 # Stage the executable from a verified download in OUTPUT_VARIABLE; call directly, not in a subshell.
 stage_tool_executable() {
     local _tool_archive=$1 _tool_member=$2
@@ -294,28 +306,35 @@ stage_tool_executable() {
 # Link entries TARGET[=NAME] of `links` into TOOLSHED_BIN_DIR, then claim the `default_links` entries
 # (claim_default_link); targets are relative to BASE, globs pick executables. Names another line keeps are reported once.
 link_tool_entries() {
-    local base=$1 setting entry target name path owner=''
-    local -a entries=() held=()
+    local base=$1 setting entry target name path owner='' shown
+    local -a entries=() held=() targets=()
     for setting in links default_links; do
         read -ra entries <<< "${tool[$setting]:-}"
         for entry in "${entries[@]}"; do
-            target=${entry%%=*}
-            name=${target##*/}
-            [[ $entry != *=* ]] || name=${entry#*=}
-            if [[ $setting == links && $target == *'*'* ]]; then
-                for path in "$base"/$target; do
-                    [[ -f $path && -x $path ]] && install_symlink "$path" "${path##*/}"
+            targets=("${entry%%=*}")
+            if [[ ${targets[0]} == *'*'* ]]; then # a glob: every executable it matches, under its own name
+                targets=()
+                for path in "${base:+$base/}"${entry%%=*}; do
+                    if [[ -f $path && -x $path ]]; then targets+=("${path#"${base:+$base/}"}"); fi
                 done
-            elif [[ $setting == links ]]; then
-                install_symlink "${base:+$base/}$target" "$name"
-            elif ! claim_default_link "${base:+$base/}$target" "$name" "$base"; then
-                held+=("$name")
-                [[ $owner ]] || owner=$(default_link_owner "$name")
             fi
+            for target in "${targets[@]}"; do
+                name=${target##*/}
+                [[ $entry != *=* ]] || name=${entry#*=}
+                if [[ $setting == links ]]; then
+                    install_symlink "${base:+$base/}$target" "$name"
+                elif ! claim_default_link "${base:+$base/}$target" "$name" "$base"; then
+                    held+=("$name")
+                    [[ $owner ]] || owner=$(default_link_owner "$name")
+                fi
+            done
         done
     done
-    (( ${#held[@]} == 0 )) || printf '%s: %s kept by %s; run toolshed install --default %s to switch\n' \
-        "${tool[name]}" "$(IFS=,; printf '%s' "${held[*]}" | sed 's/,/, /g')" "${owner:-an existing file}" "${tool[name]}"
+    (( ${#held[@]} )) || return 0
+    shown=$(IFS=,; printf '%s' "${held[*]:0:5}" | sed 's/,/, /g')
+    (( ${#held[@]} <= 5 )) || shown+=" and $(( ${#held[@]} - 5 )) more"
+    printf '%s: %s kept by %s; run toolshed install --default %s to switch\n' \
+        "${tool[name]}" "$shown" "${owner:-an existing file}" "${tool[name]}"
 }
 
 # Print the tool recorded in TOOLSHED_STATE_DIR as owning the default command NAME, or nothing.
@@ -338,10 +357,13 @@ record_default_owner() {
 # Succeed when the existing link value CURRENT is one the loaded tool installed before its ownership was recorded:
 # TARGET itself, or the same entry in another version home next to BASE of this tool's line (version_prefix).
 default_link_adoptable() {
-    local current=$1 target=$2 base=$3 parent version
+    local current=$1 target=$2 base=$3 parent version legacy=${TOOLSHED_LEGACY_OPT_DIR:-}
     [[ $current == "$target" ]] && return 0
     [[ $base ]] || return 1
     parent=${base%/*}
+    # Also a version home where an older Toolshed put packages (TOOLSHED_LEGACY_OPT_DIR).
+    [[ -z $legacy || $parent != "$TOOLSHED_OPT_DIR"/* || $current != "$legacy/${parent#"$TOOLSHED_OPT_DIR"/}"/* ]] ||
+        parent="$legacy/${parent#"$TOOLSHED_OPT_DIR"/}"
     [[ $current == "$parent"/*/"${target#"$base"/}" ]] || return 1
     version=${current#"$parent"/}
     version=${version%%/*}
@@ -380,10 +402,15 @@ print_tool_license() {
 }
 
 # Fail unless installing VERSION of the loaded tool NAME keeps or repairs what is installed: a different installed
-# version (older, newer or unknown) is replaced only with TOOLSHED_FORCE_UPDATE=1 (`toolshed install --force-update`,
-# set by `toolshed update`). REQUEST is what the user asked for, for the hint. Needs detect_version (lib/toolshed.sh).
+# version (older, newer or unknown), or the command of another installer (foreign_command, lib/toolshed.sh), is
+# replaced only with TOOLSHED_FORCE_UPDATE=1 (`toolshed install --force-update`; `toolshed update` skips foreign
+# commands). REQUEST is what the user asked for, for the hint. Needs detect_version (lib/toolshed.sh).
 check_install_allowed() {
-    local name=$1 version=$2 request=${3:-$1} current
+    local name=$1 version=$2 request=${3:-$1} current foreign target=''
+    foreign=$(foreign_command)
+    [[ -z $foreign || $foreign == "$TOOLSHED_BIN_DIR/${tool[executable]}" ]] || target=" (→ $foreign)"
+    [[ -z $foreign || ${TOOLSHED_FORCE_UPDATE:-} == 1 ]] || _installer_fail "$TOOLSHED_BIN_DIR/${tool[executable]} is not\
+ Toolshed's$target; remove it, or run toolshed install --force-update $request to replace it."
     current=$(detect_version)
     tool[installed]=$current
     [[ -n $current && $current != "$version" && ${TOOLSHED_FORCE_UPDATE:-} != 1 ]] || return 0
@@ -542,8 +569,9 @@ install_bin_tool() {
             install_binary "$binary" "${tool[executable]}"
         fi
     fi
+    link_binary "${tool[executable]}"
     link_tool_entries ''
-    printf '%s %s is installed in %s\n' "$name" "$version" "$TOOLSHED_BIN_DIR"
+    printf '%s %s is installed in %s\n' "$name" "$version" "$TOOLSHED_EXEC_DIR"
     print_tool_license "$version"
     ! has_hook tool_after_install || tool_after_install "$version"
 }
@@ -593,16 +621,18 @@ verify_tool() {
                 expected=${expected%% *}
             fi
             binary_is_installed "${tool[executable]}" "$expected" || _installer_fail \
-                "$TOOLSHED_BIN_DIR/${tool[executable]} is not the verified $name $version; toolshed install --force-update $name reinstalls it."
-            validate_tool "$TOOLSHED_BIN_DIR/${tool[executable]}" "$version" ;;
+                "$TOOLSHED_EXEC_DIR/${tool[executable]} is not the verified $name $version; toolshed install --force-update $name reinstalls it."
+            [[ $(readlink -- "$TOOLSHED_BIN_DIR/${tool[executable]}") == "$TOOLSHED_EXEC_DIR/${tool[executable]}" ]] ||
+                _installer_fail "$TOOLSHED_BIN_DIR/${tool[executable]} does not link to it; toolshed install $name repairs it."
+            validate_tool "$TOOLSHED_EXEC_DIR/${tool[executable]}" "$version" ;;
         opt:)
             ! has_hook tool_vars || tool_vars "$version"
             home=$(tool_expand "${tool[home]:-$default}" "$version" "$platform")
             [[ -d $home ]] || _installer_fail "Missing $name package: $home"
             verified_tool_archive "$version" "$platform" "$checksum" archive
-            _installer_require tar diff
+            _installer_require diff
             stage_directory staging
-            tar -xzf "$archive" -C "$staging" || _installer_fail "Cannot extract $name archive."
+            extract_package "$archive" "$staging"
             tool_root "$staging" "$version" "$platform" root
             ! has_hook tool_prepare || tool_prepare "$staging/$root"
             differences=$(diff -rq --no-dereference -- "$staging/$root" "$home" 2>&1 | grep -v "^Only in $home" || true)
@@ -622,6 +652,25 @@ ${differences//"$staging/$root"/archive}"
     printf '%s\n' "$version"
 }
 
+# Remove the loaded tool's other version homes in TOOLSHED_OPT_DIR/<table> once VERSION is installed and linked:
+# only versions of its line (version_prefix), never the pinned one or one a link in TOOLSHED_BIN_DIR still points
+# into (another line's default commands). TOOLSHED_KEEP_VERSIONS=1 keeps them all.
+prune_old_versions() {
+    local version=$1 directory old pin link
+    [[ ${TOOLSHED_KEEP_VERSIONS:-} != 1 ]] || return 0
+    pin=$(pinned_record "${tool[name]}")
+    pin=${pin%%|*}
+    for directory in "$TOOLSHED_OPT_DIR/${tool[table]}"/*; do
+        old=${directory##*/}
+        [[ -d $directory && ! -L $directory && $old != "$version" && $old != "$pin" ]] || continue
+        version_valid "$old" && [[ $old == "${tool[version_prefix]:-}"* ]] || continue
+        for link in "$TOOLSHED_BIN_DIR"/*; do
+            [[ ! -L $link || $(readlink -m -- "$link") != "$(readlink -m -- "$directory")"/* ]] || continue 2
+        done
+        rm -rf -- "$directory" && printf 'removed old %s %s\n' "${tool[name]}" "$old"
+    done
+}
+
 # Install a multi-file package into its versioned home; an existing home is validated, never replaced.
 install_opt_tool() {
     local name=${tool[name]} version platform checksum url archive staging home root default='{opt}/{table}/{version}'
@@ -637,17 +686,18 @@ install_opt_tool() {
         url=$(tool_url "$version" "$platform")
         archive=$(cache_path "$url")
         download_verified "$url" "$checksum" "$archive"
-        _installer_require tar mkdir mv
+        _installer_require mkdir mv
         mkdir -p -- "${home%/*}"
         stage_directory staging "${home%/*}"
-        tar -xzf "$archive" -C "$staging" || _installer_fail "Cannot extract $name archive."
+        extract_package "$archive" "$staging"
         tool_root "$staging" "$version" "$platform" root
         ! has_hook tool_prepare || tool_prepare "$staging/$root"
         validate_tool "$staging/$root" "$version"
         [[ ! -e $home && ! -L $home ]] || _installer_fail "Destination appeared during staging: $home"
-        mv -T -- "$staging/$root" "$home"
+        if [[ $root == . ]]; then mv -T -- "$staging" "$home"; else mv -T -- "$staging/$root" "$home"; fi
     fi
     link_tool_entries "$home"
+    prune_old_versions "$version"
     printf '%s %s is installed in %s\n' "$name" "$version" "$home"
     print_tool_license "$version"
     ! has_hook tool_after_install || tool_after_install "$version"

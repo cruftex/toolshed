@@ -14,6 +14,7 @@ setup_shed() {
     setup_repo
     mkdir -p -- "$case_dir/bin" "$case_dir/opt" "$case_dir/nvm"
     TOOLSHED_BIN_DIR="$case_dir/bin" TOOLSHED_OPT_DIR="$case_dir/opt" TOOLSHED_NVM_DIR="$case_dir/nvm"
+    TOOLSHED_EXEC_DIR="$case_dir/exec dir" TOOLSHED_LEGACY_OPT_DIR=
     TOOLSHED_STATE_DIR="$case_dir/state dir"
     platform_string() { echo linux-x64; }
 }
@@ -23,8 +24,22 @@ stamp_demo() {
     sed -i -E "s/^($1\\|[^|]*\\|[^|]*\\|)[^|]*\$/\\1$2/" "$repo/metadata/artifacts/demo.psv"
 }
 
-# Write an executable script PATH with BODY.
+# Write an executable script PATH with BODY. A command in the bin dir is installed as Toolshed does: the file in
+# TOOLSHED_EXEC_DIR, linked from the bin dir.
 script() {
+    local path=$1
+    if [[ ${path%/*} == "$case_dir/bin" ]]; then
+        path="$TOOLSHED_EXEC_DIR/${1##*/}"
+        mkdir -p -- "$case_dir/bin"
+        ln -sfn -- "$path" "$1"
+    fi
+    mkdir -p -- "${path%/*}"
+    printf '#!/bin/sh\n%s\n' "$2" > "$path"
+    chmod +x -- "$path"
+}
+
+# Write a regular executable file PATH (not a link) with BODY, as other installers do.
+plain_file() {
     mkdir -p -- "${1%/*}"
     printf '#!/bin/sh\n%s\n' "$2" > "$1"
     chmod +x -- "$1"
@@ -315,13 +330,13 @@ t_readme_catalog_groups_all_descriptors() {
 
 | Tool | Description | Tags | Install scheme |
 | --- | --- | --- | --- |
-| [multi](tools/multi.sh) | Build packages. | `build` | Verified executable in bin |
+| [multi](tools/multi.sh) | Build packages. | `build` | Verified executable, linked in bin |
 
 ### Testing
 
 | Tool | Description | Tags | Install scheme |
 | --- | --- | --- | --- |
-| [demo](tools/demo.sh) | Run tests. | `testing` `ci` | Verified executable in bin |
+| [demo](tools/demo.sh) | Run tests. | `testing` `ci` | Verified executable, linked in bin |
 | [self](tools/self.sh) | Test builds. | `testing` | Linked from checkout (source [`profile.d/self.sh`](profile.d/self.sh)) |' catalog
 }
 
@@ -511,6 +526,80 @@ t_shed_run_discover_skips_rate_limited_tools() {
     shed_run discover 0 > "$case_dir/out" 2> "$case_dir/errors" || fail "failed: $(< "$case_dir/errors")"
     grep -q 'demo: rate limited; skipped' "$case_dir/errors" || fail "$(< "$case_dir/errors")"
     grep -q 'rate limiting (HTTP 429)' "$case_dir/errors" || fail 'warning lost'
+}
+
+t_foreign_commands_are_not_toolsheds() {
+    echo "# a command linked elsewhere by another installer is foreign: listed as such, skipped by update, refused by install"
+    setup_shed
+    printf 'kind=opt\n' > "$repo/tools/pkg.sh"
+    printf 'version|artifact|sha256|discovered_at\n2.0.0|/linux-x64/archive/tar.gz|%s|\n' "$(printf '2%.0s' {1..64})" \
+        > "$repo/metadata/artifacts/pkg.psv"
+    script "$case_dir/elsewhere/pkg" 'echo 1.0.0'
+    ln -s -- "$case_dir/elsewhere/pkg" "$case_dir/bin/pkg"
+    script "$case_dir/opt/demo/1.2.9/demo" 'echo 1.2.9'
+    ln -s -- "$case_dir/opt/demo/1.2.9/demo" "$case_dir/bin/demo"
+    tool_settings pkg
+    assert_eq "$(foreign_command)" "$case_dir/elsewhere/pkg" 'foreign link'
+    tool_settings demo
+    assert_eq "$(foreign_command)" '' 'link into the package directory'
+    rm -- "$case_dir/bin/demo"
+    plain_file "$case_dir/bin/demo" 'echo 1.2.9'
+    assert_eq "$(foreign_command)" "$case_dir/bin/demo" 'regular file'
+    rm -- "$case_dir/bin/demo"
+    detect_installed
+    assert_eq "${installed[pkg]-none}|${foreign[pkg]}" "none|$case_dir/elsewhere/pkg|1.0.0" 'detected as foreign'
+    shed_installed | grep -q "^pkg *- (not Toolshed's: 1.0.0) *- *2.0.0" || fail "$(shed_installed)"
+    ! shed_run update 0 pkg > /dev/null 2> "$case_dir/errors" || fail 'update accepted a foreign command'
+    grep -q "pkg: .*is not Toolshed's; skipped (toolshed install --force-update pkg replaces it)" "$case_dir/errors" ||
+        fail "$(< "$case_dir/errors")"
+    tool_settings pkg
+    ! (check_install_allowed pkg 2.0.0) 2> "$case_dir/errors" || fail 'install accepted a foreign command'
+    grep -q "is not Toolshed's (→ $case_dir/elsewhere/pkg)" "$case_dir/errors" || fail "$(< "$case_dir/errors")"
+    (TOOLSHED_FORCE_UPDATE=1 check_install_allowed pkg 2.0.0) || fail '--force-update refused'
+}
+
+t_ownership_and_legacy_installs() {
+    echo "# links into the exec dir or opt are Toolshed's, links into the old ~/opt older installs, regular files not Toolshed's"
+    setup_shed
+    TOOLSHED_LEGACY_OPT_DIR="$case_dir/old opt"
+    printf 'kind=opt\ndetect=dirs\n' > "$repo/tools/jdk.sh"
+    printf 'version|artifact|sha256|discovered_at\n1.0.0|/linux-x64/archive/tar.gz|%s|\n' "$(printf '1%.0s' {1..64})" \
+        > "$repo/metadata/artifacts/jdk.psv"
+    tool_settings demo
+    script "$TOOLSHED_EXEC_DIR/demo" 'echo 1.2.9'
+    ln -s -- "$TOOLSHED_EXEC_DIR/demo" "$case_dir/bin/demo"
+    assert_eq "$(foreign_command)" '' 'link into the exec dir'
+    ! legacy_install || fail 'current layout taken for legacy'
+    rm -- "$case_dir/bin/demo"
+    plain_file "$case_dir/bin/demo" 'echo 1.2.9'
+    assert_eq "$(foreign_command)" "$case_dir/bin/demo" 'a regular file is not Toolshed'"'"'s'
+    ! legacy_install || fail 'regular file taken for an older install'
+    rm -- "$case_dir/bin/demo"
+    script "$TOOLSHED_LEGACY_OPT_DIR/demo/1.2.9/bin/demo" 'echo 1.2.9'
+    ln -s -- "$TOOLSHED_LEGACY_OPT_DIR/demo/1.2.9/bin/demo" "$case_dir/bin/demo"
+    assert_eq "$(foreign_command)" '' 'link into the old opt'
+    legacy_install || fail 'link into the old opt not legacy'
+    tool_settings jdk
+    mkdir -p -- "$TOOLSHED_LEGACY_OPT_DIR/jdk/1.0.0"
+    assert_eq "$(detect_version)" 1.0.0 'dirs found in the old opt'
+    legacy_install || fail 'old opt package not legacy'
+    mkdir -p -- "$TOOLSHED_OPT_DIR/jdk/1.0.0"
+    ! legacy_install || fail 'moved package still legacy'
+}
+
+t_prune_keeps_pinned_and_linked_versions() {
+    echo "# after an install, other versions of the line go, except a pinned one and one a command still links into"
+    setup_shed
+    printf 'kind=opt\nversion_prefix=1.\n' > "$repo/tools/line.sh"
+    tool_settings line
+    local version
+    for version in 1.1.0 1.2.0 1.3.0 1.4.0 2.0.0; do mkdir -p -- "$TOOLSHED_OPT_DIR/line/$version/bin"; done
+    script "$TOOLSHED_OPT_DIR/line/1.2.0/bin/run" 'true'
+    ln -s -- "$TOOLSHED_OPT_DIR/line/1.2.0/bin/run" "$case_dir/bin/run"
+    record_pin line 1.3.0 version
+    assert_eq "$(TOOLSHED_KEEP_VERSIONS=1 prune_old_versions 1.4.0)" '' 'kept with TOOLSHED_KEEP_VERSIONS'
+    assert_eq "$(prune_old_versions 1.4.0)" 'removed old line 1.1.0' removed
+    assert_eq "$(cd -- "$TOOLSHED_OPT_DIR/line" && echo *)" '1.2.0 1.3.0 1.4.0 2.0.0' remaining
 }
 
 testsuite_main "$@"

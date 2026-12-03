@@ -116,10 +116,11 @@ use repository-recorded verification metadata.
   and the Bash suites source `tests/knockout-tests/lib/helpers.sh`, which both drop them.
   Do not invoke sudo or edit shell profiles; users put `TOOLSHED_BIN_DIR` on their `PATH` themselves
   (`warn_if_bin_dir_not_on_path` tells them how).
-- Install self-contained, single-file executables directly into `TOOLSHED_BIN_DIR`.
-  Install packages with multiple runtime files into
-  `$TOOLSHED_OPT_DIR/<tool>/<version>/`, preserving their layout, and link their
-  executable entry points into `TOOLSHED_BIN_DIR`.
+- Install self-contained, single-file executables into `TOOLSHED_EXEC_DIR` (`install_binary`) and packages with
+  multiple runtime files into `$TOOLSHED_OPT_DIR/<tool>/<version>/`, preserving their layout; both live in
+  `TOOLSHED_HOME`. `TOOLSHED_BIN_DIR` only gets links to them, so a command there is Toolshed's exactly when it links
+  into `TOOLSHED_HOME` (`foreign_command`); regular files there are never Toolshed's, `--force-update` replaces them.
+  Packages in the old `~/opt` are moved by `toolshed update` (`legacy_install`).
 - Check prerequisites as needed, stage changes before replacing executables, and
   clean up temporary files on success, failure, or interruption.
 
@@ -127,7 +128,8 @@ use repository-recorded verification metadata.
 
 Commands that several release lines provide (`node`, `mvn`) go in `default_links`; each line's own command
 (`node16`, `mvn39`) goes in `links` (see `claim_default_link`). Never replace a file or link Toolshed did not install
-without `--default`.
+without `--default`, or a tool's own command another installer put in `TOOLSHED_BIN_DIR` (`foreign_command`) without
+`--force-update`.
 
 ## Discovering a specific version
 

@@ -83,4 +83,29 @@ t_license_line_names_the_text_or_its_digest() {
     assert_eq "$(print_tool_license 1.2.10)" '' 'no license row'
 }
 
+t_extract_package_handles_zip_and_tar() {
+    echo "# extract_package unpacks a zip (archive=zip, keeping executable bits) or a gzip tar"
+    setup_tool archive=zip
+    mkdir -p -- "$case_dir/src/pkg-1.0/bin" "$case_dir/zip" "$case_dir/tar"
+    printf '#!/bin/sh\n' > "$case_dir/src/pkg-1.0/bin/run"
+    chmod +x -- "$case_dir/src/pkg-1.0/bin/run"
+    (cd -- "$case_dir/src" && zip -qr ../pkg.zip pkg-1.0 && tar -czf ../pkg.tar.gz pkg-1.0)
+    extract_package "$case_dir/pkg.zip" "$case_dir/zip"
+    [[ -x $case_dir/zip/pkg-1.0/bin/run ]] || fail 'zip member missing or not executable'
+    tool[archive]=tar.gz
+    extract_package "$case_dir/pkg.tar.gz" "$case_dir/tar"
+    [[ -x $case_dir/tar/pkg-1.0/bin/run ]] || fail 'tar member missing'
+    printf 'junk' > "$case_dir/bad.tar.gz"
+    ! (extract_package "$case_dir/bad.tar.gz" "$case_dir/tar") 2> /dev/null || fail 'corrupt archive accepted'
+}
+
+t_root_dot_is_the_archive_top_level() {
+    echo "# root=. takes an archive whose files sit at its top level (pnpm) as the package root"
+    setup_tool root=.
+    mkdir -p -- "$case_dir/extracted/dist"
+    local root
+    tool_root "$case_dir/extracted" 1.0.0 linux-x64 root
+    assert_eq "$root" . root
+}
+
 testsuite_main "$@"

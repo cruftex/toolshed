@@ -1,9 +1,11 @@
 # Toolshed
 
 Toolshed installs verified, recorded versions of development tools. Installers do not use
-sudo or edit shell profiles. As a normal user, commands go to `~/.local/bin` and packages to `~/opt`; run as root
-(for example `sudo toolshed install yq`, or in a container) Toolshed installs system-wide into `/usr/local/bin` and
-`/opt` (see [Configuration and updates](#configuration-and-updates)).
+sudo or edit shell profiles. As a normal user, Toolshed keeps what it installs in `~/.toolshed` (executables in
+`~/.toolshed/bin`, packages in `~/.toolshed/opt`) and links the commands into `~/.local/bin`; run as root (for example
+`sudo toolshed install yq`, or in a container) it installs system-wide into `/usr/local/toolshed` with commands in
+`/usr/local/bin` (see [Configuration and updates](#configuration-and-updates)). A command in `~/.local/bin` is
+Toolshed's exactly when it links into `~/.toolshed`; Toolshed leaves other installers' commands alone.
 
 ## Why use Toolshed?
 
@@ -107,7 +109,7 @@ New shells pick it up from `~/.bashrc`. `/usr/local/bin`, used for root installs
 ### In Docker image builds
 
 `ADD --checksum` verifies the release before `--unpack` extracts it. Run as root, Toolshed installs commands into
-`/usr/local/bin` (already on `PATH`) and packages into `/opt`. The base image needs curl and CA certificates; the
+`/usr/local/bin` (already on `PATH`), linked to executables and packages in `/usr/local/toolshed`. The base image needs curl and CA certificates; the
 official `php` images have them, and Composer needs PHP anyway (with `debian:*-slim`, install `ca-certificates curl`):
 
 ```dockerfile
@@ -147,56 +149,62 @@ Run `toolshed available` for default and installed versions.
 
 | Tool | Description | Tags | Install scheme |
 | --- | --- | --- | --- |
-| [claude](tools/claude.sh) | Use Anthropic’s Claude Code to explore, edit, and test a codebase from the terminal. | `ai` `coding` | Verified executable in bin |
+| [claude](tools/claude.sh) | Use Anthropic’s Claude Code to explore, edit, and test a codebase from the terminal. | `ai` `coding` | Verified executable, linked in bin |
 | [codex](tools/codex.sh) | Use OpenAI’s Codex CLI to navigate a repository, edit code, and run commands. | `ai` `coding` | Two verified executables in bin |
 
 ### Build and code quality
 
 | Tool | Description | Tags | Install scheme |
 | --- | --- | --- | --- |
-| [composer](tools/composer.sh) | Install and update the dependencies of PHP projects with Composer 2. | `php` `dependencies` | Verified executable in bin |
-| [golangci-lint](tools/golangci-lint.sh) | Run multiple Go linters together to find bugs and style issues. | `go` `linting` | Verified executable in bin |
+| [composer](tools/composer.sh) | Install and update the dependencies of PHP projects with Composer 2. | `php` `dependencies` | Verified executable, linked in bin |
+| [golangci-lint](tools/golangci-lint.sh) | Run multiple Go linters together to find bugs and style issues. | `go` `linting` | Verified executable, linked in bin |
+| [gradle](tools/gradle.sh) | Build JVM projects with Gradle (needs a Java installation to run). | `jvm` `build` | Verified package in opt, entry points linked in bin |
 | [maven310](tools/maven310.sh) | Build and package JVM projects with the Apache Maven 3.10 release line. | `jvm` `build` | Verified package in opt, entry points linked in bin |
 | [maven39](tools/maven39.sh) | Build and package JVM projects with Apache Maven 3.9, including on Java 8. | `jvm` `build` | Verified package in opt, entry points linked in bin |
 | [mvnd](tools/mvnd.sh) | Speed up repeated Maven builds by keeping a JVM running between invocations. | `jvm` `build` | Verified package in opt, entry points linked in bin |
+| [shellcheck](tools/shellcheck.sh) | Find bugs and pitfalls in shell scripts with static analysis. | `shell` `linting` | Verified executable, linked in bin |
+| [shfmt](tools/shfmt.sh) | Format and parse shell scripts consistently with shfmt. | `shell` `formatting` | Verified executable, linked in bin |
 
 ### Container images and supply-chain security
 
 | Tool | Description | Tags | Install scheme |
 | --- | --- | --- | --- |
-| [cosign](tools/cosign.sh) | Sign container images and verify signatures and attestations. | `containers` `signing` | Verified executable in bin |
-| [crane](tools/crane.sh) | Inspect and copy container images directly between registries. | `containers` `registries` | Verified executable in bin |
-| [trivy](tools/trivy.sh) | Scan container images and source repositories for vulnerabilities, secrets, and misconfigurations. | `containers` `security` | Verified executable in bin |
+| [cosign](tools/cosign.sh) | Sign container images and verify signatures and attestations. | `containers` `signing` | Verified executable, linked in bin |
+| [crane](tools/crane.sh) | Inspect and copy container images directly between registries. | `containers` `registries` | Verified executable, linked in bin |
+| [trivy](tools/trivy.sh) | Scan container images and source repositories for vulnerabilities, secrets, and misconfigurations. | `containers` `security` | Verified executable, linked in bin |
 
 ### Developer utilities
 
 | Tool | Description | Tags | Install scheme |
 | --- | --- | --- | --- |
-| [gh](tools/gh.sh) | Manage GitHub pull requests, issues, and workflow runs from the terminal. | `git` `collaboration` | Verified executable in bin |
+| [gh](tools/gh.sh) | Manage GitHub pull requests, issues, and workflow runs from the terminal. | `git` `collaboration` | Verified executable, linked in bin |
+| [jq](tools/jq.sh) | Query, filter and transform JSON from the command line. | `json` `data-processing` | Verified executable, linked in bin |
 | [toolshed](tools/toolshed.sh) | Install verified development tools and manage their recorded releases with the toolshed command. | `installation` `version-management` | Symlink in bin to toolshed in this checkout |
-| [yq](tools/yq.sh) | Query and edit YAML and other structured data from the command line with Mike Farah’s yq. | `yaml` `data-processing` | Verified executable in bin |
+| [yq](tools/yq.sh) | Query and edit YAML and other structured data from the command line with Mike Farah’s yq. | `yaml` `data-processing` | Verified executable, linked in bin |
 
 ### Kubernetes development and operations
 
 | Tool | Description | Tags | Install scheme |
 | --- | --- | --- | --- |
-| [cloud-provider-kind](tools/cloud-provider-kind.sh) | Provision load balancers for Kubernetes services in local kind clusters. | `kubernetes` `networking` | Verified executable in bin |
-| [clusterctl](tools/clusterctl.sh) | Initialize and upgrade Cluster API providers in a Kubernetes management cluster. | `kubernetes` `cluster-management` | Verified executable in bin |
-| [controller-gen](tools/controller-gen.sh) | Generate Kubernetes resource definitions, RBAC manifests, and Go code from source markers. | `kubernetes` `code-generation` | Verified executable in bin |
-| [helm](tools/helm.sh) | Package, install, and upgrade Kubernetes applications using charts. | `kubernetes` `deployment` | Verified executable in bin |
-| [kind](tools/kind.sh) | Run local Kubernetes clusters with containers as nodes. | `kubernetes` `testing` | Verified executable in bin |
-| [kubebuilder](tools/kubebuilder.sh) | Scaffold Go projects for Kubernetes APIs and controllers. | `kubernetes` `go` `code-generation` | Verified executable in bin |
-| [kubeconform](tools/kubeconform.sh) | Validate Kubernetes manifests against resource schemas. | `kubernetes` `validation` | Verified executable in bin |
-| [kubectl](tools/kubectl.sh) | Inspect cluster resources, apply manifests, and troubleshoot workloads from the command line. | `kubernetes` `cluster-management` | Verified executable in bin |
-| [kustomize](tools/kustomize.sh) | Customize Kubernetes manifests with overlays and patches. | `kubernetes` `configuration` | Verified executable in bin |
-| [setup-envtest](tools/setup-envtest.sh) | Manage local API server and etcd binaries for Kubernetes controller integration tests. | `kubernetes` `testing` | Verified executable in bin |
+| [cloud-provider-kind](tools/cloud-provider-kind.sh) | Provision load balancers for Kubernetes services in local kind clusters. | `kubernetes` `networking` | Verified executable, linked in bin |
+| [clusterctl](tools/clusterctl.sh) | Initialize and upgrade Cluster API providers in a Kubernetes management cluster. | `kubernetes` `cluster-management` | Verified executable, linked in bin |
+| [controller-gen](tools/controller-gen.sh) | Generate Kubernetes resource definitions, RBAC manifests, and Go code from source markers. | `kubernetes` `code-generation` | Verified executable, linked in bin |
+| [helm](tools/helm.sh) | Package, install, and upgrade Kubernetes applications using charts. | `kubernetes` `deployment` | Verified executable, linked in bin |
+| [kind](tools/kind.sh) | Run local Kubernetes clusters with containers as nodes. | `kubernetes` `testing` | Verified executable, linked in bin |
+| [kubebuilder](tools/kubebuilder.sh) | Scaffold Go projects for Kubernetes APIs and controllers. | `kubernetes` `go` `code-generation` | Verified executable, linked in bin |
+| [kubeconform](tools/kubeconform.sh) | Validate Kubernetes manifests against resource schemas. | `kubernetes` `validation` | Verified executable, linked in bin |
+| [kubectl](tools/kubectl.sh) | Inspect cluster resources, apply manifests, and troubleshoot workloads from the command line. | `kubernetes` `cluster-management` | Verified executable, linked in bin |
+| [kustomize](tools/kustomize.sh) | Customize Kubernetes manifests with overlays and patches. | `kubernetes` `configuration` | Verified executable, linked in bin |
+| [setup-envtest](tools/setup-envtest.sh) | Manage local API server and etcd binaries for Kubernetes controller integration tests. | `kubernetes` `testing` | Verified executable, linked in bin |
 
 ### Languages and runtimes
 
 | Tool | Description | Tags | Install scheme |
 | --- | --- | --- | --- |
-| [bun](tools/bun.sh) | Run JavaScript and TypeScript, install packages, bundle applications, and run tests. | `javascript` `typescript` `runtime` | Verified executable in bin |
+| [bun](tools/bun.sh) | Run JavaScript and TypeScript, install packages, bundle applications, and run tests. | `javascript` `typescript` `runtime` | Verified executable, linked in bin |
+| [deno](tools/deno.sh) | Run JavaScript and TypeScript with Deno, a secure runtime with built-in tooling. | `javascript` `typescript` `runtime` | Verified executable, linked in bin |
 | [go](tools/go.sh) | Build, test, and format Go programs with the Go toolchain. | `go` `compiler` | Verified package in opt, entry points linked in bin |
+| [java21](tools/java21.sh) | Compile and run Java 21 LTS applications with the Eclipse Temurin JDK. | `jvm` `compiler` | Verified package in opt, entry points linked in bin (source [`profile.d/java21.sh`](profile.d/java21.sh)) |
 | [java25](tools/java25.sh) | Compile and run Java 25 applications with the Eclipse Temurin JDK. | `jvm` `compiler` | Verified package in opt, entry points linked in bin (source [`profile.d/java25.sh`](profile.d/java25.sh)) |
 | [java8](tools/java8.sh) | Build and run applications targeting Java 8 with the Eclipse Temurin JDK. | `jvm` `compiler` | Verified package in opt (source [`profile.d/java8.sh`](profile.d/java8.sh)) |
 | [node16](tools/node16.sh) | Run JavaScript build tools that still need Node.js 16, the final release of its line. | `javascript` `runtime` | Verified package in opt, entry points linked in bin |
@@ -204,6 +212,8 @@ Run `toolshed available` for default and installed versions.
 | [node24](tools/node24.sh) | Run server-side JavaScript and command-line tools with the Node.js 24 LTS line. | `javascript` `runtime` | Verified package in opt, entry points linked in bin (source [`profile.d/node24.sh`](profile.d/node24.sh)) |
 | [nvm](tools/nvm.sh) | Install Node.js releases and switch between them in the current shell. | `javascript` `version-management` | Verified Git archive in the NVM directory |
 | [oracle-java25](tools/oracle-java25.sh) | Compile and run Java 25 applications with Oracle’s JDK distribution. | `jvm` `compiler` | Verified package in opt (source [`profile.d/oracle-java25.sh`](profile.d/oracle-java25.sh)) |
+| [pnpm](tools/pnpm.sh) | Install JavaScript dependencies quickly and disk-efficiently with pnpm. | `javascript` `package-manager` | Verified package in opt, entry points linked in bin |
+| [uv](tools/uv.sh) | Manage Python versions, virtual environments and packages with Astral’s uv. | `python` `package-manager` | Verified package in opt, entry points linked in bin |
 
 ### Profiling and load testing
 
@@ -211,8 +221,8 @@ Run `toolshed available` for default and installed versions.
 | --- | --- | --- | --- |
 | [async-profiler](tools/async-profiler.sh) | Profile CPU usage, allocations, and lock contention in JVM applications. | `jvm` `profiling` | Verified package in opt, entry points linked in bin |
 | [h2load](tools/h2load.sh) | Benchmark HTTP servers under concurrent load with nghttp2’s HTTP/2 client. | `http` `load-testing` | Verified package in opt, entry points linked in bin |
-| [shb](tools/shb.sh) | Generate HTTP traffic using Linux io_uring to benchmark HTTP/1.1, HTTP/2, and HTTP/3 servers. | `http` `load-testing` | Verified executable in bin |
-| [vegeta](tools/vegeta.sh) | Send HTTP requests at a specified rate and report latency and throughput. | `http` `load-testing` | Verified executable in bin |
+| [shb](tools/shb.sh) | Generate HTTP traffic using Linux io_uring to benchmark HTTP/1.1, HTTP/2, and HTTP/3 servers. | `http` `load-testing` | Verified executable, linked in bin |
+| [vegeta](tools/vegeta.sh) | Send HTTP requests at a specified rate and report latency and throughput. | `http` `load-testing` | Verified executable, linked in bin |
 <!-- tools-table:end -->
 
 Run `./bin/toolshed install toolshed` to link `toolshed` into `TOOLSHED_BIN_DIR`,
@@ -226,8 +236,8 @@ toolshed install maven39@3.9.16
 toolshed install --as-of 2026-11-20 kubectl
 ```
 
-Java, Maven, Maven Daemon, Bun, Codex, Node, NVM, Composer, Go, kubectl, Helm, kind, clusterctl, and the controller and release tools currently support Linux
-x86_64 with glibc. Claude also supports Linux arm64 with glibc; Vegeta supports
+Java, Maven, Gradle, Maven Daemon, Bun, Deno, pnpm, uv, Codex, Node, NVM, Composer, Go, jq, shellcheck, shfmt, kubectl,
+Helm, kind, clusterctl, and the controller and release tools currently support Linux x86_64 with glibc. Claude also supports Linux arm64 with glibc; Vegeta supports
 Linux and macOS on x86_64 and arm64. Installers reject unsupported platforms.
 Use `TOOL@VERSION` to select a recorded version other than the default (`TOOLSHED_OVERRIDE_TOOL_VERSION` does the
 same for scripts); availability depends on the platform.
@@ -295,8 +305,9 @@ Discovery records the license automatically for every tool with discovery; mvnd 
 Most commands are available in `TOOLSHED_BIN_DIR` after installation. Node.js lines (`node16`, `node22`, `node24`)
 install into `$TOOLSHED_OPT_DIR/nodeNN/<version>` without NVM; the first line installed provides `node`, `npm` and
 `npx` (see [Default line of a command](#default-line-of-a-command)). Source `profile.d/node24.sh` to put Node 24 first
-on `PATH` in the current shell, or `profile.d/java25.sh` to set
-`JAVA_HOME` and activate Eclipse Temurin Java. Oracle JDK is installed by
+on `PATH` in the current shell, or `profile.d/java25.sh` (`profile.d/java21.sh`) to set
+`JAVA_HOME` and put that Eclipse Temurin Java first. The Temurin lines `java21` and `java25` each provide their own
+`java21`/`java25` command; `java`, `javac` and the other JDK commands belong to the first one installed. Oracle JDK is installed by
 `toolshed install oracle-java25` into opt only (no `bin` links); source
 `profile.d/oracle-java25.sh` to use it. Source `belts/n24j25.sh` to activate Node 24 and Java 25 in the
 current shell. These scripts do not install missing tools.
@@ -306,7 +317,7 @@ installed version directory, and the Node profile the newest installed Node 24 d
 
 Eclipse Temurin Java 8 (`toolshed install java8`) is a full JDK (compiler and runtime) installed into
 `$TOOLSHED_OPT_DIR/java8/<version>` only; it adds no `bin` links, so `java` and `javac` in
-`TOOLSHED_BIN_DIR` stay with Java 25. Opt in per shell by sourcing `profile.d/java8.sh`, which sets
+`TOOLSHED_BIN_DIR` stay with the default Java line. Opt in per shell by sourcing `profile.d/java8.sh`, which sets
 `JAVA_HOME` and puts Java 8 first on `PATH`. Maven 3.9 runs on Java 8 and uses `JAVA_HOME`:
 
 ```bash
@@ -327,15 +338,18 @@ uses its own bundled Maven and does not enable the Maven Build Cache Extension.
 
 ### Default line of a command
 
-Some release lines provide the same commands: `node16`, `node22` and `node24` all provide `node`, `npm` and `npx`, and
-`maven39` and `maven310` both provide `mvn`. Each line always gets its own command (`node16`, `node22`, `mvn39`,
-`mvn310`). The shared commands belong to the first line installed; installing another line leaves them alone and
+Some release lines provide the same commands: `node16`, `node22` and `node24` all provide `node`, `npm` and `npx`,
+`maven39` and `maven310` both provide `mvn`, and `java21` and `java25` provide `java`, `javac` and the other JDK
+commands. Each line always gets its own command (`node16`, `node22`, `mvn39`, `mvn310`, `java21`, `java25`). The shared commands belong to the first line installed; installing another line leaves them alone and
 says so. `toolshed install --default TOOL` makes TOOL's line the default, moving all of its shared commands:
 
 ```bash
 toolshed install node22 node16     # node, npm and npx run Node 22; node16 runs Node 16
 toolshed install --default node16  # node, npm and npx now run Node 16
 ```
+
+A `java25` installed before the Java lines shared their commands keeps working; run `toolshed install java25` once to
+add the `java25` command and record it as the owner of `java` and the other JDK commands.
 
 The owner of each shared command is recorded in `TOOLSHED_STATE_DIR/defaults/<command>`, and `toolshed installed`
 lists them. Updates and new versions of the default line move its commands along; `toolshed update` and installs
@@ -365,6 +379,9 @@ into `TOOLSHED_BIN_DIR`; `jfrconv` needs a `java` on the `PATH`. To load the age
   node16  16.20.2           -       16.20.2    yes (node npm npx)
   node22  22.23.4 (pinned)  -       22.23.5    no
   ```
+- A command in `TOOLSHED_BIN_DIR` that is a regular file or links outside Toolshed's directories (for example `pnpm`
+  linked into NVM's Node) is not Toolshed's: `toolshed installed` lists it as such, `toolshed update` leaves it alone,
+  and `toolshed install` replaces it only with `--force-update`.
 - `toolshed available [--offline] [--delay-days DAYS] [--as-of TIME]` lists every tool with its default version,
   installed version and number of recorded versions.
 - `toolshed update [--offline] [--delay-days DAYS] [--as-of TIME] [TOOL[@VERSION]...]` moves each installed, unpinned tool (or only the named ones) to
@@ -436,13 +453,23 @@ without committing; its result is marked `-dirty`.
 
 ## Configuration and updates
 
-Edit `lib/env.sh` to configure the download cache (default
-`~/.cache/toolshed/downloads`), executable directory (`~/.local/bin`), package
-directory (`~/opt`), install records (`~/.local/state/toolshed`), NVM directory, NVM Git cache, Claude settings file, and the optional
+Edit `lib/env.sh` to configure the download cache (default `~/.cache/toolshed/downloads`), the command directory on
+your `PATH` (`TOOLSHED_BIN_DIR`, `~/.local/bin`), Toolshed's own directory (`TOOLSHED_HOME`, `~/.toolshed`) with
+its executables (`TOOLSHED_EXEC_DIR`, `~/.toolshed/bin`) and packages (`TOOLSHED_OPT_DIR`, `~/.toolshed/opt`),
+install records (`~/.local/state/toolshed`), NVM directory, NVM Git cache, Claude settings file, and the optional
 default delay before new releases are used (`TOOLSHED_DELAY_DAYS`, 0).
-Run as root (effective UID 0), the first four default to system-wide locations instead: `/var/cache/toolshed/downloads`,
-`/usr/local/bin`, `/opt` and `/var/lib/toolshed`. The NVM directory, NVM Git cache and Claude settings stay under
-root's `$HOME`, as they are per user.
+Run as root (effective UID 0), these default to system-wide locations instead: `/var/cache/toolshed/downloads`,
+`/usr/local/bin`, `/usr/local/toolshed` (with `bin/` and `opt/`) and `/var/lib/toolshed`. The NVM directory, NVM Git
+cache and Claude settings stay under root's `$HOME`, as they are per user.
+`TOOLSHED_BIN_DIR` only gets links; the files are in `TOOLSHED_HOME`. Installing a new version of a package removes
+the versions it replaces unless one is pinned or still linked (`TOOLSHED_KEEP_VERSIONS=1` keeps them all).
+
+Older Toolshed versions wrote executables straight into `~/.local/bin` and packages into `~/opt` (as root `/opt`).
+A regular file in `~/.local/bin` is never taken for Toolshed's, whoever wrote it: `toolshed installed` lists it as
+not Toolshed's, and `toolshed install --force-update TOOL...` replaces it with a link to a verified copy.
+`toolshed update` moves packages from `~/opt` into `~/.toolshed` (from the verified download cache, downloading only
+what is not cached); the old package directories are left for you to delete, as a running JDK or Node may still use
+them. If moving fails, the old install keeps working.
 The values in `lib/env.sh` are defaults: an exported, non-empty `TOOLSHED_*` variable overrides them, for example
 `TOOLSHED_BIN_DIR=/tmp/bin toolshed install yq`. Child installers started by `toolshed update` inherit the same overrides.
 The tests drop exported `TOOLSHED_*` variables so they never touch the configured directories.

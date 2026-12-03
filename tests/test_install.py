@@ -31,6 +31,7 @@ class InstallerTests(unittest.TestCase):
         (self.repo / "lib/env.sh").write_text(
             f"TOOLSHED_DOWNLOAD_DIR={shlex.quote(str(self.downloads))}\n"
             f"TOOLSHED_BIN_DIR={shlex.quote(str(self.bin))}\n"
+            f"TOOLSHED_EXEC_DIR={shlex.quote(str(self.root / 'toolshed exec'))}\n"
             f"TOOLSHED_OPT_DIR={shlex.quote(str(self.root / 'opt'))}\n"
             f"TOOLSHED_STATE_DIR={shlex.quote(str(self.root / 'state'))}\n"
             f"TOOLSHED_CLAUDE_SETTINGS={shlex.quote(str(self.root / 'home/.claude/settings.json'))}\n"
@@ -160,16 +161,18 @@ class InstallerTests(unittest.TestCase):
                 self.assert_no_temporary_files()
 
     def test_atomic_replacement_does_not_follow_destination_symlink(self):
-        self.bin.mkdir()
+        executables = self.root / "toolshed exec"
+        executables.mkdir()
         other = self.root / "other executable"
         other.write_text("leave alone")
-        (self.bin / "tool").symlink_to(other)
+        (executables / "tool").symlink_to(other)
         result = self.run_helper(
             'extract_zip_member "$TEST_ARCHIVE" tool/bin/tool binary; '
             'install_binary "$binary" tool'
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertFalse((self.bin / "tool").is_symlink())
+        self.assertFalse((executables / "tool").is_symlink())
+        self.assertEqual(os.readlink(self.bin / "tool"), str(executables / "tool"))
         self.assertEqual(other.read_text(), "leave alone")
         self.assert_no_temporary_files()
 
@@ -260,8 +263,9 @@ class InstallerTests(unittest.TestCase):
         self.assert_no_temporary_files()
 
     def test_binary_identity_uses_digest_and_executable_permission(self):
-        self.bin.mkdir()
-        installed = self.bin / "tool"
+        executables = self.root / "toolshed exec"
+        executables.mkdir()
+        installed = executables / "tool"
         with zipfile.ZipFile(self.archive) as archive:
             installed.write_bytes(archive.read("tool/bin/tool"))
         digest = hashlib.sha256(installed.read_bytes()).hexdigest()
@@ -273,6 +277,14 @@ class InstallerTests(unittest.TestCase):
         installed.chmod(0o755)
         with installed.open("a") as binary:
             binary.write("# modified, same version output\n")
+        self.assertNotEqual(self.run_helper(f"binary_is_installed tool {digest}").returncode, 0)
+        # A link in the executable directory is never Toolshed's file, even to the right bytes.
+        good = self.root / "good copy"
+        with zipfile.ZipFile(self.archive) as archive:
+            good.write_bytes(archive.read("tool/bin/tool"))
+        good.chmod(0o755)
+        installed.unlink()
+        installed.symlink_to(good)
         self.assertNotEqual(self.run_helper(f"binary_is_installed tool {digest}").returncode, 0)
 
     def test_version_selection_and_invalid_override(self):
@@ -340,13 +352,20 @@ class InstallerTests(unittest.TestCase):
             result = self.run_helper(f"cache_path '{url}'")
             self.assertNotEqual(result.returncode, 0)
 
+    def install_command(self, name, text):
+        """An earlier Toolshed install of NAME: the file in the exec dir, linked from the bin dir."""
+        executables = self.root / "toolshed exec"
+        executables.mkdir(exist_ok=True)
+        (executables / name).write_text(text)
+        self.bin.mkdir(exist_ok=True)
+        (self.bin / name).symlink_to(executables / name)
+
     def test_bun_checksum_failure_preserves_existing_installation(self):
         self.downloads.mkdir()
         cache = self.downloads / "github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-linux-x64.zip"
         cache.parent.mkdir(parents=True)
         cache.write_bytes(b"corrupt")
-        self.bin.mkdir()
-        (self.bin / "bun").write_text("previous Bun")
+        self.install_command("bun", "previous Bun")
         result = subprocess.run(
             [self.repo / "lib/install-tool.sh", "bun"], cwd=self.root,
             env=self.env, capture_output=True, text=True, timeout=30,
@@ -547,9 +566,8 @@ elif '--import' not in sys.argv:
 
     def test_claude_install_failures_preserve_existing_binary(self):
         installer, release, binary = self.prepare_claude_fixture()
-        self.bin.mkdir()
+        self.install_command("claude", "existing installation")
         installed = self.bin / "claude"
-        installed.write_text("existing installation")
         original_script = installer.read_text()
         cases = (
             ("binary", "SHA-256 verification failed", {}),
@@ -601,9 +619,8 @@ elif '--import' not in sys.argv:
 
     def test_claude_download_failure_and_interrupt_cleanup(self):
         self.prepare_claude_fixture()
-        self.bin.mkdir()
+        self.install_command("claude", "existing installation")
         installed = self.bin / "claude"
-        installed.write_text("existing installation")
         for mode in ("fail", "interrupt"):
             with self.subTest(mode=mode):
                 shutil.rmtree(self.downloads, ignore_errors=True)

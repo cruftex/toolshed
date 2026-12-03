@@ -106,7 +106,7 @@ validate_discovered() {
     local archive=$1 version=$2 platform=$3 staging=$4 binary root
     if [[ ${tool[kind]} == opt ]]; then
         mkdir -- "$staging/extracted"
-        tar -xzf "$archive" -C "$staging/extracted" || _installer_fail "Cannot extract ${tool[name]} archive."
+        extract_package "$archive" "$staging/extracted"
         tool_root "$staging/extracted" "$version" "$platform" root
         root="extracted/$root"
         ! has_hook tool_prepare || tool_prepare "$staging/$root"
@@ -179,6 +179,43 @@ discover_tool() {
         record_provenance "$name" "$version/$platform" "$provenance_url" "$provenance_peer"
     done
     printf '%s\n' "$version"
+}
+
+# tool_latest for a Temurin JDK line FEATURE (java21, java25): the newest Linux x64 JDK from Adoptium's API. Adoptium's
+# `semver` cannot hold a fourth part (25.0.5.1+2 is 25.0.5+100000002), so the version comes from the numeric fields
+# and must agree with `openjdk_version`, the release name, the package name and the download link. Archive names carry
+# a build number, so the download URL is recorded with the checksum (`discovered_url`).
+adoptium_latest() {
+    local feature=$1 staging=$2 major minor security patch build openjdk release package link short
+    local api="https://api.adoptium.net/v3/assets/latest/$feature/hotspot?architecture=x64&image_type=jdk&os=linux&vendor=eclipse"
+    _installer_download "$api" "$staging/release.json"
+    _installer_require jq
+    read -r major minor security patch build openjdk release package link 'discovered[linux-x64]' < <(jq -r '
+        [.[] | .binary as $b | select($b.image_type == "jdk" and $b.os == "linux" and $b.architecture == "x64"
+        and $b.heap_size == "normal")] | if length == 1 then .[0] else error("ambiguous") end
+        | [.version.major, .version.minor, .version.security, (.version.patch // 0), .version.build,
+           .version.openjdk_version, .release_name, .binary.package.name, .binary.package.link, .binary.package.checksum]
+        | map(tostring) | join(" ")' "$staging/release.json") || true
+    [[ ${major:-} == "$feature" && ${minor:-} =~ ^[0-9]+$ && ${security:-} =~ ^[0-9]+$ && ${patch:-} =~ ^[0-9]+$ &&
+        ${build:-} =~ ^[0-9]+$ ]] || _installer_fail "Cannot identify Temurin Java $feature release."
+    short=$(jdk_display_version "$major.$minor.$security.$patch")
+    version=$(jdk_recorded_version "$short")
+    [[ ($openjdk == "$short+$build" || $openjdk == "$short+$build-"*) && $release == "jdk-$short+$build" &&
+        $package == "OpenJDK${feature}U-jdk_x64_linux_hotspot_${short}_$build.tar.gz" &&
+        $link == "https://github.com/adoptium/temurin$feature-binaries/releases/download/jdk-$short%2B$build/$package" &&
+        ${discovered[linux-x64]} =~ ^[0-9a-f]{64}$ ]] || _installer_fail 'Invalid Temurin release metadata.'
+    discovered_url[linux-x64]=$link
+    provenance_url=$api
+    provenance_peer="$staging/release.json.peer"
+}
+
+# tool_license for a Temurin JDK line FEATURE: write java.base's license from the verified ARCHIVE to OUTPUT.
+adoptium_license() {
+    local feature=$1 output=$2 archive=$3 root
+    root=$(tar -tzf "$archive" 2> /dev/null | head -n 1) || true
+    root=${root%%/*}
+    [[ $root =~ ^jdk-$feature(\.[0-9]+){0,4}\+[0-9]+$ ]] || _installer_fail 'Unexpected Java archive layout.'
+    tar -xzOf "$archive" "$root/legal/java.base/LICENSE" > "$output" || _installer_fail 'Cannot extract Java license.'
 }
 
 # tool_latest for a Maven release line: Apache's metadata, verified against its published SHA-512.
