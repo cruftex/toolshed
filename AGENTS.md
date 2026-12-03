@@ -37,11 +37,19 @@ use repository-recorded verification metadata.
   `1.4.4/linux-x64`). Select both using the selected version and detected platform.
   Reject missing entries before downloading or installing; never fall back to
   another version or platform. Add tested entries to support additional pairs.
-- There are no pin files. Without `TOOLSHED_OVERRIDE_TOOL_VERSION`, the version is derived from the recorded
-  metadata (`default_version`/`select_tool_version` in `lib/tool.sh`): the newest version complete for the
-  platform and discovered at least eight days ago, else the oldest recorded one. Never modify the checkout
-  during installs or updates; `install_tool` records each installation in `TOOLSHED_STATE_DIR` (`installed/<tool>`
-  and `install.log`, via `record_install`).
+- Without a selection, the version is derived from the recorded metadata (`default_version`/`select_tool_version`
+  in `lib/tool.sh`): the newest version complete for the platform known at the reference time. The delay is optional
+  (`delay_days`: `--delay-days`, `TOOLSHED_DELAY_DAYS` in `env`, default 0); with one, only versions discovered at
+  least that many days before the reference time count, else the oldest recorded one. Never modify the checkout during installs or updates;
+  `install_tool` records each installation in `TOOLSHED_STATE_DIR` (`installed/<tool>` and `install.log`, via
+  `record_install`).
+- Requirement: users must be able to select and pin a specific version (1) explicitly with `TOOL@VERSION` (or
+  `TOOLSHED_OVERRIDE_TOOL_VERSION`), (2) by using another Toolshed release, whose defaults are fixed as of its commit
+  time (`reference_time` reads `VERSION`), or (3) by a timestamp, `--as-of TIME` (`TOOLSHED_AS_OF`), meaning the
+  default at that time: versions discovered later or without a discovery time do not count. Explicit selections
+  pin the tool in `TOOLSHED_STATE_DIR/pinned/<tool>` (`record_pin`), never in the checkout; `toolshed update` skips
+  pinned tools and an install without a selection unpins. Installs started by another tool's install
+  (`TOOLSHED_INSTALL_PARENT`) and by `toolshed update` never change pins.
 - Keep caches version-specific. Download through temporary files and only promote
   verified files. Fail without replacing installed executables on download,
   checksum, extraction, or version-check errors.
@@ -138,6 +146,20 @@ use repository-recorded verification metadata.
 | h2load (nghttp2, built from source) | 1.71.0 | Linux x86_64, glibc | `tools/h2load.sh` |
 
 Bun's `bunx` entry point is a relative symlink to the `bun` executable.
+
+## Install guard
+
+`install_tool` (`check_install_allowed` in `lib/tool.sh`) repairs the installed version but replaces a different one,
+older, newer or unknown, only with `TOOLSHED_FORCE_UPDATE=1` (`toolshed install --force-update`, set by
+`toolshed update` for its installs). There is no direction check: downgrades are allowed.
+
+## Releases
+
+`./build.sh` writes an install-only tarball and `.sha256` to `output/`, versioned `YYYY.MM.DD.HH` from the HEAD
+commit time in UTC; `--dirty` builds from the working tree, marked `-dirty`. In a checkout, `toolshed version` prints that version
+plus `-<short hash>` (and `-dirty`). Its explicit allow-list
+(`release_patterns`) leaves out discovery (`lib/update.sh`, `lib/provenance.sh`, `lib/discover-tool.sh`,
+`lib/artifact_metadata.py`), provenance, tests and CI; add a file there only when installs need it.
 
 ## Validation
 

@@ -10,7 +10,12 @@ root=$(cd -- "$(dirname -- "$script")/.." && pwd)
 source "$root/lib/install.sh"
 source "$root/lib/tool.sh"
 source "$root/lib/toolshed.sh"
-usage='Usage: toolshed {available|installed|install TOOL...|update [--delay-days DAYS]|discover [TOOL...]|log [TOOL]}'
+usage='Usage: toolshed {available|installed|install [--force-update] [--as-of TIME] [--delay-days DAYS] TOOL[@VERSION]...|update [--delay-days DAYS] [--as-of TIME]|discover [TOOL...]|log [TOOL]|version}'
+# Release tarballs (build.sh) only carry what installs need.
+require_discovery() {
+    [[ -x $root/lib/discover-tool.sh ]] ||
+        _installer_fail 'Discovery is not part of this release; use a git checkout of Toolshed.'
+}
 case ${1:-} in
     available)
         [[ $# == 1 ]] || { printf 'Usage: toolshed available\n' >&2; exit 2; }
@@ -18,14 +23,18 @@ case ${1:-} in
         shed_available
         ;;
     discoverable) # For automation: the tools that have a release discovery.
+        require_discovery
         shed_discoverable
         ;;
     install)
         shift
-        (( $# )) || { printf 'Usage: toolshed install TOOL...\n' >&2; exit 2; }
-        for tool in "$@"; do "$root/lib/install-tool.sh" "$tool"; done
+        install_options "$@"
+        (( ${#install_args[@]} )) ||
+            { printf 'Usage: toolshed install [--force-update] [--as-of TIME] [--delay-days DAYS] TOOL[@VERSION]...\n' >&2; exit 2; }
+        for tool in "${install_args[@]}"; do "$root/lib/install-tool.sh" "$tool"; done
         ;;
     discover)
+        require_discovery
         if (( $# > 1 )); then
             shift
             for tool in "$@"; do "$root/lib/discover-tool.sh" "$tool"; done
@@ -38,17 +47,21 @@ case ${1:-} in
         ;;
     update)
         shift
-        delay=8
+        delay=
         while (( $# )); do
             case $1 in
                 --delay-days) (( $# > 1 )) || set -- "$1" ''; delay=$2; shift 2 ;;
                 --delay-days=*) delay=${1#*=}; shift ;;
-                *) printf 'Usage: toolshed update [--delay-days DAYS]\n' >&2; exit 2 ;;
+                --as-of) (( $# > 1 )) || set -- "$1" ''; TOOLSHED_AS_OF=$(normalize_time "$2"); export TOOLSHED_AS_OF; shift 2 ;;
+                --as-of=*) TOOLSHED_AS_OF=$(normalize_time "${1#*=}"); export TOOLSHED_AS_OF; shift ;;
+                *) printf 'Usage: toolshed update [--delay-days DAYS] [--as-of TIME]\n' >&2; exit 2 ;;
             esac
         done
-        [[ $delay =~ ^[0-9]+$ ]] || { printf 'toolshed update: --delay-days must be a non-negative integer\n' >&2; exit 2; }
+        [[ -z $delay || $delay =~ ^[0-9]+$ ]] ||
+            { printf 'toolshed update: --delay-days must be a non-negative integer\n' >&2; exit 2; }
         toolshed_init
-        shed_run update "$((10#$delay))"
+        [[ -z $delay ]] || export TOOLSHED_DELAY_DAYS=$delay
+        shed_run update "$(delay_days)"
         ;;
     installed)
         [[ $# == 1 ]] || { printf 'Usage: toolshed installed\n' >&2; exit 2; }
@@ -59,6 +72,18 @@ case ${1:-} in
         (( $# <= 2 )) || { printf 'Usage: toolshed log [TOOL]\n' >&2; exit 2; }
         toolshed_init
         shed_log "${@:2}"
+        ;;
+    version)
+        [[ $# == 1 ]] || { printf 'Usage: toolshed version\n' >&2; exit 2; }
+        if [[ -f $root/VERSION ]]; then
+            cat -- "$root/VERSION"
+        elif commit=$(TZ=UTC git -C "$root" log -1 --format='%cd-%h' --date=format-local:%Y.%m.%d.%H HEAD 2>/dev/null); then
+            # A checkout: the release version of its commit (see build.sh), plus the commit hash.
+            [[ -z $(git -C "$root" status --porcelain --untracked-files=no) ]] || commit+=-dirty
+            printf '%s\n' "$commit"
+        else
+            echo dev
+        fi
         ;;
     -h|--help|'') printf '%s\n' "$usage" ;;
     *) printf 'Unknown command: %s\n%s\n' "$1" "$usage" >&2; exit 2 ;;

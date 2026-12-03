@@ -51,7 +51,7 @@ class ToolshedCommandTests(unittest.TestCase):
             artifacts.parent.mkdir(exist_ok=True)
             artifacts.write_text('version|artifact|sha256|discovered_at\n1.0.0|/linux-x64/archive/zip|' + 'b' * 64 + '|\n9.9.9|/linux-x64/archive/zip|' + hashlib.sha256(archive.read_bytes()).hexdigest() + '|2999-01-01T00:00:00Z\n')
             env = dict(os.environ, PATH=f'{commands}:{os.environ["PATH"]}')
-            result = subprocess.run([repo / 'bin/toolshed', 'update'], cwd=root, env=env,
+            result = subprocess.run([repo / 'bin/toolshed', 'update', '--delay-days', '8'], cwd=root, env=env,
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual((root / 'state/installed/bun').read_text(), '1.0.0\n')
@@ -195,6 +195,69 @@ class ToolshedCommandTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertNotIn('checking for releases', result.stdout)
 
+    def test_select_pin_downgrade_and_release_time(self):
+        with tempfile.TemporaryDirectory(prefix='toolshed select ') as tmp:
+            root = Path(tmp)
+            repo = root / 'checkout with spaces'
+            for directory in ('bin', 'tools', 'lib', 'metadata'):
+                shutil.copytree(ROOT / directory, repo / directory)
+            (root / 'local bin').mkdir()
+            (repo / 'env').write_text('\n'.join(
+                f'{key}={shlex.quote(str(root / value))}' for key, value in (
+                    ('TOOLSHED_BIN_DIR', 'local bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state'),
+                    ('TOOLSHED_DOWNLOAD_DIR', 'cache'), ('TOOLSHED_NVM_DIR', 'nvm'))) + '\n')
+            now = subprocess.run(['date', '-u', '+%Y-%m-%dT%H:%M:%SZ'], capture_output=True, text=True).stdout.strip()
+            (repo / 'metadata/artifacts/demo.psv').write_text(
+                'version|artifact|sha256|discovered_at\n'
+                f'1.0.0|/linux-x64/binary|{"a" * 64}|2026-11-01T00:00:00Z\n'
+                f'2.0.0|/linux-x64/binary|{"b" * 64}|2026-11-15T00:00:00Z\n'
+                f'3.0.0|/linux-x64/binary|{"c" * 64}|{now}\n')
+            write_tool(repo, 'demo', 'executable=demo\n'
+                       'tool_install() { local v; v=$(select_tool_version)\n'
+                       '  printf "#!/bin/sh\\necho %s\\n" "$v" > "$TOOLSHED_BIN_DIR/demo"; chmod +x "$TOOLSHED_BIN_DIR/demo"; }\n')
+            demo, pin = root / 'local bin/demo', root / 'state/pinned/demo'
+
+            def toolshed(*args, ok=True):
+                result = subprocess.run([repo / 'bin/toolshed', *args], cwd=root, capture_output=True, text=True)
+                self.assertEqual(result.returncode == 0, ok, result.stdout + result.stderr)
+                return result.stdout + result.stderr
+
+            self.assertIn('pinned to 1.0.0 (version)', toolshed('install', 'demo@1.0.0'))
+            self.assertEqual(pin.read_text(), '1.0.0|version\n')
+            self.assertIn('pinned', toolshed('installed'))
+            self.assertIn('demo: pinned to 1.0.0 (version); skipped', toolshed('update', '--delay-days', '0'))
+            self.assertIn('echo 1.0.0', demo.read_text())
+            # No delay by default: the newest recorded version.
+            self.assertIn('run toolshed install --force-update demo to replace it with 3.0.0',
+                          toolshed('install', 'demo', ok=False))
+            self.assertIn('demo: unpinned', toolshed('install', '--force-update', '--delay-days', '8', 'demo'))
+            self.assertIn('echo 2.0.0', demo.read_text())
+            self.assertFalse(pin.exists())
+            # Downgrade by timestamp: the default as of 2026-11-20 with an 8 day delay is 1.0.0.
+            toolshed('install', '--force-update', '--as-of', '2026-11-20', '--delay-days', '8', 'demo')
+            self.assertIn('echo 1.0.0', demo.read_text())
+            self.assertEqual(pin.read_text(), '1.0.0|as-of=2026-11-20T00:00:00Z\n')
+            toolshed('install', '--force-update', 'demo@3.0.0')
+            # update --as-of moves back without pinning; a pinned tool is not touched.
+            pin.unlink()
+            toolshed('update', '--as-of', '2026-11-20T00:00:00Z', '--delay-days', '0')
+            self.assertIn('echo 2.0.0', demo.read_text())
+            self.assertFalse(pin.exists())
+            toolshed('install', 'demo@2.0.0', ok=True)
+            self.assertEqual(pin.read_text(), '2.0.0|version\n')
+            toolshed('install', 'demo@9.x', ok=False)
+            # A release selects as of its own time.
+            (repo / 'VERSION').write_text('2026.11.20.00\n')
+            def default():
+                line, = [l for l in toolshed('available').splitlines() if l.startswith('demo ')]
+                return line.split()[1]
+            self.assertEqual(default(), '2.0.0')
+            # A delay configured in env applies to every command.
+            with (repo / 'env').open('a') as env:
+                env.write('TOOLSHED_DELAY_DAYS=8\n')
+            self.assertEqual(default(), '1.0.0')
+            self.assertEqual((root / 'state/install.log').read_text().count('|version|installed'), 3)
+
     def test_installer_link_and_existing_command(self):
         with tempfile.TemporaryDirectory(prefix='toolshed installer ') as tmp:
             root = Path(tmp)
@@ -215,11 +278,24 @@ class ToolshedCommandTests(unittest.TestCase):
             result = subprocess.run([command, 'available'], cwd=root, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('bun', result.stdout)
+            # A link into another checkout or release is replaced only with --force-update.
+            other = root / 'toolshed-2026.01.01.00/bin/toolshed'
             command.unlink()
-            command.write_text('existing command')
+            command.symlink_to(other)
             result = subprocess.run(installer, cwd=root, capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
-            self.assertEqual(command.read_text(), 'existing command')
+            self.assertIn('install --force-update toolshed', result.stderr)
+            self.assertEqual(os.readlink(command), str(other))
+            forced = [repo / 'bin/toolshed', 'install', '--force-update', 'toolshed']
+            result = subprocess.run(forced, cwd=root, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(command.resolve(), repo / 'bin/toolshed')
+            command.unlink()
+            command.write_text('existing command')
+            for args in (installer, forced):
+                result = subprocess.run(args, cwd=root, capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(command.read_text(), 'existing command')
 
     def test_installer_removes_only_own_old_shed_link(self):
         with tempfile.TemporaryDirectory(prefix='toolshed rename ') as tmp:

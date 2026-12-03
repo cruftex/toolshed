@@ -9,3 +9,6 @@ TOOLSHED_NVM_DIR=${TOOLSHED_NVM_DIR:-$HOME/.nvm}
 TOOLSHED_CLAUDE_SETTINGS=${TOOLSHED_CLAUDE_SETTINGS:-$HOME/.claude/settings.json}
 
 TOOLSHED_NVM_GIT_DIR=${TOOLSHED_NVM_GIT_DIR:-$HOME/.cache/toolshed/nvm-git}
+
+# Days a discovered release must be known before it becomes the default (0: at once). `--delay-days` overrides it.
+TOOLSHED_DELAY_DAYS=${TOOLSHED_DELAY_DAYS:-0}

@@ -144,18 +144,43 @@ complete_versions() {
                   if (complete) print v, (v in missing ? "" : newest[v]) } }' "$table"
 }
 
+# Print TIME (anything GNU date accepts, read as UTC) as YYYY-MM-DDTHH:MM:SSZ; fail when it is not a time.
+normalize_time() {
+    TZ=UTC date -u -d "$1" +%Y-%m-%dT%H:%M:%SZ 2> /dev/null || _installer_fail "Invalid time: $1"
+}
+
+# Print the time defaults are chosen as of: TOOLSHED_AS_OF (`--as-of`), else a release's commit time from its VERSION
+# (YYYY.MM.DD.HH, so an old release always selects the same versions); nothing in a checkout, which means now.
+reference_time() {
+    local version
+    if [[ ${TOOLSHED_AS_OF:-} ]]; then
+        normalize_time "$TOOLSHED_AS_OF"
+    elif [[ -f $toolshed_root/VERSION ]] && read -r version < "$toolshed_root/VERSION" &&
+            [[ $version =~ ^([0-9]{4})\.([0-9]{2})\.([0-9]{2})\.([0-9]{2})(-dirty)?$ ]]; then
+        printf '%s-%s-%sT%s:00:00Z\n' "${BASH_REMATCH[@]:1:4}"
+    fi
+}
+
 # Print the default version of the loaded tool on this platform: the newest complete recorded version discovered at
-# least DELAY_DAYS ago, where CURRENT (the installed version) always qualifies. When none qualifies, the oldest
-# complete recorded version; nothing when there is none.
+# least DELAY_DAYS before the reference time (`reference_time`, else now), where CURRENT (the installed version) always
+# qualifies. When none qualifies, the oldest complete recorded version; nothing when there is none. With a reference
+# time, versions not discovered by then (or without a discovery time) do not count at all.
 default_version() {
-    local delay=${1:-0} current=${2:-} platform version stamp cutoff
+    local delay=${1:-0} current=${2:-} platform version stamp cutoff reference
     local -a all=() eligible=()
     platform=$(platform_string 2> /dev/null) || return 0
-    cutoff=$(date -u -d "-$delay days" +%Y-%m-%dT%H:%M:%SZ)
+    reference=$(reference_time) || return 1
+    if [[ $reference ]]; then
+        cutoff=$(date -u -d "@$(( $(date -u -d "$reference" +%s) - delay * 86400 ))" +%Y-%m-%dT%H:%M:%SZ)
+    else
+        cutoff=$(date -u -d "-$delay days" +%Y-%m-%dT%H:%M:%SZ)
+    fi
     while read -r version stamp; do
         version_valid "$version" || continue
+        [[ -z $reference ]] || [[ $stamp && ! $stamp > $reference ]] || continue
         all+=("$version")
-        if (( delay == 0 )) || [[ $version == "$current" ]] || [[ $stamp && ! $stamp > $cutoff ]]; then
+        if { [[ -z $reference ]] && (( delay == 0 )); } || [[ $version == "$current" ]] ||
+                [[ $stamp && ! $stamp > $cutoff ]]; then
             eligible+=("$version")
         fi
     done < <(complete_versions "$platform")
@@ -163,12 +188,17 @@ default_version() {
     elif (( ${#all[@]} )); then printf '%s\n' "${all[@]}" | sort -V | head -n 1; fi
 }
 
-# Days a recorded release must have been known before it becomes the default.
-default_delay_days=8
+# Print the days a recorded release must have been known before it becomes the default: TOOLSHED_DELAY_DAYS
+# (`--delay-days`, or set in `env`), 0 when unset.
+delay_days() {
+    local days=${TOOLSHED_DELAY_DAYS:-0}
+    [[ $days =~ ^[0-9]+$ ]] || _installer_fail 'The delay (--delay-days, TOOLSHED_DELAY_DAYS) must be a non-negative integer.'
+    printf '%s\n' "$((10#$days))"
+}
 
 # Print the version to install: TOOLSHED_OVERRIDE_TOOL_VERSION, else the recorded default (`default_version`).
 select_tool_version() {
-    local version
+    local version delay
     (( $# == 0 )) || _installer_fail 'Unexpected installer arguments.'
     if [[ ${tool[selected]:-} ]]; then # Already chosen by install_tool.
         printf '%s\n' "${tool[selected]}"
@@ -178,8 +208,10 @@ select_tool_version() {
         version_valid "$TOOLSHED_OVERRIDE_TOOL_VERSION" || _installer_fail 'Invalid TOOLSHED_OVERRIDE_TOOL_VERSION.'
         version=$TOOLSHED_OVERRIDE_TOOL_VERSION
     else
-        version=$(default_version "$default_delay_days")
-        [[ $version ]] || _installer_fail "No recorded ${tool[name]} version for $(platform_string)."
+        delay=$(delay_days) || exit
+        version=$(default_version "$delay")
+        [[ $version ]] || _installer_fail "No recorded ${tool[name]} version for $(platform_string)$(
+            reference=$(reference_time) && [[ $reference ]] && printf ' as of %s' "$reference")."
     fi
     [[ -z ${tool[version_prefix]:-} || $version == "${tool[version_prefix]}"* ]] ||
         _installer_fail "Invalid ${tool[name]} version: $version"
@@ -194,7 +226,24 @@ installed_record() {
     printf '%s\n' "$version"
 }
 
-# Log an installation of NAME VERSION (SELECTION: default, override or update; RESULT: installed or failed) in
+# Print the pin of tool NAME in TOOLSHED_STATE_DIR as VERSION|SELECTION, or nothing when it is not pinned.
+pinned_record() {
+    local path="${TOOLSHED_STATE_DIR:-}/pinned/$1" line=''
+    [[ -n ${TOOLSHED_STATE_DIR:-} && -f $path ]] || return 0
+    read -r line < "$path" || true
+    printf '%s\n' "$line"
+}
+
+# Pin tool NAME to VERSION, chosen by SELECTION, so `toolshed update` leaves it alone; replaces the pin atomically.
+record_pin() {
+    local name=$1 version=$2 selection=$3 state=${TOOLSHED_STATE_DIR:?} temporary
+    mkdir -p -- "$state/pinned" || return
+    temporary=$(mktemp "$state/pinned/.$name.XXXXXXXX") || return
+    _installer_temp_dirs+=("$temporary")
+    printf '%s|%s\n' "$version" "$selection" > "$temporary" && mv -f -- "$temporary" "$state/pinned/$name"
+}
+
+# Log an installation of NAME VERSION (SELECTION: default, version, override, as-of=TIME, update or dependency; RESULT: installed or failed) in
 # TOOLSHED_STATE_DIR/install.log; a successful one also atomically replaces TOOLSHED_STATE_DIR/installed/NAME.
 record_install() {
     local name=$1 version=$2 selection=$3 result=${4:-installed} state=${TOOLSHED_STATE_DIR:?} platform temporary
@@ -264,16 +313,66 @@ print_tool_license() {
         "$(cat "$toolshed_root/metadata/license/$digest.name.txt")" "$digest"
 }
 
-# Install tool NAME and record it in TOOLSHED_STATE_DIR. TOOLSHED_INSTALL_SELECTION names why a version was chosen
-# (`toolshed update` sets `update`); otherwise it is `override` or `default`.
+# Fail unless installing VERSION of the loaded tool NAME keeps or repairs what is installed: a different installed
+# version (older, newer or unknown) is replaced only with TOOLSHED_FORCE_UPDATE=1 (`toolshed install --force-update`,
+# set by `toolshed update`). REQUEST is what the user asked for, for the hint. Needs detect_version (lib/toolshed.sh).
+check_install_allowed() {
+    local name=$1 version=$2 request=${3:-$1} current
+    current=$(detect_version)
+    tool[installed]=$current
+    [[ -n $current && $current != "$version" && ${TOOLSHED_FORCE_UPDATE:-} != 1 ]] || return 0
+    [[ $current != '?' ]] || current='of unknown version'
+    _installer_fail "$name $current is installed; run toolshed install --force-update $request to replace it with $version."
+}
+
+# Read the leading install options (--force-update, --as-of TIME, --delay-days DAYS) into the environment, so installs started by this
+# one see them too, and leave the rest in `install_args`.
+install_options() {
+    install_args=()
+    while (( $# )); do
+        case $1 in
+            --force-update) export TOOLSHED_FORCE_UPDATE=1; shift ;;
+            --as-of) (( $# > 1 )) || _installer_fail '--as-of needs a time.'
+                TOOLSHED_AS_OF=$(normalize_time "$2") || exit; export TOOLSHED_AS_OF; shift 2 ;;
+            --as-of=*) TOOLSHED_AS_OF=$(normalize_time "${1#*=}") || exit; export TOOLSHED_AS_OF; shift ;;
+            --delay-days) (( $# > 1 )) || _installer_fail '--delay-days needs a number of days.'
+                export TOOLSHED_DELAY_DAYS=$2; delay_days > /dev/null; shift 2 ;;
+            --delay-days=*) export TOOLSHED_DELAY_DAYS=${1#*=}; delay_days > /dev/null; shift ;;
+            *) break ;;
+        esac
+    done
+    install_args=("$@")
+}
+
+# Install tool NAME (or NAME@VERSION) and record it in TOOLSHED_STATE_DIR. The selection says why a version was chosen:
+# `update` (TOOLSHED_INSTALL_SELECTION, set by `toolshed update`), `dependency` (installed by another tool's install),
+# `version` (NAME@VERSION), `override` (TOOLSHED_OVERRIDE_TOOL_VERSION), `as-of=TIME` (TOOLSHED_AS_OF) or `default`.
+# A user's explicit selection pins the tool (`record_pin`); an install without one removes the pin.
 install_tool() {
-    local name=$1 version='' selection output
+    local request=$1 name=${1%%@*} version='' requested='' selection output nested=${TOOLSHED_INSTALL_PARENT:-}
     shift
+    [[ $request != *@* ]] || requested=${request#*@}
     load_tool "$name"
+    if [[ $request == *@* ]]; then
+        [[ ${tool[detect]} != none ]] || _installer_fail "$name has no recorded versions to select."
+        version_valid "$requested" && [[ $requested == "${tool[version_prefix]:-}"* ]] ||
+            _installer_fail "Invalid $name version: $requested"
+        tool[selected]=$requested
+    fi
     if [[ ${tool[detect]} != none ]]; then
         version=$(select_tool_version "$@")
         tool[selected]=$version
+        check_install_allowed "$name" "$version" "$request"
     fi
+    selection=${TOOLSHED_INSTALL_SELECTION:-}
+    if [[ -z $selection ]]; then
+        if [[ $nested ]]; then selection=dependency
+        elif [[ $requested ]]; then selection=version
+        elif [[ ${TOOLSHED_OVERRIDE_TOOL_VERSION+x} ]]; then selection=override
+        elif [[ ${TOOLSHED_AS_OF:-} ]]; then selection="as-of=$(normalize_time "$TOOLSHED_AS_OF")"
+        else selection=default; fi
+    fi
+    export TOOLSHED_INSTALL_PARENT=${nested:-$name}
     # Hold the flow's messages until the installation is recorded, so a closed stdout cannot skip the record.
     output=$(mktemp "${TMPDIR:-/tmp}/toolshed-output.XXXXXXXX") || _installer_fail 'Cannot create a temporary file.'
     _installer_temp_dirs+=("$output")
@@ -284,11 +383,26 @@ install_tool() {
         *) _installer_fail "Invalid kind for tool $name." ;;
     esac
     if [[ $version ]]; then
-        selection=${TOOLSHED_INSTALL_SELECTION:-}
-        [[ $selection ]] || { [[ ${TOOLSHED_OVERRIDE_TOOL_VERSION+x} ]] && selection=override || selection=default; }
         record_install "$name" "$version" "$selection" || _installer_fail "$name $version installed, but not recorded."
+        case $selection in
+            update|dependency) ;;
+            default)
+                if [[ $(pinned_record "$name") ]]; then
+                    rm -f -- "$TOOLSHED_STATE_DIR/pinned/$name" || _installer_fail "Cannot unpin $name."
+                    printf '%s: unpinned\n' "$name" >> "$output"
+                fi ;;
+            *)
+                record_pin "$name" "$version" "$selection" || _installer_fail "$name $version installed, but not pinned."
+                printf '%s: pinned to %s (%s)\n' "$name" "$version" "$selection" >> "$output" ;;
+        esac
     fi
     cat -- "$output"
+}
+
+# Succeed when the install replaces another known version (checked by check_install_allowed): its bytes differ
+# from the verified executable as expected, so there is nothing to warn about.
+replaces_other_version() {
+    [[ -n ${tool[installed]:-} && ${tool[installed]} != '?' && ${tool[installed]} != "${tool[selected]:-}" ]]
 }
 
 # Install one verified executable into TOOLSHED_BIN_DIR, skipping it when the installed bytes match.
@@ -303,7 +417,7 @@ install_bin_tool() {
     if [[ ${tool[archive]} == binary ]]; then
         binary_sha256[$key]=${archive_sha256[$key]}
         if ! binary_is_installed "${tool[executable]}" "${binary_sha256[$key]}"; then
-            warn_if_modified "${tool[executable]}" "${binary_sha256[$key]}"
+            replaces_other_version || warn_if_modified "${tool[executable]}" "${binary_sha256[$key]}"
             archive=$(cache_path "$url")
             download_verified "$url" "${archive_sha256[$key]}" "$archive"
             stage_tool_executable "$archive" '' binary
@@ -318,7 +432,7 @@ install_bin_tool() {
         binary_sha256[$key]=$(sha256sum < "$binary")
         binary_sha256[$key]=${binary_sha256[$key]%% *}
         if ! binary_is_installed "${tool[executable]}" "${binary_sha256[$key]}"; then
-            warn_if_modified "${tool[executable]}" "${binary_sha256[$key]}"
+            replaces_other_version || warn_if_modified "${tool[executable]}" "${binary_sha256[$key]}"
             validate_tool "$binary" "$version"
             install_binary "$binary" "${tool[executable]}"
         fi

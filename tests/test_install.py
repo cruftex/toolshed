@@ -289,8 +289,9 @@ class InstallerTests(unittest.TestCase):
         self.assertNotEqual(self.run_helper(f"binary_is_installed tool {digest}").returncode, 0)
 
     def test_version_selection_and_invalid_override(self):
-        # The default is the newest recorded version known for at least eight days, else the oldest recorded one.
-        select = 'source "${TEST_LIBRARY%/*}/tool.sh"; tool_settings bun; select_tool_version'
+        # With a delay, the default is the newest recorded version known for that long, else the oldest recorded one.
+        select = 'source "${TEST_LIBRARY%/*}/tool.sh"; tool_settings bun; TOOLSHED_DELAY_DAYS=8 select_tool_version'
+        undelayed = 'source "${TEST_LIBRARY%/*}/tool.sh"; tool_settings bun; select_tool_version'
         table = self.repo / 'metadata/artifacts/bun.psv'
         recent = subprocess.run(['date', '-u', '-d', '-1 day', '+%Y-%m-%dT%H:%M:%SZ'],
                                 capture_output=True, text=True, check=True).stdout.strip()
@@ -299,6 +300,7 @@ class InstallerTests(unittest.TestCase):
                 f'{version}|/linux-x64/archive/zip|{"a" * 64}|{stamp}\n' for version, stamp in rows))
         records(('1.0.0', '2026-01-01T00:00:00Z'), ('1.1.0', '2026-01-02T00:00:00Z'), ('2.0.0', recent))
         self.assertEqual(self.run_helper(select).stdout.strip(), '1.1.0')
+        self.assertEqual(self.run_helper(undelayed).stdout.strip(), '2.0.0')
         records(('2.0.0', recent), ('2.1.0', recent))
         self.assertEqual(self.run_helper(select).stdout.strip(), '2.0.0')
         records(('1.0.0', '2026-01-01T00:00:00Z'), ('2.0.0', '2026-01-02T00:00:00Z'))
@@ -587,7 +589,11 @@ elif '--import' not in sys.argv:
         installed.write_text("existing installation")
         cache = self.downloads / "linux-x64/downloads.claude.ai/claude-code-releases/2.1.322/linux-x64/claude"
         cache.write_bytes(b"corrupt")
-        result = self.run_claude()
+        # Bytes of unknown version are only replaced when forced; the corrupt cache must still be rejected.
+        refused = self.run_claude()
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn("--force-update", refused.stderr)
+        result = self.run_claude(TOOLSHED_FORCE_UPDATE='1')
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("SHA-256 verification failed", result.stderr)
         self.assertEqual(installed.read_text(), "existing installation")

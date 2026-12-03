@@ -58,11 +58,16 @@ class NvmUpgradeTests(unittest.TestCase):
         curl.chmod(0o755)
         self.env = dict(os.environ, PATH=f'{commands}:{os.environ["PATH"]}')
 
-    def run_installer(self):
-        return subprocess.run([self.repo / 'lib/install-tool.sh', 'nvm'], cwd=self.root, env=self.env, capture_output=True, text=True)
+    def run_installer(self, *flags):
+        return subprocess.run([self.repo / 'lib/install-tool.sh', *flags, 'nvm'], cwd=self.root, env=self.env,
+                              capture_output=True, text=True)
 
     def test_cached_upgrade_preserves_user_data_and_backups(self):
-        result = self.run_installer()
+        refused = self.run_installer()
+        self.assertNotEqual(refused.returncode, 0)
+        self.assertIn('nvm 0.39.3 is installed; run toolshed install --force-update nvm', refused.stderr)
+        self.assertNotIn('0.41.0', (self.nvm / 'nvm.sh').read_text())
+        result = self.run_installer('--force-update')
         self.assertEqual(result.returncode, 0, result.stderr)
         migrated = self.root / 'cache/linux-x64/nvm/0.41.0/nvm-0.41.0.tar.gz'
         self.assertEqual(migrated.read_bytes(), self.cache.read_bytes())

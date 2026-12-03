@@ -31,12 +31,11 @@ version_greater() {
     [[ $1 != "$2" && $(printf '%s\n' "$1" "$2" | version_max) == "$1" ]]
 }
 
-# Print whether INSTALLED should be updated to KNOWN: yes, no, newer (installed is ahead) or unknown.
+# Print whether INSTALLED should be changed to KNOWN: yes (it differs, in either direction), no, or unknown.
 version_status() {
     if [[ $1 == '?' || -z $2 ]]; then echo unknown
     elif [[ $1 == "$2" ]]; then echo no
-    elif version_greater "$2" "$1"; then echo yes
-    else echo newer; fi
+    else echo yes; fi
 }
 
 # Print the names of all tool descriptors, in C collation order.
@@ -160,12 +159,13 @@ versioned_tool_names() {
 }
 
 shed_available() {
-    local name version
+    local name version delay
+    delay=$(delay_days) || return
     printf '%-12s %-16s %-16s %s\n' TOOL DEFAULT INSTALLED 'RECORDED VERSIONS'
     while IFS= read -r name; do
         tool_settings "$name"
         version=$(detect_version)
-        printf '%-12s %-16s %-16s %s\n' "$name" "$(default_version "$default_delay_days")" "${version:--}" \
+        printf '%-12s %-16s %-16s %s\n' "$name" "$(default_version "$delay")" "${version:--}" \
             "$(recorded_versions | wc -l)"
     done < <(versioned_tool_names)
 }
@@ -179,7 +179,7 @@ shed_discoverable() {
 }
 
 shed_installed() {
-    local name known shown
+    local name known shown status
     detect_installed
     printf '%-12s %-16s %-16s %-16s %s\n' TOOL INSTALLED RECORDED KNOWN UPDATE
     while IFS= read -r name; do
@@ -190,16 +190,19 @@ shed_installed() {
             shown=$(node_versions | awk '$0 != "?"' | sort -rV; node_versions | awk '$0 == "?"')
             shown=${shown//$'\n'/,}
         fi
+        status=$(version_status "${installed[$name]}" "$known")
+        [[ -z $(pinned_record "$name") ]] || status=pinned
         printf '%-12s %-16s %-16s %-16s %s\n' "$name" "$shown" "$(installed_record "$name" | grep . || echo -)" \
-            "${known:-unavailable}" "$(version_status "${installed[$name]}" "$known")"
+            "${known:-unavailable}" "$status"
     done < <(printf '%s\n' "${!installed[@]}" | LC_ALL=C sort | awk 'NF')
     (( ${#installed[@]} )) || echo 'No installed tools found in configured locations.'
 }
 
-# `toolshed update DELAY_DAYS` installs the newest eligible recorded version of each installed tool and records it;
+# `toolshed update DELAY_DAYS` installs the default version (as of TOOLSHED_AS_OF or a release's time) of each installed,
+# unpinned tool and records it, also when that moves a tool back;
 # `toolshed discover` looks for new releases of each installed tool. NVM goes first; failures make the result 1.
 shed_run() {
-    local command=$1 delay=${2:-0} name version known found errors staging status failures=0
+    local command=$1 delay=${2:-0} name version known found errors staging status pin failures=0
     detect_installed
     (( ${#installed[@]} )) || echo 'No installed tools found in configured locations.'
     stage_directory staging
@@ -211,6 +214,11 @@ shed_run() {
             continue
         fi
         tool_settings "$name"
+        if [[ $command == update && $(pinned_record "$name") ]]; then
+            pin=$(pinned_record "$name")
+            echo "$name: pinned to ${pin%%|*} (${pin#*|}); skipped"
+            continue
+        fi
         if [[ $command == update ]]; then
             known=$(target_version "$delay")
             if [[ -z $known ]]; then
@@ -219,7 +227,6 @@ shed_run() {
                 continue
             fi
             case $(version_status "$version" "$known") in
-                newer) echo "$name: $version is newer than recorded $known; unchanged"; continue ;;
                 no) # Already there: record an installation from before bookkeeping without reinstalling it.
                     if [[ $(installed_record "$name") != "$known" ]] && ! record_install "$name" "$known" detected; then
                         echo "$name: could not record $known" >&2
@@ -235,7 +242,7 @@ shed_run() {
             fi
             echo "$name: installing $known..."
             status=0
-            found=$(TOOLSHED_OVERRIDE_TOOL_VERSION=$known TOOLSHED_INSTALL_SELECTION=update \
+            found=$(TOOLSHED_OVERRIDE_TOOL_VERSION=$known TOOLSHED_INSTALL_SELECTION=update TOOLSHED_FORCE_UPDATE=1 \
                 "$toolshed_root/lib/install-tool.sh" "$name" 2> "$staging/errors") || status=$?
         else
             if [[ ${tool[discover]:-} == none ]]; then

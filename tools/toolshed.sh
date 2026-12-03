@@ -10,9 +10,12 @@ tool_install() {
     local target="$toolshed_root/bin/toolshed" link="$TOOLSHED_BIN_DIR/toolshed" old="$TOOLSHED_BIN_DIR/shed"
     (( $# == 0 )) || _installer_fail 'Unexpected installer arguments.'
     [[ -x $target ]] || _installer_fail "Missing executable: $target"
-    if [[ -e $link || -L $link ]]; then
-        [[ -L $link && $(readlink -- "$link") == "$target" ]] ||
-            _installer_fail "Destination already exists: $link"
+    if [[ -L $link && $(readlink -- "$link") != "$target" ]]; then
+        # Another checkout or release: replace its link only when asked to.
+        [[ ${TOOLSHED_FORCE_UPDATE:-} == 1 ]] ||
+            _installer_fail "$link links to $(readlink -- "$link"); run toolshed install --force-update toolshed to replace it."
+    elif [[ -e $link && ! -L $link ]]; then
+        _installer_fail "Destination already exists: $link"
     fi
     install_symlink "$target" toolshed
     # The command was called shed before; drop only our own old link, never another shed (a hex editor of that name exists).

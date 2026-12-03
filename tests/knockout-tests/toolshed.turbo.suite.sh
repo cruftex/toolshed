@@ -60,9 +60,9 @@ t_version_in_reads_jep322_versions() {
 }
 
 t_version_status_compares_numerically() {
-    echo "# update status: yes, no, newer or unknown, comparing version parts as numbers"
+    echo "# update status: yes when the versions differ in either direction, no, or unknown"
     assert_eq "$(version_status 1.9.0 1.10.0)" yes older
-    assert_eq "$(version_status 1.10.0 1.9.0)" newer newer
+    assert_eq "$(version_status 1.10.0 1.9.0)" yes newer
     assert_eq "$(version_status 2.0.0 2.0.0)" no same
     assert_eq "$(version_status '?' 2.0.0)" unknown unreadable
     assert_eq "$(version_status 2.0.0 '')" unknown unavailable
@@ -129,10 +129,13 @@ t_default_version_respects_delay_and_current() {
 }
 
 t_select_tool_version() {
-    echo "# the override wins and must be valid; without records there is no default"
+    echo "# the override wins and must be valid; the delay is optional; without records there is no default"
     setup_shed
     tool_settings demo
-    assert_eq "$(select_tool_version)" 1.2.10 default
+    assert_eq "$(select_tool_version)" 1.3.0 'default: no delay'
+    assert_eq "$(TOOLSHED_DELAY_DAYS=8 select_tool_version)" 1.2.10 'with a delay'
+    ! (TOOLSHED_DELAY_DAYS=-1 select_tool_version) 2>/dev/null || fail 'negative delay accepted'
+    ! (TOOLSHED_DELAY_DAYS=x select_tool_version) 2>/dev/null || fail 'invalid delay accepted'
     assert_eq "$(TOOLSHED_OVERRIDE_TOOL_VERSION=1.2.9 select_tool_version)" 1.2.9 override
     ! (TOOLSHED_OVERRIDE_TOOL_VERSION=latest select_tool_version) 2>/dev/null || fail 'invalid override accepted'
     tool[selected]=1.2.9
@@ -269,13 +272,13 @@ t_available_reports_versions() {
     rm -- "$repo/tools/multi.sh"
     local header='TOOL         DEFAULT          INSTALLED        RECORDED VERSIONS'
     assert_eq "$(shed_available)" "$header
-demo         1.2.10           -                3" absent
+demo         1.3.0            -                3" absent
     script "$case_dir/bin/demo" 'echo 1.2.8'
     assert_eq "$(shed_available)" "$header
-demo         1.2.10           1.2.8            3" installed
+demo         1.3.0            1.2.8            3" installed
     script "$case_dir/bin/demo" 'echo no version'
-    assert_eq "$(shed_available)" "$header
-demo         1.2.10           ?                3" unreadable
+    assert_eq "$(TOOLSHED_DELAY_DAYS=8 shed_available)" "$header
+demo         1.2.10           ?                3" 'unreadable, delayed'
 }
 
 t_readme_catalog_groups_all_descriptors() {
@@ -343,7 +346,7 @@ t_repository_tools_have_a_default() {
     platform_string() { echo linux-x64; }
     while IFS= read -r name; do
         tool_settings "$name"
-        [[ $(default_version "$default_delay_days") ]] || fail "$name: no recorded default"
+        [[ $(default_version "$(delay_days)") ]] || fail "$name: no recorded default"
     done < <(versioned_tool_names)
 }
 
@@ -352,6 +355,70 @@ t_repository_component_alias() {
     toolshed_root=$repository
     record_location codex-code-mode-host 1.0.0/linux-x64
     assert_eq "${record_table##*/}|$record_artifact" 'codex.psv|host/linux-x64/archive/tar.gz' alias
+}
+
+t_install_guard_replaces_another_version_only_when_forced() {
+    echo "# install keeps or repairs the installed version; another one, older, newer or unknown, needs --force-update"
+    local status
+    setup_shed
+    tool_settings demo
+    check() { # INSTALLED SELECTED FORCE -> exit status of check_install_allowed
+        ( stub_version=$1; detect_version() { printf "%s" "$stub_version"; }
+          TOOLSHED_FORCE_UPDATE=$3 check_install_allowed demo "$2" ) 2>/dev/null
+    }
+    check '' 1.2.10 '' || fail 'fresh install refused'
+    check 1.2.10 1.2.10 '' || fail 'repair refused'
+    check 1.2.9 1.2.10 '' && fail 'older installation replaced without the flag'
+    check 1.2.9 1.2.10 1 || fail 'forced update refused'
+    check 1.3.0 1.2.10 '' && fail 'newer installation replaced without the flag'
+    check 1.3.0 1.2.10 1 || fail 'forced downgrade refused'
+    check '?' 1.2.10 '' && fail 'unknown installation replaced without the flag'
+    check '?' 1.2.10 1 || fail 'forced replacement of an unknown installation refused'
+    status=0
+    ( detect_version() { echo 1.3.0; }; check_install_allowed demo 1.2.10 demo@1.2.10 ) 2> "$case_dir/err" || status=$?
+    (( status )) && grep -qF 'demo 1.3.0 is installed; run toolshed install --force-update demo@1.2.10 to replace it with 1.2.10' \
+        "$case_dir/err" || fail "message: $(< "$case_dir/err")"
+}
+
+t_reference_time_from_as_of_or_release() {
+    echo "# defaults are chosen as of --as-of, else a release's VERSION time, else now"
+    setup_shed
+    assert_eq "$(reference_time)" '' checkout
+    printf '2026.11.19.08\n' > "$repo/VERSION"
+    assert_eq "$(reference_time)" 2026-11-19T08:00:00Z release
+    printf '2026.11.19.08-dirty\n' > "$repo/VERSION"
+    assert_eq "$(reference_time)" 2026-11-19T08:00:00Z 'dirty release'
+    assert_eq "$(TOOLSHED_AS_OF='2026-11-02 13:00' reference_time)" 2026-11-02T13:00:00Z 'as-of wins'
+    (TOOLSHED_AS_OF=garbage reference_time) 2>/dev/null && fail 'invalid time accepted'
+    true
+}
+
+t_default_version_as_of() {
+    echo "# as of T: the delay counts back from T, and versions found after T or without a time do not exist"
+    setup_shed
+    tool_settings demo
+    assert_eq "$(TOOLSHED_AS_OF=2026-11-30 default_version 8)" 1.2.10 'settled by T'
+    assert_eq "$(TOOLSHED_AS_OF=2026-11-20 default_version 8)" 1.2.9 '1.2.10 too new at T'
+    assert_eq "$(TOOLSHED_AS_OF=2026-11-20 default_version 0)" 1.2.10 'no delay'
+    assert_eq "$(TOOLSHED_AS_OF=2026-11-20 default_version 0 1.3.0)" 1.2.10 'unstamped installed version ignored'
+    assert_eq "$(TOOLSHED_AS_OF=2026-11-05 default_version 8)" 1.2.9 'none settled: oldest known at T'
+    assert_eq "$(TOOLSHED_AS_OF=2026-10-01 default_version 0)" '' 'nothing known at T'
+    printf '2026.11.20.00\n' > "$repo/VERSION"
+    assert_eq "$(default_version 8)" 1.2.9 'release time'
+    local status=0 output
+    output=$(TOOLSHED_AS_OF=2026-10-01 select_tool_version 2>&1) || status=$?
+    (( status )) && [[ $output == *'as of 2026-10-01T00:00:00Z'* ]] || fail "no version as of T: $output"
+}
+
+t_pins_are_recorded_in_state() {
+    echo "# record_pin writes VERSION|SELECTION atomically; pinned_record reads it back"
+    setup_shed
+    assert_eq "$(pinned_record demo)" '' 'not pinned'
+    record_pin demo 1.2.9 version
+    assert_eq "$(pinned_record demo)" '1.2.9|version' pinned
+    record_pin demo 1.2.10 as-of=2026-11-20T00:00:00Z
+    assert_eq "$(< "$TOOLSHED_STATE_DIR/pinned/demo")" '1.2.10|as-of=2026-11-20T00:00:00Z' replaced
+    [[ -z $(find "$TOOLSHED_STATE_DIR/pinned" -name '.*') ]] || fail 'temporary file left'
 }
 
 testsuite_main "$@"

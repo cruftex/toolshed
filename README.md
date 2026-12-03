@@ -100,7 +100,8 @@ Install tools with `toolshed install`; for example:
 
 ```bash
 toolshed install bun kubectl
-TOOLSHED_OVERRIDE_TOOL_VERSION=3.9.16 toolshed install maven39
+toolshed install maven39@3.9.16
+toolshed install --as-of 2026-11-20 kubectl
 ```
 
 Each tool is described by a single file, `tools/<tool>.sh`: a few `key=value`
@@ -112,19 +113,33 @@ run `./update-readme.sh` to refresh the overview.
 Java, Maven, Maven Daemon, Bun, Codex, Node, NVM, Go, kubectl, Helm, kind, clusterctl, and the controller and release tools currently support Linux
 x86_64 with glibc. Claude also supports Linux arm64 with glibc; Vegeta supports
 Linux and macOS on x86_64 and arm64. Installers reject unsupported platforms.
-Set `TOOLSHED_OVERRIDE_TOOL_VERSION` for a single installer invocation to select
-a recorded version other than the default; availability depends on the platform.
+Use `TOOL@VERSION` to select a recorded version other than the default (`TOOLSHED_OVERRIDE_TOOL_VERSION` does the
+same for scripts); availability depends on the platform.
 
 ## Default versions and install records
 
-There are no per-tool pin files. Without `TOOLSHED_OVERRIDE_TOOL_VERSION`, `toolshed install` takes the newest version
-in `metadata/artifacts/` that is complete for the current platform and was discovered at least eight days ago; if
-none is that old, it takes the oldest recorded version. A given commit of this checkout therefore always installs
-the same versions, and new releases become the default eight days after discovery records them.
+By default `toolshed install` takes the newest version in `metadata/artifacts/` that is complete for the current
+platform. A delay is optional: with `--delay-days DAYS` (on `install` and `update`), or `TOOLSHED_DELAY_DAYS` set in
+`env` for every command, only versions discovered at least that many days ago count, and if none is that old, the
+oldest recorded version is taken. New releases then become the default that many days after discovery records them.
+
+You can select versions in three ways:
+
+- **A version:** `toolshed install yq@4.50.0` (or `TOOLSHED_OVERRIDE_TOOL_VERSION=4.50.0` for one tool).
+- **A Toolshed release:** a release chooses its defaults as of its own commit time (its `VERSION`), so running
+  an older release installs the versions that were the default then, whenever you run it. A checkout uses now.
+- **A timestamp:** `toolshed install --as-of 2026-11-20 yq` takes the version that was the default at that time:
+  only versions discovered by then count, and a delay counts back from it. `toolshed update --as-of TIME`
+  moves all unpinned tools to their versions as of that time.
+
+A version selected with `@VERSION`, `--as-of` or `TOOLSHED_OVERRIDE_TOOL_VERSION` is pinned in
+`TOOLSHED_STATE_DIR/pinned/<tool>`: `toolshed update` skips the tool, and `toolshed installed` shows `pinned`. Installing
+it again without a selection (`toolshed install --force-update TOOL`) removes the pin. The checkout is never changed.
 
 Each successful install is recorded outside the checkout, in `TOOLSHED_STATE_DIR` (default
 `~/.local/state/toolshed`): `installed/<tool>` holds the installed version, and `install.log` gets a
-`time|tool|version|platform|selection|result` line, where `selection` is `default`, `override`, `update` or
+`time|tool|version|platform|selection|result` line, where `selection` is `default`, `version` (`TOOL@VERSION`),
+`override`, `as-of=TIME`, `update`, `dependency` (installed by another tool's installer, such as NVM for Node) or
 `detected` (an installation from before these records, adopted by `toolshed update`) and `result` is `installed` or
 `failed`. `toolshed log [TOOL]` prints the log; `toolshed installed` shows the recorded version next to the detected one.
 
@@ -218,12 +233,18 @@ into `TOOLSHED_BIN_DIR`; `jfrconv` needs a `java` on the `PATH`. To load the age
 
 ## Managing installed tools
 
-- `toolshed installed` shows installed versions and whether a newer release is
-  recorded for the current platform. It checks configured locations offline.
-- `toolshed update` updates installed tools to the newest compatible version recorded
-  at least eight days ago and records each installation (see above); the checkout
-  is not modified. Use `toolshed update --delay-days 0` for immediate uptake or specify
-  another number of days. The installed version remains eligible, including for repairs.
+- `toolshed install TOOL` installs the selected version, or repairs it when it is already installed. It does not
+  replace a different installed version, newer, older or unknown: `toolshed install --force-update TOOL[@VERSION]`
+  does, so it updates or downgrades. For `toolshed` itself, `--force-update` replaces a link to another checkout
+  or release.
+
+- `toolshed installed` shows installed versions and whether they differ from the
+  default for the current platform, or are pinned. It checks configured locations offline.
+- `toolshed update` moves each installed, unpinned tool to its default version (see above) and records each
+  installation; the checkout is not modified. Use `toolshed update --delay-days DAYS` to take only releases known
+  for that many days (`--delay-days 0` overrides a delay set in `env`). With a delay, the installed version remains
+  eligible, including for repairs. With `--as-of TIME` (or
+  from a release) tools can also move back to an older version.
 - `toolshed discover` first pulls the checkout's upstream changes using a fast-forward
   only pull, then checks the internet for releases, verifies and caches them,
   and records their metadata. It does not install them; tools
@@ -235,8 +256,8 @@ platform. The IP is the network peer reported by curl; when a proxy is used it
 may identify the proxy rather than the publisher. Missing values are recorded as
 null. Update eligibility reads discovery times from `metadata/artifacts/` rather
 than provenance. Existing entries without a recorded time are
-not eligible for delayed updates until rediscovered; `--delay-days 0` permits
-them immediately. Tools without discovery keep their existing recorded versions.
+not eligible for delayed updates until rediscovered; without a delay they are
+eligible immediately. Tools without discovery keep their existing recorded versions.
 When a verified rediscovery fills a missing peer address or effective URL, its
 observation time is recorded separately; it does not change an existing discovery time.
 Backfilled entries marked `timestamp_source: cache_mtime` use the verified local
@@ -250,11 +271,32 @@ Git metadata. Run `./prepare-nvm-git.sh` first to prepare the default NVM archiv
 from the Git mirror; installers use that verified archive offline.
 Update commands can change the selected `mvn` link.
 
+## Releases
+
+A release is an install-only snapshot of a commit: the `toolshed` command, the library it needs for
+installs, the tool descriptors, `metadata/artifacts/` and `metadata/license/`. Discovery, provenance,
+tests and CI stay in the Git repository, so `toolshed discover` needs a checkout.
+Releases are named after the commit time in UTC, `YYYY.MM.DD.HH`; `toolshed version` prints it. In a checkout
+it prints the same followed by the short commit hash, e.g. `2026.12.03.14-4c44852`, and `-dirty` for uncommitted changes.
+
+```bash
+sha256sum -c toolshed-2026.12.03.14.tar.gz.sha256
+tar -xzf toolshed-2026.12.03.14.tar.gz
+toolshed-2026.12.03.14/bin/toolshed install toolshed yq
+```
+
+To move to a newer release, unpack it and run its `bin/toolshed install --force-update toolshed`.
+
+Build one from a clean checkout with `./build.sh`; it writes `output/toolshed-<version>.tar.gz` and its
+`.sha256`. The same commit builds the same bytes. `./build.sh --dirty` tries a build from the working tree
+without committing; its result is marked `-dirty`.
+
 ## Configuration and updates
 
 Edit `env` to configure the download cache (default
 `~/.cache/toolshed/downloads`), executable directory (`~/.local/bin`), package
-directory (`~/opt`), install records (`~/.local/state/toolshed`), NVM directory, NVM Git cache, and Claude settings file.
+directory (`~/opt`), install records (`~/.local/state/toolshed`), NVM directory, NVM Git cache, Claude settings file, and the optional
+default delay before new releases are used (`TOOLSHED_DELAY_DAYS`, 0).
 The values in `env` are defaults: an exported, non-empty `TOOLSHED_*` variable overrides them, for example
 `TOOLSHED_BIN_DIR=/tmp/bin toolshed install yq`. Child installers started by `toolshed update` inherit the same overrides.
 The tests drop exported `TOOLSHED_*` variables so they never touch the configured directories.
