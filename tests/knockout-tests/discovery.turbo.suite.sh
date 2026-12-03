@@ -1,0 +1,154 @@
+#!/usr/bin/env bash
+# Unit tests for release-line discovery: node_latest, the Composer descriptor and TOOL@VERSION (lib/update.sh).
+set -euo pipefail
+source <(knockout.sh fn-suite)
+source "$TESTSUITE_DIR/../../lib/update.sh"
+source "$TESTSUITE_DIR/lib/helpers.sh"
+sources="$TESTSUITE_DIR/../.."
+sum16=$(printf 'a%.0s' {1..64})
+sum22=$(printf 'b%.0s' {1..64})
+sum22old=$(printf 'c%.0s' {1..64})
+
+# Serve the publisher files from $case_dir/web, keyed by URL without https://; anything else fails.
+_installer_download() {
+    local file="$case_dir/web/${1#https://}"
+    [[ -f $file ]] || { printf 'unexpected download: %s\n' "$1" >&2; return 1; }
+    cp -- "$file" "$2"
+}
+
+# Publish URL (without https://) with CONTENT.
+publish() {
+    mkdir -p -- "$case_dir/web/$(dirname -- "$1")"
+    printf '%s' "$2" > "$case_dir/web/$1"
+}
+
+# setup_repo with the real descriptor of TOOL, loaded, and the discovery state discover_tool provides.
+setup_discovery() {
+    setup_repo
+    cp -- "$sources/tools/$1.sh" "$repo/tools/"
+    TOOLSHED_OPT_DIR="$case_dir/opt"
+    load_tool "$1"
+    declare -gA discovered=() discovered_url=()
+    stage_directory staging
+    version='' checksum='' provenance_url='' provenance_peer=''
+}
+
+# A release index with 16.20.2, 22.23.4 and 22.23.5 and their checksum files.
+publish_node() {
+    publish nodejs.org/dist/index.json \
+        '[{"version":"v24.1.0"},{"version":"v22.23.5"},{"version":"v22.23.4"},{"version":"v16.20.2"},{"version":"v22.9.0-rc.1"}]'
+    publish nodejs.org/dist/v22.23.5/SHASUMS256.txt "$sum22  node-v22.23.5-linux-x64.tar.gz
+$(printf 'd%.0s' {1..64})  node-v22.23.5-linux-arm64.tar.gz
+"
+    publish nodejs.org/dist/v22.23.4/SHASUMS256.txt "$sum22old  node-v22.23.4-linux-x64.tar.gz
+"
+    publish nodejs.org/dist/v16.20.2/SHASUMS256.txt "$sum16  node-v16.20.2-linux-x64.tar.gz
+"
+}
+
+t_node_latest_picks_the_newest_of_its_line() {
+    echo "# node_latest takes the newest release of its line and that archive's SHA-256 from SHASUMS256.txt"
+    setup_discovery node22
+    publish_node
+    node_latest 22 "$staging"
+    assert_eq "$version" 22.23.5 version
+    assert_eq "${discovered[linux-x64]}" "$sum22" checksum
+    assert_eq "$provenance_url" https://nodejs.org/dist/v22.23.5/SHASUMS256.txt provenance
+}
+
+t_node_latest_takes_a_requested_version() {
+    echo "# a requested version (discover node22@22.23.4) is used when the index lists it"
+    setup_discovery node22
+    publish_node
+    TOOLSHED_DISCOVER_VERSION=22.23.4 node_latest 22 "$staging"
+    assert_eq "$version" 22.23.4 version
+    assert_eq "${discovered[linux-x64]}" "$sum22old" checksum
+    local error
+    error=$( (TOOLSHED_DISCOVER_VERSION=22.23.3 node_latest 22 "$staging") 2>&1) && fail 'unlisted version accepted'
+    [[ $error == *'Node.js 22.23.3 is not in the release index'* ]] || fail "unexpected error: $error"
+    error=$( (TOOLSHED_DISCOVER_VERSION=16.20.2 node_latest 22 "$staging") 2>&1) && fail 'other line accepted'
+    [[ $error == *'Invalid node22 version: 16.20.2'* ]] || fail "unexpected error: $error"
+}
+
+t_node_latest_does_not_go_back() {
+    echo "# without a requested version, an index older than the recorded release is refused"
+    setup_discovery node16
+    publish_node
+    printf 'version|artifact|sha256|discovered_at\n16.20.3|/linux-x64/archive/tar.gz|%s|\n' "$sum16" \
+        > "$repo/metadata/artifacts/node16.psv"
+    local error
+    error=$( (node_latest 16 "$staging") 2>&1) && fail 'older release accepted'
+    [[ $error == *'would go back from recorded Node.js 16.20.3'* ]] || fail "unexpected error: $error"
+}
+
+t_node_latest_requires_a_valid_checksum() {
+    echo "# a missing or malformed SHASUMS256.txt line fails discovery"
+    setup_discovery node16
+    publish_node
+    publish nodejs.org/dist/v16.20.2/SHASUMS256.txt "XYZ  node-v16.20.2-linux-x64.tar.gz
+"
+    ! (node_latest 16 "$staging") 2>/dev/null || fail 'malformed checksum accepted'
+    publish nodejs.org/dist/v16.20.2/SHASUMS256.txt "$sum16  node-v16.20.2-linux-x64.tar.xz
+"
+    ! (node_latest 16 "$staging") 2>/dev/null || fail 'missing checksum accepted'
+}
+
+t_requested_version_needs_support() {
+    echo "# TOOL@VERSION discovery is refused for tools without discover_version=yes"
+    setup_repo
+    load_tool demo
+    local error
+    error=$( (TOOLSHED_DISCOVER_VERSION=1.2.9 requested_discovery_version) 2>&1) && fail 'accepted'
+    [[ $error == *'demo discovery cannot select a version'* ]] || fail "unexpected error: $error"
+    assert_eq "$(requested_discovery_version)" '' 'latest without a request'
+}
+
+# The Composer channel list, a phar and its .sha256sum; verify_gpg_signature is stubbed to record its arguments.
+setup_composer() {
+    setup_discovery composer
+    publish getcomposer.org/versions \
+        '{"2":[{"version":"2.11.3","lts":false},{"version":"2.2.33","lts":true}],"2.2":[{"version":"2.2.33","lts":true}]}'
+    publish getcomposer.org/download/2.11.3/composer.phar $'#!/usr/bin/env php\n<?php const VERSION = \'2.11.3\';\n'
+    publish getcomposer.org/download/2.11.3/composer.phar.asc signature
+    publish "${tool[key_url]#https://}" key
+    phar_sum=$(sha256sum < "$case_dir/web/getcomposer.org/download/2.11.3/composer.phar")
+    phar_sum=${phar_sum%% *}
+    publish getcomposer.org/download/2.11.3/composer.phar.sha256sum "$phar_sum  composer.phar"
+    verify_gpg_signature() {
+        printf '%s|%s\n' "${1##*/}" "$4" > "$case_dir/gpg"
+    }
+}
+
+t_composer_latest_is_signed_and_matches_its_checksum() {
+    echo "# Composer discovery takes the maintained 2.x release, checks the signature and the published SHA-256"
+    setup_composer
+    tool_latest "$staging"
+    assert_eq "$version" 2.11.3 version
+    assert_eq "${discovered[linux-x64]}" "$phar_sum" checksum
+    assert_eq "$(< "$case_dir/gpg")" "composer.phar|161DFBE342889F01DDAC4E61CBB3D576F2A0946F" signature
+    assert_eq "$provenance_url" https://getcomposer.org/download/2.11.3/composer.phar.sha256sum provenance
+}
+
+t_composer_rejects_a_mismatching_checksum_or_signature() {
+    echo "# a published SHA-256 that differs from the signed phar, or a bad signature, fails discovery"
+    setup_composer
+    publish getcomposer.org/download/2.11.3/composer.phar.sha256sum "$(printf 'e%.0s' {1..64})  composer.phar"
+    local error
+    error=$( (tool_latest "$staging") 2>&1) && fail 'mismatch accepted'
+    [[ $error == *'does not match its published SHA-256'* ]] || fail "unexpected error: $error"
+    verify_gpg_signature() { _installer_fail 'bad signature'; }
+    ! (tool_latest "$staging") 2>/dev/null || fail 'bad signature accepted'
+}
+
+t_composer_validation_without_php() {
+    echo "# without PHP, validation checks the PHP entry point and the declared version"
+    setup_composer
+    local phar="$case_dir/web/getcomposer.org/download/2.11.3/composer.phar"
+    command() { [[ $1 == -v && $2 == php ]] && return 1; builtin command "$@"; }
+    tool_validate "$phar" 2.11.3 || fail 'valid phar rejected'
+    ! tool_validate "$phar" 2.11.4 || fail 'other version accepted'
+    printf '#!/bin/sh\nconst VERSION = %s;\n' "'2.11.3'" > "$case_dir/other"
+    ! tool_validate "$case_dir/other" 2.11.3 || fail 'non-PHP entry point accepted'
+}
+
+testsuite_main "$@"

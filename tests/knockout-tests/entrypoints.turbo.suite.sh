@@ -103,6 +103,30 @@ t_build_creates_install_only_release() {
     cmp -s -- "$case_dir/first.tar.gz" "$clone/output/$name.tar.gz" || fail 'build is not reproducible'
 }
 
+t_build_prunes_only_tools_with_release_versions() {
+    echo "# a release keeps every recorded version, except the newest release_versions of tools that set it"
+    local name=toolshed-2026.11.19.08 output version
+    release_clone
+    cd -- "$case_dir"
+    printf 'kind=bin\nrelease_versions=2\n' > "$clone/tools/fast.sh"
+    printf 'kind=bin\n' > "$clone/tools/slow.sh"
+    for table in fast slow; do
+        printf 'version|artifact|sha256|discovered_at\n' > "$clone/metadata/artifacts/$table.psv"
+        for version in 1.9.0 1.10.0 1.2.0 1.3.0; do
+            printf '%s|/linux-x64/binary|%s|\n' "$version" "$(printf 'f%.0s' {1..64})" >> "$clone/metadata/artifacts/$table.psv"
+        done
+    done
+    git -C "$clone" add -A
+    GIT_COMMITTER_DATE='2026-11-19T10:59:00+02:00' git -C "$clone" -c user.name=t -c user.email=t@example.invalid \
+        commit -q -m tables
+    output=$(HOME="$case_dir/home" "$clone/build.sh" 2>&1) || fail "build failed: $output"
+    [[ $output == *'fast.psv: 4 -> 2 versions'* && $output != *slow.psv* ]] || fail "unexpected pruning: $output"
+    assert_eq "$(tar -xzOf "$clone/output/$name.tar.gz" "$name/metadata/artifacts/fast.psv" | awk -F'|' 'NR > 1 {print $1}' |
+        paste -sd' ')" '1.9.0 1.10.0' 'pruned table'
+    assert_eq "$(tar -xzOf "$clone/output/$name.tar.gz" "$name/metadata/artifacts/slow.psv" | awk 'NR > 1' | wc -l)" 4 \
+        'complete table'
+}
+
 t_build_refuses_changes_unless_dirty() {
     echo "# build.sh refuses uncommitted changes; --dirty takes the working tree and marks the result"
     local output status=0 name=toolshed-2026.11.19.08-dirty

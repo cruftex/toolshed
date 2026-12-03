@@ -6,6 +6,7 @@
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 source "$root/lib/install.sh"
+source "$root/lib/tool.sh"
 toolshed_init
 _installer_require git tar gzip zstd sha256sum
 
@@ -24,9 +25,6 @@ release_patterns=(
     'metadata/artifacts/*.psv' 'metadata/license/*.name.txt' metadata/nvm.sh
 )
 
-# Versions of each artifact table a release keeps: the newest, by version order. The checkout keeps all of them; a
-# release line that must stay installable gets its own descriptor (like java25 and java8), not old rows in one table.
-release_versions=3
 
 in_release() {
     local pattern
@@ -86,8 +84,15 @@ while IFS= read -r path; do
 done <<< "$candidates"
 [[ -s $staging/files ]] || _installer_fail 'No release files selected.'
 tar -C "$source_dir" -cf - -T "$staging/files" | tar -C "$staging/$name" -xf -
-for path in "$staging/$name"/metadata/artifacts/*.psv; do
-    prune_versions "$path" "$release_versions"
+# A release keeps every recorded version, so build-tool pins stay installable with newer releases. Fast-moving tools
+# set `release_versions=N` in their descriptor: the release keeps only the newest N versions of their table.
+for path in "$staging/$name"/tools/*.sh; do
+    keep=$(descriptor_value "$path" release_versions '')
+    [[ $keep ]] || continue
+    [[ $keep =~ ^[1-9][0-9]*$ ]] || _installer_fail "Invalid release_versions in ${path##*/}: $keep"
+    table=$(descriptor_value "$path" table "$(basename -- "$path" .sh)")
+    [[ ! -f $staging/$name/metadata/artifacts/$table.psv ]] ||
+        prune_versions "$staging/$name/metadata/artifacts/$table.psv" "$keep"
 done
 prune_license_names "$staging/$name"
 for path in bin/toolshed lib/install-tool.sh env 'metadata/artifacts/claude.psv'; do

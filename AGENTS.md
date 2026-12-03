@@ -80,9 +80,10 @@ use repository-recorded verification metadata.
   where the tool goes: `bin` (one executable into `TOOLSHED_BIN_DIR`), `opt` (multi-file
   package in `$TOOLSHED_OPT_DIR/<tool>/<version>/` with linked entry points), or `scripted`
   (`tool_install`/`tool_discover` hooks do the work). Other keys: `repo`, `tag`, `url`,
-  `asset`, `member`, `archive`, `root`, `home`, `links`, `executable`, `version_args`,
+  `asset`, `member`, `archive`, `root`, `home`, `links`, `default_links`, `executable`, `version_args`,
   `version_env`, `version_match`, `checksum`, `license`, `license_file`, `table`,
   `components`, `platforms`, `platform_names`, `version_prefix`, `version_scheme`, `detect`, `discover`,
+  `discover_version`, `release_versions`,
   `category`, `description`, `tags`, `strategy`. Use `strategy` to describe the destination of scripted installs. For bin and opt tools, the catalog derives the scheme from kind, home, and links.
   Each descriptor supplies one purpose category, a one-sentence description,
   and space-separated lowercase tags for the README catalog. Refresh it with `./update-readme.sh`. Hooks: `tool_validate`, `tool_prepare`, `tool_vars`, `tool_before_install`,
@@ -148,8 +149,27 @@ use repository-recorded verification metadata.
 | Oracle Java | 25.0.5 | Linux x86_64, glibc | `tools/oracle-java25.sh` |
 | Eclipse Temurin Java | 8.0.514 (8u514-b01) | Linux x86_64, glibc | `tools/java8.sh` |
 | h2load (nghttp2, built from source) | 1.71.0 | Linux x86_64, glibc | `tools/h2load.sh` |
+| Node.js 16 | 16.20.2 | Linux x86_64, glibc | `tools/node16.sh` |
+| Node.js 22 | 22.23.4, 22.23.5 | Linux x86_64, glibc | `tools/node22.sh` |
+| Composer | 2.11.3 | Linux x86_64, glibc (needs PHP) | `tools/composer.sh` |
 
 Bun's `bunx` entry point is a relative symlink to the `bun` executable.
+
+## Default links
+
+Commands that several release lines provide (`node`/`npm`/`npx` of node16 and node22, `mvn` of maven39 and maven310)
+go in `default_links`; each line's own command (`node16`, `mvn39`) goes in `links`. `claim_default_link`
+(`lib/tool.sh`) gives a shared command to the first line installed and records the owner in
+`TOOLSHED_STATE_DIR/defaults/<command>`; only `toolshed install --default TOOL` (`TOOLSHED_INSTALL_DEFAULT`, ignored for
+dependencies and `toolshed update`) moves it. Never replace a file or link Toolshed did not install without `--default`.
+
+## Discovering a specific version
+
+`toolshed discover TOOL@VERSION` (`TOOLSHED_DISCOVER_VERSION`, read with `requested_discovery_version` in
+`lib/update.sh`) records an older or skipped release, for example one a build still pins. Only descriptors with
+`discover_version=yes` accept it, and their `tool_latest` must verify that the publisher lists that version.
+Node lines use `node_latest` (nodejs.org's `index.json` and the release's `SHASUMS256.txt`); Composer checks the
+Packagist GPG signature (fingerprint `161DFBE342889F01DDAC4E61CBB3D576F2A0946F`) and the published `.sha256sum`.
 
 ## Install guard
 
@@ -164,8 +184,8 @@ commit time in UTC; `--dirty` builds from the working tree, marked `-dirty`. In 
 plus `-<short hash>` (and `-dirty`). Its explicit allow-list
 (`release_patterns`) leaves out discovery (`lib/update.sh`, `lib/provenance.sh`, `lib/discover-tool.sh`,
 `lib/artifact_metadata.py`), provenance, license texts (only `metadata/license/*.name.txt` ships), tests and CI; add a file there only when installs need it.
-A release keeps only the newest `release_versions` (3) versions of each artifact table, by version order; the
-checkout keeps all. Decision: count per tool, not per release line. A line that must stay installable gets its own
+A release keeps every recorded version, so build-tool pins stay installable with newer releases; only tools whose
+descriptor sets `release_versions=N` (claude and codex: 3) keep their newest N versions, by version order. Decision: count per tool, not per release line. A line that must stay installable gets its own
 descriptor and table, like `java25` and `java8`, rather than old rows in one tool's table.
 
 ## Validation

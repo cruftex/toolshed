@@ -287,23 +287,77 @@ stage_tool_executable() {
     esac
 }
 
-# Link entries TARGET[=NAME] into TOOLSHED_BIN_DIR; targets are relative to BASE, globs pick executables.
+# Link entries TARGET[=NAME] of `links` into TOOLSHED_BIN_DIR, then claim the `default_links` entries
+# (claim_default_link); targets are relative to BASE, globs pick executables. Names another line keeps are reported once.
 link_tool_entries() {
-    local base=$1 entry target name path
-    local -a entries=()
-    read -ra entries <<< "${tool[links]:-}"
-    for entry in "${entries[@]}"; do
-        target=${entry%%=*}
-        name=${target##*/}
-        [[ $entry != *=* ]] || name=${entry#*=}
-        if [[ $target == *'*'* ]]; then
-            for path in "$base"/$target; do
-                [[ -f $path && -x $path ]] && install_symlink "$path" "${path##*/}"
-            done
-        else
-            install_symlink "${base:+$base/}$target" "$name"
-        fi
+    local base=$1 setting entry target name path owner=''
+    local -a entries=() held=()
+    for setting in links default_links; do
+        read -ra entries <<< "${tool[$setting]:-}"
+        for entry in "${entries[@]}"; do
+            target=${entry%%=*}
+            name=${target##*/}
+            [[ $entry != *=* ]] || name=${entry#*=}
+            if [[ $setting == links && $target == *'*'* ]]; then
+                for path in "$base"/$target; do
+                    [[ -f $path && -x $path ]] && install_symlink "$path" "${path##*/}"
+                done
+            elif [[ $setting == links ]]; then
+                install_symlink "${base:+$base/}$target" "$name"
+            elif ! claim_default_link "${base:+$base/}$target" "$name" "$base"; then
+                held+=("$name")
+                [[ $owner ]] || owner=$(default_link_owner "$name")
+            fi
+        done
     done
+    (( ${#held[@]} == 0 )) || printf '%s: %s kept by %s; run toolshed install --default %s to switch\n' \
+        "${tool[name]}" "$(IFS=,; printf '%s' "${held[*]}" | sed 's/,/, /g')" "${owner:-an existing file}" "${tool[name]}"
+}
+
+# Print the tool recorded in TOOLSHED_STATE_DIR as owning the default command NAME, or nothing.
+default_link_owner() {
+    local path="${TOOLSHED_STATE_DIR:-}/defaults/$1" owner=''
+    [[ -n ${TOOLSHED_STATE_DIR:-} && -f $path ]] || return 0
+    read -r owner < "$path" || true
+    printf '%s\n' "$owner"
+}
+
+# Record the loaded tool as the owner of the default command NAME; replaces the record atomically.
+record_default_owner() {
+    local name=$1 state=${TOOLSHED_STATE_DIR:?} temporary
+    mkdir -p -- "$state/defaults" || return
+    temporary=$(mktemp "$state/defaults/.$name.XXXXXXXX") || return
+    _installer_temp_dirs+=("$temporary")
+    printf '%s\n' "${tool[name]}" > "$temporary" && mv -f -- "$temporary" "$state/defaults/$name"
+}
+
+# Succeed when the existing link value CURRENT is one the loaded tool installed before its ownership was recorded:
+# TARGET itself, or the same entry in another version home next to BASE of this tool's line (version_prefix).
+default_link_adoptable() {
+    local current=$1 target=$2 base=$3 parent version
+    [[ $current == "$target" ]] && return 0
+    [[ $base ]] || return 1
+    parent=${base%/*}
+    [[ $current == "$parent"/*/"${target#"$base"/}" ]] || return 1
+    version=${current#"$parent"/}
+    version=${version%%/*}
+    version_valid "$version" && [[ $version == "${tool[version_prefix]:-}"* ]]
+}
+
+# Link TARGET as the shared command NAME (for example `node` of node16 and node22) when the loaded tool is its default
+# line: when nothing is at NAME yet (the first line installed becomes the default), when the tool already owns NAME,
+# when it is adoptable (default_link_adoptable) or with `toolshed install --default` (tool[take_default]). Record the
+# owner in TOOLSHED_STATE_DIR/defaults/NAME. Fail, changing nothing, when another tool or an unknown file keeps NAME.
+claim_default_link() {
+    local target=$1 name=$2 base=${3:-} path="$TOOLSHED_BIN_DIR/$2" owner current
+    owner=$(default_link_owner "$name")
+    if [[ ${tool[take_default]:-} != 1 && $owner != "${tool[name]}" ]] && [[ -e $path || -L $path ]]; then
+        [[ -z $owner && -L $path ]] || return 1
+        current=$(readlink -- "$path") && default_link_adoptable "$current" "$target" "$base" || return 1
+    fi
+    install_symlink "$target" "$name"
+    [[ $owner == "${tool[name]}" ]] || record_default_owner "$name" ||
+        _installer_fail "Cannot record ${tool[name]} as the default $name."
 }
 
 # Print the short license name recorded for VERSION of the loaded tool. Releases ship only the names, so the text's
@@ -332,13 +386,15 @@ check_install_allowed() {
     _installer_fail "$name $current is installed; run toolshed install --force-update $request to replace it with $version."
 }
 
-# Read the leading install options (--force-update, --as-of TIME, --delay-days DAYS) into the environment, so installs started by this
-# one see them too, and leave the rest in `install_args`.
+# Read the leading install options (--force-update, --default, --as-of TIME, --delay-days DAYS) into the environment,
+# so installs started by this one see them too, and leave the rest in `install_args`. `--default` only acts on the
+# tools named, not on their dependencies (install_tool).
 install_options() {
     install_args=()
     while (( $# )); do
         case $1 in
             --force-update) export TOOLSHED_FORCE_UPDATE=1; shift ;;
+            --default) export TOOLSHED_INSTALL_DEFAULT=1; shift ;;
             --as-of) (( $# > 1 )) || _installer_fail '--as-of needs a time.'
                 TOOLSHED_AS_OF=$(normalize_time "$2") || exit; export TOOLSHED_AS_OF; shift 2 ;;
             --as-of=*) TOOLSHED_AS_OF=$(normalize_time "${1#*=}") || exit; export TOOLSHED_AS_OF; shift ;;
@@ -379,6 +435,8 @@ install_tool() {
         elif [[ ${TOOLSHED_AS_OF:-} ]]; then selection="as-of=$(normalize_time "$TOOLSHED_AS_OF")"
         else selection=default; fi
     fi
+    # Only the tool named by the user takes its shared commands (`--default`); dependencies and updates never do.
+    if [[ ${TOOLSHED_INSTALL_DEFAULT:-} == 1 && -z $nested && $selection != update ]]; then tool[take_default]=1; fi
     export TOOLSHED_INSTALL_PARENT=${nested:-$name}
     # Hold the flow's messages until the installation is recorded, so a closed stdout cannot skip the record.
     output=$(mktemp "${TMPDIR:-/tmp}/toolshed-output.XXXXXXXX") || _installer_fail 'Cannot create a temporary file.'

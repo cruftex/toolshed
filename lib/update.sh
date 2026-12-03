@@ -8,7 +8,7 @@ source "$_installer_library_dir/provenance.sh"
 # Like toolshed_init, but ignore installer-only overrides and capture each download's peer and certificates.
 discovery_init() {
     toolshed_init
-    unset TOOLSHED_OVERRIDE_TOOL_VERSION
+    unset TOOLSHED_OVERRIDE_TOOL_VERSION TOOLSHED_DISCOVER_VERSION
     _toolshed_capture_peer=1
     _discovery_timestamp=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
 }
@@ -110,12 +110,24 @@ validate_discovered() {
     fi
 }
 
+# Print the version requested for discovery (`toolshed discover TOOL@VERSION`, TOOLSHED_DISCOVER_VERSION), or nothing
+# for the latest release. Only tools with discover_version=yes accept one; it must be valid and in the tool's line.
+requested_discovery_version() {
+    local version=${TOOLSHED_DISCOVER_VERSION:-}
+    [[ $version ]] || return 0
+    [[ ${tool[discover_version]:-} == yes ]] || _installer_fail "${tool[name]} discovery cannot select a version."
+    version_valid "$version" && [[ $version == "${tool[version_prefix]:-}"* ]] ||
+        _installer_fail "Invalid ${tool[name]} version: $version"
+    printf '%s\n' "$version"
+}
+
 # Find the latest release, verify and cache its downloads, and record checksums, license and provenance.
 discover_tool() {
     local name=$1 host platform url archive host_archive='' staging version checksum provenance_url provenance_peer
     local -a platforms=()
     load_tool "$name"
     [[ ${tool[discover]:-} != none ]] || _installer_fail "$name has no discovery."
+    requested_discovery_version > /dev/null
     if has_hook tool_discover; then
         tool_discover
         return
@@ -185,4 +197,43 @@ maven_latest() {
     discovered[linux-x64]=${actual%% *}
     provenance_url="$url.sha512"
     provenance_peer="$staging/checksum.peer"
+}
+
+# tool_latest for a Node.js release line: the newest vLINE.x in nodejs.org's release index, or the requested version
+# (requested_discovery_version), with each platform's SHA-256 from the release's SHASUMS256.txt. The generic flow
+# then downloads, verifies and validates the archives.
+node_latest() {
+    local line=$1 staging=$2 requested current platform url checksum
+    requested=$(requested_discovery_version) || exit
+    _installer_download https://nodejs.org/dist/index.json "$staging/index.json"
+    if [[ $requested ]]; then
+        jq -e --arg v "v$requested" 'any(.[]; .version == $v)' "$staging/index.json" > /dev/null ||
+            _installer_fail "Node.js $requested is not in the release index."
+        version=$requested
+    else
+        version=$(jq -r --arg p "v$line." '.[].version | select(startswith($p)) | ltrimstr("v")' "$staging/index.json" |
+            while IFS= read -r version; do ! version_valid "$version" || printf '%s\n' "$version"; done | version_max)
+        [[ $version ]] || _installer_fail "No Node.js $line release found."
+        current=$(complete_versions linux-x64 | awk '{print $1}' | version_max)
+        [[ -z $current || $(printf '%s\n' "$current" "$version" | version_max) == "$version" ]] ||
+            _installer_fail "Release index would go back from recorded Node.js $current."
+    fi
+    [[ $version == "$line".* ]] || _installer_fail "Node.js $version is not in the $line line."
+    url=$(tool_url "$version" linux-x64)
+    _installer_download "${url%/*}/SHASUMS256.txt" "$staging/SHASUMS256.txt"
+    for platform in ${tool[platforms]}; do
+        url=$(tool_url "$version" "$platform")
+        checksum=$(awk -v file="${url##*/}" '$2 == file {print $1}' "$staging/SHASUMS256.txt")
+        [[ $checksum =~ ^[0-9a-f]{64}$ ]] || _installer_fail "Invalid Node.js checksum for ${url##*/}."
+        discovered[$platform]=$checksum
+    done
+    provenance_url="${url%/*}/SHASUMS256.txt"
+    provenance_peer="$staging/SHASUMS256.txt.peer"
+}
+
+# tool_license for a Node.js line: the LICENSE file at the root of the verified archive (it lists bundled licenses).
+node_license() {
+    local version=$1 output=$2 archive=$3 root
+    root=$(tool_expand "${tool[root]}" "$version" linux-x64)
+    tar -xzOf "$archive" "$root/LICENSE" > "$output" || _installer_fail "Cannot read the Node.js $version license."
 }

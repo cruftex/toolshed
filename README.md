@@ -20,6 +20,88 @@ New shells pick it up from `~/.bashrc`. `/usr/local/bin`, used for root installs
 Requirements: Bash, coreutils, curl, tar, jq and Python 3 (for discovery and
 `toolshed` reporting).
 
+## Usage
+
+Toolshed runs from a Git checkout, from a release tarball, or inside a Docker image build. Every way installs the
+same verified downloads: each archive or executable must match the SHA-256 recorded in `metadata/artifacts/`
+before it is unpacked or run.
+
+### From Git
+
+A checkout has every recorded version and can discover new releases:
+
+```bash
+git clone https://github.com/cruftex/toolshed.git
+cd toolshed
+bin/toolshed install toolshed          # link toolshed into ~/.local/bin
+toolshed install node22 composer       # the default (newest recorded) versions
+toolshed install node16@16.20.2        # a specific recorded version, pinned against toolshed update
+toolshed discover node22               # look for a newer Node 22 release, verify, cache and record it
+toolshed update                        # move unpinned tools to their default versions
+```
+
+`git pull` brings the versions others have recorded. `toolshed install --as-of 2026-11-20 TOOL` installs what was
+the default then (see [Default versions and install records](#default-versions-and-install-records)).
+
+### From a release
+
+A release is a tarball of one commit without discovery, tests and provenance (see [Releases](#releases)). Releases
+are published on GitHub, each under a tag named after its version:
+
+```bash
+version=2026.12.03.14
+base=https://github.com/cruftex/toolshed/releases/download/$version
+curl -fL -O "$base/toolshed-$version.tar.gz" -O "$base/toolshed-$version.tar.gz.sha256"
+sha256sum -c "toolshed-$version.tar.gz.sha256"
+tar -xzf "toolshed-$version.tar.gz"
+"toolshed-$version/bin/toolshed" install node22 composer
+```
+
+Without a selection, a release installs the defaults as of its commit time, so the same release always installs the
+same versions. A release keeps every recorded version of the build tools, so `TOOL@VERSION` keeps working when you
+move to a newer release. Only fast-moving tools (Claude Code, Codex) are cut to their newest three versions.
+
+### In Docker image builds
+
+Add the release with a checksum, so BuildKit verifies it before the build uses it. Run as root, Toolshed installs
+commands into `/usr/local/bin` (already on `PATH`) and packages into `/opt`. Keep tool versions as build arguments,
+so they can be pinned and updated (for example by Renovate) independently of the Toolshed release:
+
+```dockerfile
+# syntax=docker/dockerfile:1.7
+FROM debian:trixie-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl jq \
+    && rm -rf /var/lib/apt/lists/*
+
+ARG TOOLSHED_VERSION=2026.12.03.14
+ARG TOOLSHED_SHA256=<the SHA-256 from toolshed-2026.12.03.14.tar.gz.sha256>
+# renovate: datasource=node-version depName=node
+ARG NODE16_VERSION=16.20.2
+# renovate: datasource=node-version depName=node
+ARG NODE22_VERSION=22.23.4
+# renovate: datasource=github-releases depName=composer/composer
+ARG COMPOSER_VERSION=2.11.3
+
+ADD --checksum=sha256:${TOOLSHED_SHA256} \
+    https://github.com/cruftex/toolshed/releases/download/${TOOLSHED_VERSION}/toolshed-${TOOLSHED_VERSION}.tar.gz \
+    /tmp/toolshed.tar.gz
+RUN --mount=type=cache,target=/var/cache/toolshed/downloads <<EOF
+set -e
+mkdir -p /opt/toolshed
+tar -xzf /tmp/toolshed.tar.gz -C /opt/toolshed --strip-components=1
+rm /tmp/toolshed.tar.gz
+# The first Node line installed provides node, npm and npx; Node 22 is also available as node22.
+/opt/toolshed/bin/toolshed install node16@${NODE16_VERSION} node22@${NODE22_VERSION} composer@${COMPOSER_VERSION}
+EOF
+```
+
+- The cache mount keeps downloads between builds; cached files are verified again before use.
+- A version that the Toolshed release has not recorded fails the build with `No pinned ... checksum`; nothing
+  unverified is installed. Record it with `toolshed discover node22@VERSION` in a checkout, then use a release
+  that contains it.
+- Composer needs PHP at run time, which the base image provides (for example an official `php` image).
+- To run Node 22's own `npm`, put its directory first: `PATH="$(dirname "$(readlink -f "$(command -v node22)")"):$PATH" npm ...`.
+
 ## Offline-first installs
 
 Normal installs and `toolshed update` use verified cached downloads without
@@ -48,6 +130,7 @@ Run `toolshed available` for default and installed versions.
 
 | Tool | Description | Tags | Install scheme |
 | --- | --- | --- | --- |
+| [composer](tools/composer.sh) | Install and update the dependencies of PHP projects with Composer 2. | `php` `dependencies` | Verified executable in bin |
 | [golangci-lint](tools/golangci-lint.sh) | Run multiple Go linters together to find bugs and style issues. | `go` `linting` | Verified executable in bin |
 | [maven310](tools/maven310.sh) | Build and package JVM projects with the Apache Maven 3.10 release line. | `jvm` `build` | Verified package in opt, entry points linked in bin |
 | [maven39](tools/maven39.sh) | Build and package JVM projects with Apache Maven 3.9, including on Java 8. | `jvm` `build` | Verified package in opt, entry points linked in bin |
@@ -92,6 +175,8 @@ Run `toolshed available` for default and installed versions.
 | [go](tools/go.sh) | Build, test, and format Go programs with the Go toolchain. | `go` `compiler` | Verified package in opt, entry points linked in bin |
 | [java25](tools/java25.sh) | Compile and run Java 25 applications with the Eclipse Temurin JDK. | `jvm` `compiler` | Verified package in opt, entry points linked in bin (source [`profile.d/java25.sh`](profile.d/java25.sh)) |
 | [java8](tools/java8.sh) | Build and run applications targeting Java 8 with the Eclipse Temurin JDK. | `jvm` `compiler` | Verified package in opt (source [`profile.d/java8.sh`](profile.d/java8.sh)) |
+| [node16](tools/node16.sh) | Run JavaScript build tools that still need Node.js 16, the final release of its line. | `javascript` `runtime` | Verified package in opt, entry points linked in bin |
+| [node22](tools/node22.sh) | Run server-side JavaScript and command-line tools with the Node.js 22 LTS line. | `javascript` `runtime` | Verified package in opt, entry points linked in bin |
 | [node24](tools/node24.sh) | Run server-side JavaScript and command-line tools with Node.js 24. | `javascript` `runtime` | Verified package in `$TOOLSHED_NVM_DIR/versions/node/v<version>` (source [`profile.d/node24.sh`](profile.d/node24.sh)) |
 | [nvm](tools/nvm.sh) | Install Node.js releases and switch between them in the current shell. | `javascript` `version-management` | Verified Git archive in the NVM directory |
 | [oracle-java25](tools/oracle-java25.sh) | Compile and run Java 25 applications with Oracle’s JDK distribution. | `jvm` `compiler` | Verified package in opt (source [`profile.d/oracle-java25.sh`](profile.d/oracle-java25.sh)) |
@@ -123,7 +208,7 @@ member, version check, license) and, where needed, small hook functions. The
 generic install and discovery logic lives in `lib/`. After editing catalog fields in a descriptor,
 run `./update-readme.sh` to refresh the overview.
 
-Java, Maven, Maven Daemon, Bun, Codex, Node, NVM, Go, kubectl, Helm, kind, clusterctl, and the controller and release tools currently support Linux
+Java, Maven, Maven Daemon, Bun, Codex, Node, NVM, Composer, Go, kubectl, Helm, kind, clusterctl, and the controller and release tools currently support Linux
 x86_64 with glibc. Claude also supports Linux arm64 with glibc; Vegeta supports
 Linux and macOS on x86_64 and arm64. Installers reject unsupported platforms.
 Use `TOOL@VERSION` to select a recorded version other than the default (`TOOLSHED_OVERRIDE_TOOL_VERSION` does the
@@ -193,7 +278,8 @@ Each tool version's license text is stored once in `metadata/license/<sha256>.tx
 `oracle-nftc`; Eclipse Temurin uses GPLv2 with the Classpath Exception, `gpl-2.0-classpath`).
 Licenses were backfilled for all current tools from the project's `LICENSE` file at the release tag
 (Claude Code: its `LICENSE.md`, `proprietary`; Bun and Node.js include bundled third-party licenses, `mit+third-party`).
-Discovery records the license automatically for every tool with discovery; mvnd, Node.js and NVM have none yet.
+Discovery records the license automatically for every tool with discovery; mvnd, Node.js 24 and NVM have none yet
+(node16 and node22 take the `LICENSE` file from the verified Node.js archive).
 
 ## Activation
 
@@ -224,9 +310,27 @@ which also carries the build number, is recorded in `metadata/artifacts/java8.ps
 four parts, e.g. `TOOLSHED_OVERRIDE_TOOL_VERSION=25.0.5.1 toolshed install java25`; see
 [Version schemes](#version-schemes).
 
-Maven installs provide `mvn39` and `mvn310` independently. The most recently
-run Maven installer also selects the `mvn` command. Maven Daemon's `mvnd`
+Maven installs provide `mvn39` and `mvn310` independently; the shared `mvn` command belongs to one line (see
+[Default line of a command](#default-line-of-a-command)). Maven Daemon's `mvnd`
 uses its own bundled Maven and does not enable the Maven Build Cache Extension.
+
+### Default line of a command
+
+Some release lines provide the same commands: `node16` and `node22` both provide `node`, `npm` and `npx`, and
+`maven39` and `maven310` both provide `mvn`. Each line always gets its own command (`node16`, `node22`, `mvn39`,
+`mvn310`). The shared commands belong to the first line installed; installing another line leaves them alone and
+says so. `toolshed install --default TOOL` makes TOOL's line the default, moving all of its shared commands:
+
+```bash
+toolshed install node22 node16     # node, npm and npx run Node 22; node16 runs Node 16
+toolshed install --default node16  # node, npm and npx now run Node 16
+```
+
+The owner of each shared command is recorded in `TOOLSHED_STATE_DIR/defaults/<command>`, and `toolshed installed`
+lists them. Updates and new versions of the default line move its commands along; `toolshed update` and installs
+started by another tool never change the default. A shared command that was removed goes to the next line installed.
+A file or link that Toolshed did not install is only replaced with `--default`. Descriptors declare shared commands
+with `default_links`, using the same syntax as `links`.
 
 nghttp2 publishes h2load only as source. `toolshed install h2load` verifies the pinned
 source archive and builds only h2load into `$TOOLSHED_OPT_DIR/h2load/<version>/`,
@@ -258,6 +362,9 @@ into `TOOLSHED_BIN_DIR`; `jfrconv` needs a `java` on the `PATH`. To load the age
   for that many days (`--delay-days 0` overrides a delay set in `env`). With a delay, the installed version remains
   eligible, including for repairs. With `--as-of TIME` (or
   from a release) tools can also move back to an older version.
+- `toolshed discover TOOL[@VERSION]...` checks only the named tools, without pulling. With `@VERSION`, tools that
+  support it (`node16`, `node22`, `composer`) record that release instead of the newest one, for example an older
+  version a build still pins.
 - `toolshed discover` first pulls the checkout's upstream changes using a fast-forward
   only pull, then checks the internet for releases, verifies and caches them,
   and records their metadata. It does not install them; tools
@@ -282,16 +389,15 @@ status lists installed Node 24 versions and compares the newest one. NVM updates
 preserve Node versions and settings, and back up replaced files and any existing
 Git metadata. Run `./prepare-nvm-git.sh` first to prepare the default NVM archive
 from the Git mirror; installers use that verified archive offline.
-Update commands can change the selected `mvn` link.
 
 ## Releases
 
 A release is an install-only snapshot of a commit: the `toolshed` command, the library it needs for
 installs, the tool descriptors, `metadata/artifacts/` and the license names (`metadata/license/*.name.txt`).
 Discovery, provenance, license texts, tests and CI stay in the Git repository, so `toolshed discover` needs a checkout.
-A release records only the three newest versions of each tool, so `TOOL@VERSION` and `--as-of` reach no further back;
-use the checkout or an older release for older versions. Release lines that must stay available have their own tool
-names, like `java25` and `java8`.
+A release records every version of the checkout, so `TOOL@VERSION` pins keep working with newer releases. Tools
+whose descriptor sets `release_versions=N` (Claude Code and Codex, with 3) keep only their newest N versions; use the
+checkout for older ones. Release lines that must stay available have their own tool names, like `java25` and `java8`.
 Releases are named after the commit time in UTC, `YYYY.MM.DD.HH`; `toolshed version` prints it. In a checkout
 it prints the same followed by the short commit hash, e.g. `2026.12.03.14-4c44852`, and `-dirty` for uncommitted changes.
 

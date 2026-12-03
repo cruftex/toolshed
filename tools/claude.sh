@@ -10,6 +10,7 @@ platforms='linux-x64 linux-aarch64'
 platform_names='linux-aarch64=linux-arm64'
 version_match='{version} (Claude Code)'
 license=proprietary
+release_versions=3
 license_file=LICENSE.md
 base_url=https://downloads.claude.ai/claude-code-releases
 key_url=https://downloads.claude.ai/keys/claude-code.asc

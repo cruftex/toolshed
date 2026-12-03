@@ -8,7 +8,8 @@ url='https://archive.apache.org/dist/maven/maven-3/{version}/binaries/apache-mav
 root='apache-maven-{version}'
 table=maven
 version_prefix=3.9.
-links='bin/mvn bin/mvn=mvn39'
+links=bin/mvn=mvn39
+default_links=bin/mvn
 executable=mvn39
 license=apache-2.0
 

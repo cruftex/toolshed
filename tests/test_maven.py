@@ -48,8 +48,8 @@ esac
         curl.chmod(0o755)
         self.env = dict(os.environ, PATH=f'{commands}:{os.environ["PATH"]}', TEST_ARCHIVE=str(self.archive), TEST_SHA512=self.sha512)
 
-    def run_tool(self, action, tool):
-        return subprocess.run([self.repo / f'lib/{action}-tool.sh', tool], cwd=self.root, env=self.env, capture_output=True, text=True)
+    def run_tool(self, action, *args):
+        return subprocess.run([self.repo / f'lib/{action}-tool.sh', *args], cwd=self.root, env=self.env, capture_output=True, text=True)
 
     def test_updater_selects_latest_patch_and_installs(self):
         result = self.run_tool('discover', 'maven39')
@@ -81,7 +81,13 @@ esac
             self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.bin / 'mvn39').resolve(), self.opt / 'maven/3.9.16/bin/mvn')
         self.assertEqual((self.bin / 'mvn310').resolve(), self.opt / 'maven/3.10.0/bin/mvn')
+        # The first line installed keeps the shared `mvn` until another line is installed with --default.
+        self.assertEqual((self.bin / 'mvn').resolve(), self.opt / 'maven/3.9.16/bin/mvn')
+        self.assertIn('mvn kept by maven39', result.stdout)
+        result = self.run_tool('install', '--default', 'maven310')
+        self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual((self.bin / 'mvn').resolve(), self.opt / 'maven/3.10.0/bin/mvn')
+        self.assertEqual((self.root / 'state/defaults/mvn').read_text(), 'maven310\n')
 
     def test_bad_publisher_checksum_preserves_records_and_executable(self):
         self.bin.mkdir()

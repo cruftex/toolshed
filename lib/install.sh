@@ -279,12 +279,12 @@ verify_gpg_signature() {
     gpg --no-options --no-autostart --homedir "$directory" --batch --quiet --import "$key"
     gpg --no-options --no-autostart --homedir "$directory" --batch --status-fd 1 \
         --verify "$signature" "$data" >"$directory/status" ||
-        _installer_fail 'Manifest signature verification failed.'
+        _installer_fail "GPG signature verification failed: ${data##*/}"
     # A downloaded key file could contain extra keys. Require the pinned signer.
     awk -v expected="$fingerprint" '
         $1 == "[GNUPG:]" && $2 == "VALIDSIG" && ($3 == expected || $NF == expected) { valid = 1 }
         END { exit !valid }
-    ' "$directory/status" || _installer_fail 'Manifest was not signed by the expected key.'
+    ' "$directory/status" || _installer_fail "${data##*/} was not signed by the expected key."
 }
 
 # Resolve the moving release pointer without treating it as trusted metadata.

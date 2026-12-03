@@ -10,7 +10,7 @@ root=$(cd -- "$(dirname -- "$script")/.." && pwd)
 source "$root/lib/install.sh"
 source "$root/lib/tool.sh"
 source "$root/lib/toolshed.sh"
-usage='Usage: toolshed {available|installed|install [--force-update] [--as-of TIME] [--delay-days DAYS] TOOL[@VERSION]...|update [--delay-days DAYS] [--as-of TIME]|discover [TOOL...]|log [TOOL]|version}'
+usage='Usage: toolshed {available|installed|install [--force-update] [--default] [--as-of TIME] [--delay-days DAYS] TOOL[@VERSION]...|update [--delay-days DAYS] [--as-of TIME]|discover [TOOL[@VERSION]...]|log [TOOL]|version}'
 # Release tarballs (build.sh) only carry what installs need.
 require_discovery() {
     [[ -x $root/lib/discover-tool.sh ]] ||
@@ -30,7 +30,7 @@ case ${1:-} in
         shift
         install_options "$@"
         (( ${#install_args[@]} )) ||
-            { printf 'Usage: toolshed install [--force-update] [--as-of TIME] [--delay-days DAYS] TOOL[@VERSION]...\n' >&2; exit 2; }
+            { printf 'Usage: toolshed install [--force-update] [--default] [--as-of TIME] [--delay-days DAYS] TOOL[@VERSION]...\n' >&2; exit 2; }
         export TOOLSHED_PATH_CHECKED=1
         for tool in "${install_args[@]}"; do "$root/lib/install-tool.sh" "$tool"; done
         toolshed_init

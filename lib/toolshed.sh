@@ -196,6 +196,23 @@ shed_installed() {
             "${known:-unavailable}" "$status"
     done < <(printf '%s\n' "${!installed[@]}" | LC_ALL=C sort | awk 'NF')
     (( ${#installed[@]} )) || echo 'No installed tools found in configured locations.'
+    shed_default_commands
+}
+
+# Print which tool provides each shared command (`default_links`, see claim_default_link), grouped by tool.
+shed_default_commands() {
+    local path owner
+    local -A commands=()
+    for path in "${TOOLSHED_STATE_DIR:-}"/defaults/*; do
+        [[ -f $path && ${path##*/} != .* ]] || continue
+        read -r owner < "$path" || continue
+        commands[$owner]+="${commands[$owner]:+, }${path##*/}"
+    done
+    (( ${#commands[@]} )) || return 0
+    printf '\nDefault commands (change with toolshed install --default TOOL):\n'
+    for owner in $(printf '%s\n' "${!commands[@]}" | LC_ALL=C sort); do
+        printf '  %s: %s\n' "$owner" "${commands[$owner]}"
+    done
 }
 
 # `toolshed update DELAY_DAYS` installs the default version (as of TOOLSHED_AS_OF or a release's time) of each installed,

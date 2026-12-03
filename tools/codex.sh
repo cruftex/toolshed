@@ -7,6 +7,7 @@ repo=openai/codex
 tag=rust-v
 components=host=codex-code-mode-host
 license=apache-2.0
+release_versions=3
 
 # Codex ships two executables, each in its own archive: codex and the code mode host (component "host").
 codex_url() {
