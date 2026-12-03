@@ -348,21 +348,30 @@ stage_directory() {
 }
 
 verify_gpg_signature() {
-    local data=$1 signature=$2 key=$3 fingerprint=$4 directory actual
-    _installer_require gpg awk
+    local data=$1 signature=$2 key=$3 fingerprint=$4 directory actual signer
+    local -a gpg_options
+    _installer_require gpg awk cat
     stage_directory directory
-    actual=$(gpg --no-options --no-autostart --homedir "$directory" --batch --with-colons --show-keys "$key" |
-        awk -F: '$1 == "fpr" {print $10; exit}') || _installer_fail 'Cannot read signing key.'
+    # gpg's diagnostics go to gpg.log and are shown only when a step fails.
+    gpg_options=(--no-options --no-autostart --homedir "$directory" --batch --quiet)
+    actual=$(gpg "${gpg_options[@]}" --with-colons --show-keys "$key" 2>>"$directory/gpg.log" |
+        awk -F: '$1 == "fpr" {print $10; exit}') || actual=
+    [[ -n $actual ]] || { cat -- "$directory/gpg.log" >&2; _installer_fail 'Cannot read signing key.'; }
     [[ -n $fingerprint && $actual == "$fingerprint" ]] || _installer_fail 'Invalid signing key fingerprint.'
-    gpg --no-options --no-autostart --homedir "$directory" --batch --quiet --import "$key"
-    gpg --no-options --no-autostart --homedir "$directory" --batch --status-fd 1 \
-        --verify "$signature" "$data" >"$directory/status" ||
-        _installer_fail "GPG signature verification failed: ${data##*/}"
+    gpg "${gpg_options[@]}" --import "$key" 2>>"$directory/gpg.log" ||
+        { cat -- "$directory/gpg.log" >&2; _installer_fail 'Cannot import signing key.'; }
+    # The pinned fingerprint is the trust anchor, so gpg does not warn about an uncertified key.
+    gpg "${gpg_options[@]}" --trusted-key "$fingerprint" --status-fd 1 \
+        --verify "$signature" "$data" >"$directory/status" 2>>"$directory/gpg.log" ||
+        { cat -- "$directory/gpg.log" >&2; _installer_fail "GPG signature verification failed: ${data##*/}"; }
     # A downloaded key file could contain extra keys. Require the pinned signer.
     awk -v expected="$fingerprint" '
         $1 == "[GNUPG:]" && $2 == "VALIDSIG" && ($3 == expected || $NF == expected) { valid = 1 }
         END { exit !valid }
     ' "$directory/status" || _installer_fail "${data##*/} was not signed by the expected key."
+    signer=$(awk '$1 == "[GNUPG:]" && $2 == "GOODSIG" { $1 = $2 = $3 = ""; sub(/^ +/, ""); print; exit }' \
+        "$directory/status")
+    printf 'Verified GPG signature of %s: key %s%s\n' "${data##*/}" "$fingerprint" "${signer:+ ($signer)}" >&2
 }
 
 # Resolve the moving release pointer without treating it as trusted metadata.

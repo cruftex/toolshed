@@ -442,6 +442,9 @@ elif '--import' not in sys.argv:
                            FINGERPRINT="31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE")
         valid = self.run_helper(script, **environment)
         self.assertEqual(valid.returncode, 0, valid.stderr)
+        self.assertNotIn("gpg:", valid.stderr)
+        self.assertIn("Verified GPG signature of manifest.json: key "
+                      "31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE (", valid.stderr)
         wrong_key = self.run_helper(script, **dict(environment, FINGERPRINT="0" * 40))
         self.assertNotEqual(wrong_key.returncode, 0)
         self.assertIn("Invalid signing key fingerprint", wrong_key.stderr)
@@ -449,6 +452,7 @@ elif '--import' not in sys.argv:
         tampered = self.run_helper(script, **environment)
         self.assertNotEqual(tampered.returncode, 0)
         self.assertIn("signature verification failed", tampered.stderr)
+        self.assertIn("BAD signature", tampered.stderr)
         self.assert_no_temporary_files()
 
     def test_claude_discovery_records_signed_checksums_for_all_platforms(self):
