@@ -442,4 +442,63 @@ t_pins_are_recorded_in_state() {
     [[ -z $(find "$TOOLSHED_STATE_DIR/pinned" -name '.*') ]] || fail 'temporary file left'
 }
 
+
+t_pull_checkout_only_for_git_checkouts_when_online() {
+    echo "# update/available pull a git checkout unless offline; the pull reports on stderr, a failure hints --offline"
+    setup_shed
+    ! wants_pull "$repo" || fail 'pulls a directory without .git'
+    mkdir -- "$repo/.git"
+    wants_pull "$repo" || fail 'does not pull a git checkout'
+    ! TOOLSHED_OFFLINE=1 wants_pull "$repo" || fail 'pulls when offline'
+    git() { printf '%s\n' "$*" > "$case_dir/git args"; echo pulled; }
+    assert_eq "$(pull_checkout "$repo" 2> /dev/null)" '' 'stdout stays clean'
+    assert_eq "$(< "$case_dir/git args")" "-C $repo pull --ff-only" 'git arguments'
+    git() { return 1; }
+    ! pull_checkout "$repo" 2> "$case_dir/errors" || fail 'pull failure ignored'
+    grep -q -- 'use --offline' "$case_dir/errors" || fail 'no --offline hint'
+    unset -f git
+}
+
+t_version_recorded_needs_a_complete_platform_entry() {
+    echo "# a version counts as recorded only when complete for this platform"
+    setup_shed
+    version_recorded demo 1.2.10 || fail '1.2.10 not recorded'
+    ! version_recorded demo 9.9.9 || fail 'unknown version recorded'
+    printf 'version|artifact|sha256|discovered_at\n1.0.0|/linux-x64/archive/zip|aa|\n' > "$repo/metadata/artifacts/multitable.psv"
+    ! version_recorded multi 1.0.0 || fail 'incomplete version recorded'
+}
+
+t_shed_run_update_only_named_tools() {
+    echo "# toolshed update TOOL... updates only the named installed tools; TOOL@VERSION installs and pins that version"
+    setup_shed
+    script "$case_dir/bin/demo" 'echo 1.2.9'
+    mkdir -p -- "$repo/lib"
+    script "$repo/lib/install-tool.sh" "printf '%s|%s|%s\n' \"\$*\" \"\${TOOLSHED_FORCE_UPDATE:-}\" \"\${TOOLSHED_INSTALL_SELECTION:-}\" >> '$case_dir/installs'"
+    shed_run update 0 demo@1.2.10 > "$case_dir/out" 2> /dev/null || fail 'explicit version failed'
+    assert_eq "$(< "$case_dir/installs")" 'demo@1.2.10|1|' 'explicit selection, forced, not an update'
+    grep -q 'demo: installed 1.2.10 (pinned)' "$case_dir/out" || fail "$(< "$case_dir/out")"
+    rm -- "$case_dir/installs"
+    ! shed_run update 0 multi > "$case_dir/out" 2> "$case_dir/errors" || fail 'uninstalled tool accepted'
+    grep -q 'multi: not installed' "$case_dir/errors" || fail "$(< "$case_dir/errors")"
+    [[ ! -e $case_dir/installs ]] || fail 'installed an uninstalled tool'
+}
+
+t_shed_run_discover_all_includes_uninstalled_tools() {
+    echo "# toolshed discover checks installed tools; --all every tool with a release discovery, installed or not"
+    setup_shed
+    printf 'kind=scripted\ndiscover=none\n' > "$repo/tools/manual.sh"
+    script "$case_dir/bin/demo" 'echo 1.2.9'
+    mkdir -p -- "$repo/lib"
+    script "$repo/lib/discover-tool.sh" "echo \"\$1\" >> '$case_dir/discovered'; echo 1.3.0"
+    shed_run discover 0 > "$case_dir/out" 2>&1 || fail "$(< "$case_dir/out")"
+    assert_eq "$(< "$case_dir/discovered")" demo installed
+    rm -- "$case_dir/discovered"
+    shed_run discover 0 --all > "$case_dir/out" 2>&1 || fail "$(< "$case_dir/out")"
+    assert_eq "$(< "$case_dir/discovered")" "demo
+multi" all
+    grep -q 'demo: 1.3.0 available and cached (installed 1.2.9)' "$case_dir/out" || fail "$(< "$case_dir/out")"
+    grep -q 'multi: 1.3.0 recorded and cached (not installed)' "$case_dir/out" || fail "$(< "$case_dir/out")"
+    ! grep -q manual "$case_dir/out" || fail 'discover=none listed'
+}
+
 testsuite_main "$@"

@@ -12,6 +12,11 @@ use repository-recorded verification metadata.
   required downloads and verification materials are cached. This supports
   reliable CI, air-gapped installs, and reusable local tool repositories.
   Discovery may contact publishers to find and cache new releases.
+  Exception: in a git checkout, `toolshed update` and `toolshed available` first run `git pull --ff-only`
+  (`wants_pull`/`pull_checkout` in `lib/toolshed.sh`) to get the versions others recorded, then re-run the pulled
+  code. `--offline` or `TOOLSHED_OFFLINE` (`lib/env.sh`) skips the pull (and makes `toolshed discover` fail);
+  `toolshed update TOOL@VERSION...` skips it when every named version is recorded (`version_recorded`). Installs
+  never pull; release tarballs have no `.git` and never pull.
 
 - Claude Code installs like every other tool, from the SHA-256 recorded in `metadata/artifacts/claude.psv`.
   Discovery takes those checksums from the release's versioned manifest only after authenticating it with
@@ -40,7 +45,7 @@ use repository-recorded verification metadata.
 - Without a selection, the version is derived from the recorded metadata (`default_version`/`select_tool_version`
   in `lib/tool.sh`): the newest version complete for the platform known at the reference time. The delay is optional
   (`delay_days`: `--delay-days`, `TOOLSHED_DELAY_DAYS` in `lib/env.sh`, default 0); with one, only versions discovered at
-  least that many days before the reference time count, else the oldest recorded one. Never modify the checkout during installs or updates;
+  least that many days before the reference time count, else the oldest recorded one. Never modify the checkout during installs or updates (apart from git's own pull above);
   `install_tool` records each installation in `TOOLSHED_STATE_DIR` (`installed/<tool>` and `install.log`, via
   `record_install`).
 - Requirement: users must be able to select and pin a specific version (1) explicitly with `TOOL@VERSION` (or
@@ -49,7 +54,8 @@ use repository-recorded verification metadata.
   default at that time: versions discovered later or without a discovery time do not count. Explicit selections
   pin the tool in `TOOLSHED_STATE_DIR/pinned/<tool>` (`record_pin`), never in the checkout; `toolshed update` skips
   pinned tools and an install without a selection unpins. Installs started by another tool's install
-  (`TOOLSHED_INSTALL_PARENT`) and by `toolshed update` never change pins.
+  (`TOOLSHED_INSTALL_PARENT`) and by `toolshed update` never change pins, except `toolshed update TOOL@VERSION`:
+  an explicit selection like `toolshed install --force-update TOOL@VERSION`, so it pins.
 - Keep caches version-specific. Download through temporary files and only promote
   verified files. Fail without replacing installed executables on download,
   checksum, extraction, or version-check errors.

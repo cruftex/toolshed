@@ -233,17 +233,80 @@ shed_installed() {
     } | print_columns
 }
 
+# Succeed if `toolshed update`/`available` should pull checkout ROOT first: a git checkout, not offline.
+wants_pull() {
+    [[ -e $1/.git && -z ${TOOLSHED_OFFLINE:-} ]]
+}
+
+# Fast-forward git checkout ROOT to its upstream. Messages go to stderr, keeping stdout for the command's output.
+pull_checkout() {
+    printf 'Updating Toolshed checkout...\n' >&2
+    git -C "$1" pull --ff-only >&2 || {
+        printf 'toolshed: git pull failed; use --offline to skip it\n' >&2
+        return 1
+    }
+}
+
+# Succeed if VERSION of tool NAME is recorded complete for this platform, so installing it needs no new metadata.
+version_recorded() {
+    local platform
+    tool_settings "$1"
+    platform=$(platform_string 2> /dev/null) || return 1
+    complete_versions "$platform" | awk -v version="$2" '$1 == version { found = 1 } END { exit !found }'
+}
+
 # `toolshed update DELAY_DAYS` installs the default version (as of TOOLSHED_AS_OF or a release's time) of each installed,
 # unpinned tool and records it, also when that moves a tool back;
 # `toolshed discover` looks for new releases of each installed tool. NVM goes first; failures make the result 1.
+# `toolshed update DELAY_DAYS TOOL[@VERSION]...` updates only the named installed tools; TOOL@VERSION is an explicit
+# selection that installs VERSION and pins it, like `toolshed install --force-update TOOL@VERSION`.
+# `toolshed discover 0 --all` checks every tool with a release discovery, installed or not.
 shed_run() {
-    local command=$1 delay=${2:-0} name version known found errors staging status pin failures=0
+    local command=$1 delay=${2:-0} name version known found errors staging status pin request all='' failures=0
+    local -A requested=()
+    local -a names=()
+    shift 2 || shift
     detect_installed
-    (( ${#installed[@]} )) || echo 'No installed tools found in configured locations.'
+    if [[ $command == discover && ${1:-} == --all ]]; then
+        all=1
+        shift
+        mapfile -t names < <(shed_discoverable)
+    fi
+    for request in "$@"; do
+        names+=("${request%%@*}")
+        [[ $request != *@* ]] || requested[${request%%@*}]=${request#*@}
+    done
+    if [[ -z $all ]] && (( ! $# )); then
+        (( ${#installed[@]} )) || echo 'No installed tools found in configured locations.'
+        [[ ! ${installed[nvm]+x} ]] || names+=(nvm)
+        mapfile -t -O "${#names[@]}" names < <(printf '%s\n' "${!installed[@]}" | awk 'NF && $0 != "nvm"' | LC_ALL=C sort)
+    fi
     stage_directory staging
-    while IFS= read -r name <&3; do
-        version=${installed[$name]}
-        if [[ $version == '?' ]]; then
+    for name in "${names[@]}"; do
+        if [[ ! ${installed[$name]+x} && -z $all ]]; then
+            echo "$name: not installed; skipped" >&2
+            failures=1
+            continue
+        fi
+        version=${installed[$name]:-}
+        if [[ ${requested[$name]+x} ]]; then
+            known=${requested[$name]}
+            echo "$name: installing $known..."
+            status=0
+            found=$(TOOLSHED_FORCE_UPDATE=1 "$toolshed_root/lib/install-tool.sh" "$name@$known" 2> "$staging/errors") ||
+                status=$?
+            errors=$(trim "$(< "$staging/errors")")
+            [[ -z $errors ]] || printf '%s\n' "$errors" >&2
+            if (( status )); then
+                echo "$name: failed" >&2
+                failures=1
+            else
+                installed[$name]=$known
+                echo "$name: installed $known (pinned)"
+            fi
+            continue
+        fi
+        if [[ $version == '?' && -z $all ]]; then
             echo "$name: version unknown; skipped" >&2
             failures=1
             continue
@@ -302,14 +365,17 @@ shed_run() {
             if ! version_valid "$found"; then
                 echo "$name: updater returned an invalid version" >&2
                 failures=1
+            elif [[ -z $version ]]; then
+                echo "$name: $found recorded and cached (not installed)"
+            elif [[ $version == '?' ]]; then
+                echo "$name: $found recorded and cached (installed version unknown)"
             elif version_greater "$found" "$version"; then
                 echo "$name: $found available and cached (installed $version)"
             else
                 echo "$name: no newer release (installed $version, latest $found)"
             fi
         fi
-    done 3< <(if [[ ${installed[nvm]+x} ]]; then echo nvm; fi
-             printf '%s\n' "${!installed[@]}" | awk 'NF && $0 != "nvm"' | LC_ALL=C sort)
+    done
     return "$failures"
 }
 

@@ -10,7 +10,8 @@ root=$(cd -- "$(dirname -- "$script")/.." && pwd)
 source "$root/lib/install.sh"
 source "$root/lib/tool.sh"
 source "$root/lib/toolshed.sh"
-usage='Usage: toolshed {available|installed|install [--force-update] [--default] [--as-of TIME] [--delay-days DAYS] TOOL[@VERSION]...|update [--delay-days DAYS] [--as-of TIME]|discover [--into-checkout] [TOOL[@VERSION]...]|log [TOOL]|version}'
+usage='Usage: toolshed {available [--offline]|installed|install [--force-update] [--default] [--as-of TIME] [--delay-days DAYS] TOOL[@VERSION]...|update [--offline] [--delay-days DAYS] [--as-of TIME] [TOOL[@VERSION]...]|discover [--into-checkout] [--all | TOOL[@VERSION]...]|log [TOOL]|version}'
+update_usage='Usage: toolshed update [--offline] [--delay-days DAYS] [--as-of TIME] [TOOL[@VERSION]...]'
 # Release tarballs (build.sh) only carry what installs need.
 require_discovery() {
     [[ -x $root/lib/discover-tool.sh ]] ||
@@ -18,8 +19,14 @@ require_discovery() {
 }
 case ${1:-} in
     available)
-        [[ $# == 1 ]] || { printf 'Usage: toolshed available\n' >&2; exit 2; }
+        [[ $# == 1 || ( $# == 2 && $2 == --offline ) ]] || { printf 'Usage: toolshed available [--offline]\n' >&2; exit 2; }
+        [[ $# == 1 ]] || export TOOLSHED_OFFLINE=1
         toolshed_init
+        # A git checkout first takes the versions others recorded, then runs the pulled code.
+        if wants_pull "$root"; then
+            pull_checkout "$root" || exit
+            TOOLSHED_OFFLINE=1 exec "$root/bin/toolshed" available
+        fi
         shed_available
         ;;
     discoverable) # For automation: the tools that have a release discovery.
@@ -38,40 +45,65 @@ case ${1:-} in
         ;;
     discover)
         require_discovery
+        [[ -z ${TOOLSHED_OFFLINE:-} ]] || _installer_fail 'Discovery needs network access; unset TOOLSHED_OFFLINE.'
         shift
-        # Discovery records into TOOLSHED_METADATA_DIR (see env); maintainers record into the checkout to commit.
-        if [[ ${1:-} == --into-checkout ]]; then
-            export TOOLSHED_METADATA_DIR=$root/metadata
-            shift
-        fi
+        all=()
+        while (( $# )); do
+            case $1 in
+                # Discovery records into TOOLSHED_METADATA_DIR (see env); maintainers record into the checkout to commit.
+                --into-checkout) export TOOLSHED_METADATA_DIR=$root/metadata; shift ;;
+                --all) all=(--all); shift ;;
+                -*) printf 'Usage: toolshed discover [--into-checkout] [--all | TOOL[@VERSION]...]\n' >&2; exit 2 ;;
+                *) break ;;
+            esac
+        done
         if (( $# )); then
+            (( ! ${#all[@]} )) ||
+                { printf 'Usage: toolshed discover [--into-checkout] [--all | TOOL[@VERSION]...]\n' >&2; exit 2; }
             for tool in "$@"; do "$root/lib/discover-tool.sh" "$tool"; done
             exit
         fi
-        printf 'Updating Toolshed checkout...\n'
-        git -C "$root" pull --ff-only
+        # No pull: `toolshed available` and `update` bring the versions others recorded.
         toolshed_init
-        shed_run discover
+        shed_run discover 0 "${all[@]}"
         ;;
     update)
         shift
+        arguments=("$@")
         delay=
+        selections=()
         while (( $# )); do
             case $1 in
+                --offline) export TOOLSHED_OFFLINE=1; shift ;;
                 --delay-days) (( $# > 1 )) || set -- "$1" ''; delay=$2; shift 2 ;;
                 --delay-days=*) delay=${1#*=}; shift ;;
                 --as-of) (( $# > 1 )) || set -- "$1" ''; TOOLSHED_AS_OF=$(normalize_time "$2"); export TOOLSHED_AS_OF; shift 2 ;;
                 --as-of=*) TOOLSHED_AS_OF=$(normalize_time "${1#*=}"); export TOOLSHED_AS_OF; shift ;;
-                *) printf 'Usage: toolshed update [--delay-days DAYS] [--as-of TIME]\n' >&2; exit 2 ;;
+                -*) printf '%s\n' "$update_usage" >&2; exit 2 ;;
+                *) selections+=("$1"); shift ;;
             esac
         done
         [[ -z $delay || $delay =~ ^[0-9]+$ ]] ||
             { printf 'toolshed update: --delay-days must be a non-negative integer\n' >&2; exit 2; }
         toolshed_init
+        # Pull a git checkout first, unless every selection names a version already recorded here.
+        pull=
+        if wants_pull "$root"; then
+            (( ${#selections[@]} )) || pull=1
+            for selection in "${selections[@]}"; do
+                if [[ $selection != *@* ]] || ! version_recorded "${selection%%@*}" "${selection#*@}"; then pull=1; fi
+            done
+        else
+            for selection in "${selections[@]}"; do tool_settings "${selection%%@*}"; done
+        fi
+        if [[ $pull ]]; then
+            pull_checkout "$root" || exit
+            TOOLSHED_OFFLINE=1 exec "$root/bin/toolshed" update "${arguments[@]}"
+        fi
         [[ -z $delay ]] || export TOOLSHED_DELAY_DAYS=$delay
         export TOOLSHED_PATH_CHECKED=1
         status=0
-        shed_run update "$(delay_days)" || status=$?
+        shed_run update "$(delay_days)" "${selections[@]}" || status=$?
         warn_if_bin_dir_not_on_path
         exit "$status"
         ;;

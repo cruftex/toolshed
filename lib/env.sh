@@ -24,3 +24,7 @@ TOOLSHED_NVM_GIT_DIR=${TOOLSHED_NVM_GIT_DIR:-$HOME/.cache/toolshed/nvm-git}
 
 # Days a discovered release must be known before it becomes the default (0: at once). `--delay-days` overrides it.
 TOOLSHED_DELAY_DAYS=${TOOLSHED_DELAY_DAYS:-0}
+
+# Non-empty: offline mode. `toolshed update` and `toolshed available` do not pull a git checkout first (`--offline`
+# sets it), and `toolshed discover` refuses to run. Installs never contact the git remote.
+TOOLSHED_OFFLINE=${TOOLSHED_OFFLINE:-}

@@ -37,25 +37,43 @@ cd toolshed
 bin/toolshed install toolshed          # link toolshed into ~/.local/bin
 toolshed install node22 composer       # the default (newest recorded) versions
 toolshed install node16@16.20.2        # a specific recorded version, pinned against toolshed update
-toolshed discover node22               # look for a newer Node 22 release, verify, cache and record it
-toolshed update                        # move unpinned tools to their default versions
+toolshed update                        # git pull, then move unpinned tools to their default versions
+toolshed update --offline node22       # without pulling, move only node22
+toolshed available                     # git pull, then give an overview of available tools and versions
+toolshed installed                     # overview what is currently installed
 ```
 
-`git pull` brings the versions others have recorded. `toolshed install --as-of 2026-11-20 TOOL` installs what was
+`git pull` (which `toolshed update` and `toolshed available` run first in a checkout) brings the versions others
+have recorded. `toolshed install --as-of 2026-11-20 TOOL` installs what was
 the default then (see [Default versions and install records](#default-versions-and-install-records)).
 
 ### From a release
 
-A release is a tarball of one commit without discovery, tests and provenance (see [Releases](#releases)). Releases
-are published on GitHub, each under a tag named after its version; only the tag carries the version, the files are
+A realease tarball only contains the relveant information to install and verify tools, additional metadata
+from the release discovery process is in the Git repository. Releases are published on GitHub, each 
+under a tag named after its version; only the tag carries the version, the files are
 always `toolshed.tar.gz` and `toolshed.tar.zst`, unpacking to `toolshed/`:
+
+Using a release is useful for automation, such like the Docker example above to pin down all
+tools, their version and checksums with one sha256. To install newer verions, either toolshed needs
+to be updated first, or, the discovery process can be used which checks all official distribution
+sources for newer versions. For a developer working environment using the Git backed setup is
+prefarable, since update information will come via Git pull very efficiently.
 
 ```bash
 base=https://github.com/cruftex/toolshed/releases/download/2026.12.03.14
 curl -fL -O "$base/toolshed.tar.gz" -O "$base/toolshed.tar.gz.sha256"
 sha256sum -c toolshed.tar.gz.sha256
 tar -xzf toolshed.tar.gz
-toolshed/bin/toolshed install node22 composer
+cd toolshed
+bin/toolshed install toolshed          # link toolshed into ~/.local/bin
+toolshed install node22 composer
+toolshed install node16@16.20.2        # a specific recorded version, pinned against toolshed update
+toolshed update                        # git pull, then move unpinned tools to their default versions
+toolshed update --offline node22       # without pulling, move only node22
+toolshed available                     # git pull, then give an overview of available tools and versions
+toolshed installed                     # overview what is currently installed
+toolshed discover node22               # check official distribution for new Node 22,  verify, cache and record it
 ```
 
 Without a selection, a release installs the defaults as of its commit time, so the same release always installs the
@@ -84,7 +102,9 @@ RUN --mount=type=cache,target=/var/cache/toolshed/downloads \
   that contains it.## Offline-first installs
 
 Normal installs and `toolshed update` use verified cached downloads without
-contacting external servers when all required files are cached. This reduces
+contacting external servers when all required files are cached. In a git checkout, `toolshed update` and
+`toolshed available` first fetch the checkout's upstream (`git pull --ff-only`); `--offline` or `TOOLSHED_OFFLINE=1`
+skips that, and installs never pull. This reduces
 CI failures during outages and supports air-gapped installs and a reusable
 local tool repository. `toolshed discover` contacts publishers to find and cache new
 releases.
@@ -347,19 +367,25 @@ into `TOOLSHED_BIN_DIR`; `jfrconv` needs a `java` on the `PATH`. To load the age
   node16  16.20.2           -       16.20.2    yes (node npm npx)
   node22  22.23.4 (pinned)  -       22.23.5    no
   ```
-- `toolshed available` lists every tool with its default version, installed version and number of recorded versions.
-- `toolshed update` moves each installed, unpinned tool to its default version (see above) and records each
-  installation; the checkout is not modified. Use `toolshed update --delay-days DAYS` to take only releases known
+- `toolshed available [--offline]` lists every tool with its default version, installed version and number of
+  recorded versions.
+- `toolshed update [--offline] [TOOL[@VERSION]...]` moves each installed, unpinned tool (or only the named ones) to
+  its default version (see above) and records each installation. `TOOL@VERSION` installs that recorded version and
+  pins it, like `toolshed install --force-update TOOL@VERSION`.
+- In a git checkout, `toolshed update` and `toolshed available` first pull the checkout's upstream changes
+  (`git pull --ff-only`) and stop if that fails. `--offline`, or `TOOLSHED_OFFLINE=1` in the environment, skips the
+  pull; so does `toolshed update TOOL@VERSION...` when every named version is already recorded. Installs never pull,
+  and release tarballs have no checkout to pull. Toolshed itself does not modify the checkout. Use `toolshed update --delay-days DAYS` to take only releases known
   for that many days (`--delay-days 0` overrides a delay set in `lib/env.sh`). With a delay, the installed version remains
   eligible, including for repairs. With `--as-of TIME` (or
   from a release) tools can also move back to an older version.
-- `toolshed discover TOOL[@VERSION]...` checks only the named tools, without pulling. With `@VERSION`, tools that
+- `toolshed discover TOOL[@VERSION]...` checks only the named tools. With `@VERSION`, tools that
   support it (`node16`, `node22`, `composer`) record that release instead of the newest one, for example an older
   version a build still pins.
-- `toolshed discover` first pulls the checkout's upstream changes using a fast-forward
-  only pull, then checks the internet for releases, verifies and caches them,
-  and records their metadata. It does not install them; tools
-  without an updater are reported and skipped. Discovery stops if the pull fails.
+- `toolshed discover` checks the publishers of the installed tools for new releases, verifies and caches them,
+  and records their metadata. It does not install them; tools without an updater are reported and skipped.
+  `toolshed discover --all` checks every tool that has a release discovery, installed or not. Discovery does not
+  pull the checkout; `toolshed available` and `toolshed update` bring the versions others have recorded.
 
 Discovery does not modify the checkout, so `git pull` keeps working: it records into `TOOLSHED_METADATA_DIR`
 (default `TOOLSHED_STATE_DIR/metadata`, that is `~/.local/state/toolshed/metadata`), which has the same layout as

@@ -78,7 +78,7 @@ class ToolshedCommandTests(unittest.TestCase):
 
     def test_list_from_another_directory(self):
         with tempfile.TemporaryDirectory(prefix='toolshed cli ') as cwd:
-            result = subprocess.run(['toolshed', 'available'], cwd=cwd,
+            result = subprocess.run(['toolshed', 'available', '--offline'], cwd=cwd,
                                     env=dict(os.environ, PATH=f'{ROOT / "bin"}:{os.environ["PATH"]}'),
                                     capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -164,12 +164,13 @@ class ToolshedCommandTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('nvm: no internet updater available', result.stdout)
 
-    def test_discovery_pulls_before_running_and_stops_on_failure(self):
-        with tempfile.TemporaryDirectory(prefix='toolshed pull ') as tmp:
+    def test_discovery_does_not_pull_and_all_covers_uninstalled_tools(self):
+        with tempfile.TemporaryDirectory(prefix='toolshed discover ') as tmp:
             root = Path(tmp)
             repo = root / 'checkout with spaces'
             for directory in ('bin', 'tools', 'lib', 'metadata'):
                 shutil.copytree(ROOT / directory, repo / directory)
+            (repo / '.git').mkdir()
             bindir = root / 'local bin'
             bindir.mkdir()
             (repo / 'lib/env.sh').write_text('\n'.join(
@@ -179,21 +180,130 @@ class ToolshedCommandTests(unittest.TestCase):
             bun = bindir / 'bun'
             bun.write_text('#!/bin/sh\necho 1.0.0\n')
             bun.chmod(0o755)
-            write_tool(repo, 'bun', f'tool_discover() {{ test -f {shlex.quote(str(root / "pulled"))} || exit 1; echo 1.0.0; }}\n')
+            for tool in (repo / 'tools').glob('*.sh'):
+                tool.unlink()
+            write_tool(repo, 'bun', 'tool_discover() { echo 1.0.0; }\n')
+            write_tool(repo, 'other', f'tool_discover() {{ touch {shlex.quote(str(root / "other-discovered"))}; echo 2.0.0; }}\n')
+            write_tool(repo, 'offline', 'discover=none\n')
             commands = root / 'commands'
             commands.mkdir()
             git = commands / 'git'
-            git.write_text(f'#!/bin/sh\n[ "$1" = -C ] && [ "$2" = {shlex.quote(str(repo))} ] && [ "$3" = pull ] && [ "$4" = --ff-only ] || exit 2\ntouch {shlex.quote(str(root / "pulled"))}\n')
+            git.write_text(f'#!/bin/sh\ntouch {shlex.quote(str(root / "git-called"))}\nexit 1\n')
             git.chmod(0o755)
             env = dict(os.environ, PATH=f'{commands}:{os.environ["PATH"]}')
-            result = subprocess.run([repo / 'bin/toolshed', 'discover'], cwd=root, env=env, capture_output=True, text=True)
+
+            def run(*args):
+                return subprocess.run([repo / 'bin/toolshed', 'discover', *args], cwd=root, env=env,
+                                      capture_output=True, text=True)
+
+            result = run()
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn('no newer release', result.stdout)
-            (root / 'pulled').unlink()
-            git.write_text('#!/bin/sh\nexit 1\n')
-            result = subprocess.run([repo / 'bin/toolshed', 'discover'], cwd=root, env=env, capture_output=True, text=True)
+            self.assertIn('bun: no newer release', result.stdout)
+            self.assertFalse((root / 'other-discovered').exists())
+            result = run('--all')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('bun: no newer release', result.stdout)
+            self.assertIn('other: 2.0.0 recorded and cached (not installed)', result.stdout)
+            self.assertNotIn('offline', result.stdout)
+            self.assertTrue((root / 'other-discovered').exists())
+            self.assertFalse((root / 'git-called').exists())
+            self.assertEqual(run('--all', 'bun').returncode, 2)
+            self.assertEqual(run('--bogus').returncode, 2)
+
+    def test_update_and_available_pull_a_git_checkout_unless_offline(self):
+        with tempfile.TemporaryDirectory(prefix='toolshed git pull ') as tmp:
+            root = Path(tmp)
+            repo = root / 'checkout with spaces'
+            for directory in ('bin', 'tools', 'lib', 'metadata'):
+                shutil.copytree(ROOT / directory, repo / directory)
+            (repo / '.git').mkdir()
+            bindir, cache = root / 'local bin', root / 'cache'
+            bindir.mkdir()
+            (repo / 'lib/env.sh').write_text('\n'.join(
+                f'{key}={shlex.quote(str(value))}' for key, value in (
+                    ('TOOLSHED_BIN_DIR', bindir), ('TOOLSHED_OPT_DIR', root / 'opt'), ('TOOLSHED_STATE_DIR', root / 'state'),
+                    ('TOOLSHED_DOWNLOAD_DIR', cache), ('TOOLSHED_NVM_DIR', root / 'nvm'))) + '\n')
+            (bindir / 'bun').write_text('#!/bin/sh\necho 1.0.0\n')
+            (bindir / 'bun').chmod(0o755)
+            archive = cache / 'github.com/oven-sh/bun/releases/download/bun-v9.9.9/bun-linux-x64.zip'
+            archive.parent.mkdir(parents=True)
+            with zipfile.ZipFile(archive, 'w') as z:
+                z.writestr('bun-linux-x64/bun', b'#!/bin/sh\necho 9.9.9\n')
+            (repo / 'metadata/artifacts/bun.psv').write_text(
+                'version|artifact|sha256|discovered_at\n1.0.0|/linux-x64/archive/zip|' + 'b' * 64 + '|\n9.9.9|/linux-x64/archive/zip|'
+                + hashlib.sha256(archive.read_bytes()).hexdigest() + '|2000-01-01T00:00:00Z\n')
+            (repo / 'metadata/provenance/bun.json').unlink(missing_ok=True)
+            commands, log = root / 'commands', root / 'git.log'
+            commands.mkdir()
+            git = commands / 'git'
+            (commands / 'curl').write_text('#!/bin/sh\nexit 1\n')  # no network
+            (commands / 'curl').chmod(0o755)
+
+            def stub_git(status):
+                git.write_text(f'#!/bin/sh\necho "$*" >> {shlex.quote(str(log))}\necho pulled\nexit {status}\n')
+                git.chmod(0o755)
+                log.unlink(missing_ok=True)
+
+            def pulls():
+                return log.read_text().splitlines() if log.exists() else []
+
+            def run(*args, **extra):
+                return subprocess.run([repo / 'bin/toolshed', *args], cwd=root, capture_output=True, text=True,
+                                      env=dict(os.environ, PATH=f'{commands}:{os.environ["PATH"]}', **extra))
+
+            stub_git(0)
+            result = run('available', '--offline')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(pulls(), [])
+            result = run('available')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(pulls(), [f'-C {repo} pull --ff-only'])
+            self.assertTrue(result.stdout.startswith('TOOL '), result.stdout)
+            self.assertNotIn('pulled', result.stdout)
+            self.assertIn('Updating Toolshed checkout', result.stderr)
+
+            stub_git(0)
+            result = run('install', '--force-update', 'bun@9.9.9')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(pulls(), [])
+            result = run('update', '--offline')
+            self.assertEqual(pulls(), [])
+            self.assertIn('bun: pinned to 9.9.9', result.stdout)
+            result = run('update', 'bun@9.9.9')  # recorded: no pull needed
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(pulls(), [])
+            self.assertEqual((root / 'state/pinned/bun').read_text(), '9.9.9|version\n')
+            self.assertIn('bun: installed 9.9.9 (pinned)', result.stdout)
+            result = run('update', 'bun@8.8.8')  # unknown here: pull, then fail
             self.assertNotEqual(result.returncode, 0)
-            self.assertNotIn('checking for releases', result.stdout)
+            self.assertEqual(pulls(), [f'-C {repo} pull --ff-only'])
+            self.assertIn('bun: failed', result.stderr)
+            stub_git(0)
+            result = run('update', 'bun', TOOLSHED_OFFLINE='1')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(pulls(), [])
+            self.assertIn('bun: pinned to 9.9.9', result.stdout)
+            result = run('update', 'node24', TOOLSHED_OFFLINE='1')
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('node24: not installed', result.stderr)
+
+            stub_git(0)
+            result = run('update')  # pulls once; the re-run of the pulled code does not pull again
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(pulls(), [f'-C {repo} pull --ff-only'])
+            self.assertIn('bun: pinned to 9.9.9', result.stdout)
+
+            stub_git(1)
+            result = run('update')
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('use --offline', result.stderr)
+            self.assertNotIn('bun:', result.stdout)
+            result = run('discover', '--offline')
+            self.assertNotEqual(result.returncode, 0)
+            result = run('discover', TOOLSHED_OFFLINE='1')
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('Discovery needs network access', result.stderr)
+            self.assertEqual(pulls(), [f'-C {repo} pull --ff-only'])
 
     def test_select_pin_downgrade_and_release_time(self):
         with tempfile.TemporaryDirectory(prefix='toolshed select ') as tmp:
