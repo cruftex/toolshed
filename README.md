@@ -5,22 +5,22 @@ sudo or edit shell profiles. Add `~/.local/bin` (or `TOOLSHED_BIN_DIR` from
 `env`) to your `PATH` to use installed commands.
 
 Requirements: Bash, coreutils, curl, tar, jq and Python 3 (for discovery and
-`shed` reporting).
+`toolshed` reporting).
 
 ## Offline-first installs
 
-Normal installs and `shed update` use verified cached downloads without
+Normal installs and `toolshed update` use verified cached downloads without
 contacting external servers when all required files are cached. This reduces
 CI failures during outages and supports air-gapped installs and a reusable
-local tool repository. `shed discover` contacts publishers to find and cache new
+local tool repository. `toolshed discover` contacts publishers to find and cache new
 releases.
 
 ## Available tools
 
 These development tools vary in availability and release cadence across Linux distributions.
-Browse by task below. Each tool name is the identifier to pass to `shed install`.
+Browse by task below. Each tool name is the identifier to pass to `toolshed install`.
 In the install scheme, `bin` and `opt` refer to `TOOLSHED_BIN_DIR` and `TOOLSHED_OPT_DIR`.
-Run `shed available` for default and installed versions.
+Run `toolshed available` for default and installed versions.
 
 <!-- tools-table:start -->
 
@@ -53,7 +53,7 @@ Run `shed available` for default and installed versions.
 | Tool | Description | Tags | Install scheme |
 | --- | --- | --- | --- |
 | [gh](tools/gh.sh) | Manage GitHub pull requests, issues, and workflow runs from the terminal. | `git` `collaboration` | Verified executable in bin |
-| [toolshed](tools/toolshed.sh) | Install verified development tools and manage their recorded releases with the shed command. | `installation` `version-management` | Symlink in bin to shed in this checkout |
+| [toolshed](tools/toolshed.sh) | Install verified development tools and manage their recorded releases with the toolshed command. | `installation` `version-management` | Symlink in bin to toolshed in this checkout |
 | [yq](tools/yq.sh) | Query and edit YAML and other structured data from the command line with Mike Farah’s yq. | `yaml` `data-processing` | Verified executable in bin |
 
 ### Kubernetes development and operations
@@ -93,14 +93,14 @@ Run `shed available` for default and installed versions.
 | [vegeta](tools/vegeta.sh) | Send HTTP requests at a specified rate and report latency and throughput. | `http` `load-testing` | Verified executable in bin |
 <!-- tools-table:end -->
 
-Run `./bin/shed install toolshed` to link `shed` into `TOOLSHED_BIN_DIR`,
-then run `shed available` to see each tool's default version, installed version, and recorded version count.
+Run `./bin/toolshed install toolshed` to link `toolshed` into `TOOLSHED_BIN_DIR`,
+then run `toolshed available` to see each tool's default version, installed version, and recorded version count.
 The link points into this checkout, which must remain in place.
-Install tools with `shed install`; for example:
+Install tools with `toolshed install`; for example:
 
 ```bash
-shed install bun kubectl
-TOOLSHED_OVERRIDE_TOOL_VERSION=3.9.16 shed install maven39
+toolshed install bun kubectl
+TOOLSHED_OVERRIDE_TOOL_VERSION=3.9.16 toolshed install maven39
 ```
 
 Each tool is described by a single file, `tools/<tool>.sh`: a few `key=value`
@@ -117,7 +117,7 @@ a recorded version other than the default; availability depends on the platform.
 
 ## Default versions and install records
 
-There are no per-tool pin files. Without `TOOLSHED_OVERRIDE_TOOL_VERSION`, `shed install` takes the newest version
+There are no per-tool pin files. Without `TOOLSHED_OVERRIDE_TOOL_VERSION`, `toolshed install` takes the newest version
 in `metadata/artifacts/` that is complete for the current platform and was discovered at least eight days ago; if
 none is that old, it takes the oldest recorded version. A given commit of this checkout therefore always installs
 the same versions, and new releases become the default eight days after discovery records them.
@@ -125,8 +125,8 @@ the same versions, and new releases become the default eight days after discover
 Each successful install is recorded outside the checkout, in `TOOLSHED_STATE_DIR` (default
 `~/.local/state/toolshed`): `installed/<tool>` holds the installed version, and `install.log` gets a
 `time|tool|version|platform|selection|result` line, where `selection` is `default`, `override`, `update` or
-`detected` (an installation from before these records, adopted by `shed update`) and `result` is `installed` or
-`failed`. `shed log [TOOL]` prints the log; `shed installed` shows the recorded version next to the detected one.
+`detected` (an installation from before these records, adopted by `toolshed update`) and `result` is `installed` or
+`failed`. `toolshed log [TOOL]` prints the log; `toolshed installed` shows the recorded version next to the detected one.
 
 Choose a kubectl version compatible with your cluster. kubectl includes Kustomize, and the standalone
 `kustomize` command is available separately. Go installs both `go` and `gofmt` and defaults to
@@ -136,7 +136,7 @@ assets separately when requested.
 ## Version schemes
 
 Versions appear in `TOOLSHED_OVERRIDE_TOOL_VERSION`, the artifact tables in `metadata/artifacts/`,
-discovery and every `shed` report. Toolshed has to validate them, read them from a tool's own output, and order
+discovery and every `toolshed` report. Toolshed has to validate them, read them from a tool's own output, and order
 them to decide whether an update exists. Products number their releases differently, so each descriptor declares
 its scheme with `version_scheme` (default `semver2`). Versions are recorded the way the product itself numbers them,
 never in a form that loses information.
@@ -172,20 +172,20 @@ Discovery records the license automatically for every tool with discovery; mvnd,
 Most commands are available in `TOOLSHED_BIN_DIR` after installation. Source
 `profile.d/node24.sh` to activate Node, or `profile.d/java25.sh` to set
 `JAVA_HOME` and activate Eclipse Temurin Java. Oracle JDK is installed by
-`shed install oracle-java25` into opt only (no `bin` links); source
+`toolshed install oracle-java25` into opt only (no `bin` links); source
 `profile.d/oracle-java25.sh` to use it. Source `belts/n24j25.sh` to activate Node 24 and Java 25 in the
 current shell. These scripts do not install missing tools.
 The profiles select the version recorded as installed in `TOOLSHED_STATE_DIR`, including after an installation
 with an override. Without a record (installs made before records existed), the Java profiles use the newest
 installed version directory and the Node profile the newest installed Node 24.
 
-Eclipse Temurin Java 8 (`shed install java8`) is a full JDK (compiler and runtime) installed into
+Eclipse Temurin Java 8 (`toolshed install java8`) is a full JDK (compiler and runtime) installed into
 `$TOOLSHED_OPT_DIR/java8/<version>` only; it adds no `bin` links, so `java` and `javac` in
 `TOOLSHED_BIN_DIR` stay with Java 25. Opt in per shell by sourcing `profile.d/java8.sh`, which sets
 `JAVA_HOME` and puts Java 8 first on `PATH`. Maven 3.9 runs on Java 8 and uses `JAVA_HOME`:
 
 ```bash
-shed install maven39 java8
+toolshed install maven39 java8
 source /path/to/toolshed/profile.d/java8.sh
 mvn39 -v        # Java version: 1.8.0_514, vendor: Temurin
 mvn39 package
@@ -193,14 +193,14 @@ mvn39 package
 
 Java 8 versions are recorded in Adoptium's `8.0.<update>` form (`8.0.514` is `8u514`); the download URL,
 which also carries the build number, is recorded in `metadata/artifacts/java8.psv`. Java 25 versions may have
-four parts, e.g. `TOOLSHED_OVERRIDE_TOOL_VERSION=25.0.5.1 shed install java25`; see
+four parts, e.g. `TOOLSHED_OVERRIDE_TOOL_VERSION=25.0.5.1 toolshed install java25`; see
 [Version schemes](#version-schemes).
 
 Maven installs provide `mvn39` and `mvn310` independently. The most recently
 run Maven installer also selects the `mvn` command. Maven Daemon's `mvnd`
 uses its own bundled Maven and does not enable the Maven Build Cache Extension.
 
-nghttp2 publishes h2load only as source. `shed install h2load` verifies the pinned
+nghttp2 publishes h2load only as source. `toolshed install h2load` verifies the pinned
 source archive and builds only h2load into `$TOOLSHED_OPT_DIR/h2load/<version>/`,
 without HTTP/3 or other optional features. The build needs a C++23 compiler with
 `<print>` (GCC 14: `g++-14`; `CXX` selects another) and
@@ -209,7 +209,7 @@ depends on the local toolchain, so only the source archive's digest is pinned.
 
 shb is an io_uring HTTP/1.1, HTTP/2 and HTTP/3 load generator; it needs Linux 6.0 or newer.
 Upstream publishes statically linked (musl) executables for x86_64 and aarch64. shb has no
-version flag, so `shed` identifies the installed version by the executable's recorded digest.
+version flag, so `toolshed` identifies the installed version by the executable's recorded digest.
 
 async-profiler installs into `$TOOLSHED_OPT_DIR/async-profiler/<version>/` with `asprof` and `jfrconv` linked
 into `TOOLSHED_BIN_DIR`; `jfrconv` needs a `java` on the `PATH`. To load the agent at JVM startup, use
@@ -218,13 +218,13 @@ into `TOOLSHED_BIN_DIR`; `jfrconv` needs a `java` on the `PATH`. To load the age
 
 ## Managing installed tools
 
-- `shed installed` shows installed versions and whether a newer release is
+- `toolshed installed` shows installed versions and whether a newer release is
   recorded for the current platform. It checks configured locations offline.
-- `shed update` updates installed tools to the newest compatible version recorded
+- `toolshed update` updates installed tools to the newest compatible version recorded
   at least eight days ago and records each installation (see above); the checkout
-  is not modified. Use `shed update --delay-days 0` for immediate uptake or specify
+  is not modified. Use `toolshed update --delay-days 0` for immediate uptake or specify
   another number of days. The installed version remains eligible, including for repairs.
-- `shed discover` first pulls the checkout's upstream changes using a fast-forward
+- `toolshed discover` first pulls the checkout's upstream changes using a fast-forward
   only pull, then checks the internet for releases, verifies and caches them,
   and records their metadata. It does not install them; tools
   without an updater are reported and skipped. Discovery stops if the pull fails.
@@ -256,7 +256,7 @@ Edit `env` to configure the download cache (default
 `~/.cache/toolshed/downloads`), executable directory (`~/.local/bin`), package
 directory (`~/opt`), install records (`~/.local/state/toolshed`), NVM directory, NVM Git cache, and Claude settings file.
 The values in `env` are defaults: an exported, non-empty `TOOLSHED_*` variable overrides them, for example
-`TOOLSHED_BIN_DIR=/tmp/bin shed install yq`. Child installers started by `shed update` inherit the same overrides.
+`TOOLSHED_BIN_DIR=/tmp/bin toolshed install yq`. Child installers started by `toolshed update` inherit the same overrides.
 The tests drop exported `TOOLSHED_*` variables so they never touch the configured directories.
 
 Release metadata in `metadata/artifacts/` uses pipe-separated
@@ -275,9 +275,9 @@ unpartitioned downloads are verified and copied into the platform cache on use;
 the originals are left in place. NVM's prepared Git archive follows the same
 layout. Normal installs remain offline when the required verified cache exists.
 
-`shed discover [TOOL...]` discovers and caches verified releases without installing
+`toolshed discover [TOOL...]` discovers and caches verified releases without installing
 them. Normal installs use the recorded default version unless a version is selected.
-Claude’s built-in updater is disabled; use `shed discover` and `shed update`. Downloads, including cached files, are
+Claude’s built-in updater is disabled; use `toolshed discover` and `toolshed update`. Downloads, including cached files, are
 verified before use. Checksums and download URLs are recorded in `metadata/artifacts/`, their sources
 (checksum URL, peer address, TLS certificate) in `metadata/provenance/`, and smoke-test results in the commit
 messages that add or update a tool.

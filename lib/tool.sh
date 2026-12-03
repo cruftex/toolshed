@@ -265,7 +265,7 @@ print_tool_license() {
 }
 
 # Install tool NAME and record it in TOOLSHED_STATE_DIR. TOOLSHED_INSTALL_SELECTION names why a version was chosen
-# (`shed update` sets `update`); otherwise it is `override` or `default`.
+# (`toolshed update` sets `update`); otherwise it is `override` or `default`.
 install_tool() {
     local name=$1 version='' selection output
     shift

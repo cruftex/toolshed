@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Unit tests for lib/shed.sh (the `shed` commands) and the descriptor reader in lib/tool.sh.
+# Unit tests for lib/toolshed.sh (the `toolshed` commands) and the descriptor reader in lib/tool.sh.
 set -euo pipefail
 source <(knockout.sh fn-suite)
 source "$TESTSUITE_DIR/../../lib/install.sh"
 source "$TESTSUITE_DIR/../../lib/tool.sh"
 source "$TESTSUITE_DIR/../../lib/records.sh"
-source "$TESTSUITE_DIR/../../lib/shed.sh"
+source "$TESTSUITE_DIR/../../lib/toolshed.sh"
 source "$TESTSUITE_DIR/lib/helpers.sh"
 repository=$toolshed_root
 
@@ -263,7 +263,7 @@ demo|1.3.0|linux-x64|update|failed' log
 }
 
 t_available_reports_versions() {
-    echo "# shed available shows the default, installed version and recorded version count, not detect=none tools"
+    echo "# toolshed available shows the default, installed version and recorded version count, not detect=none tools"
     setup_shed
     printf 'kind=scripted\ndetect=none\n' > "$repo/tools/self.sh"
     rm -- "$repo/tools/multi.sh"

@@ -65,8 +65,8 @@ use repository-recorded verification metadata.
 ## Tool descriptors
 
 - Each tool is described by one file, `tools/<tool>.sh`; there are no per-tool install or
-  discover scripts. Install with `shed install <tool>` (or `lib/install-tool.sh <tool>`),
-  discover with `shed discover <tool>` (or `lib/discover-tool.sh <tool>`).
+  discover scripts. Install with `toolshed install <tool>` (or `lib/install-tool.sh <tool>`),
+  discover with `toolshed discover <tool>` (or `lib/discover-tool.sh <tool>`).
 - Descriptors hold top-level, single-line `key=value` settings (one shell word, quoted as
   needed) that `tool_settings` in `lib/tool.sh` reads without sourcing, plus optional hook functions. `kind` says
   where the tool goes: `bin` (one executable into `TOOLSHED_BIN_DIR`), `opt` (multi-file
@@ -84,8 +84,8 @@ use repository-recorded verification metadata.
   discovery writes it to the optional fifth `url` column of `metadata/artifacts/<tool>.psv`. A recorded URL takes
   precedence over the `url` template; `url=recorded` requires one. `root='*'` takes an `opt` archive's single
   top-level directory as the package root.
-- `version_scheme` says how a tool writes its versions; overrides, records, discovery and `shed` validate and parse
-  versions with it (`version_valid`, `version_regex` in `lib/install.sh`; `version_in` in `lib/shed.sh`).
+- `version_scheme` says how a tool writes its versions; overrides, records, discovery and `toolshed` validate and parse
+  versions with it (`version_valid`, `version_regex` in `lib/install.sh`; `version_in` in `lib/toolshed.sh`).
   `semver2` (default) is the SemVer 2.0.0 version core `X.Y.Z`, without pre-release or build parts. `jdk-jep322` is
   JEP 322 with three to five parts (`25.0.5.1`), GA recorded as `25.0.0`; JDKs print it without trailing zero parts
   (`jdk_display_version`). Every scheme is dotted numbers, so `sort -V` orders versions. Take versions from the
@@ -93,8 +93,8 @@ use repository-recorded verification metadata.
   scheme to `version_scheme_regex` when a product needs one, and document it in README's "Version schemes" section.
 - Keep descriptors small and declarative; put reusable mechanics in `lib/install.sh`
   (primitives), `lib/tool.sh` (descriptor loading and the generic `bin`/`opt` flows),
-  `lib/update.sh` (discovery), `lib/records.sh` (artifact-table lookups), `lib/provenance.sh` and `lib/shed.sh`
-  (the `shed` commands and the README table of `./update-readme.sh`). Prefer a new descriptor setting over a hook when several
+  `lib/update.sh` (discovery), `lib/records.sh` (artifact-table lookups), `lib/provenance.sh` and `lib/toolshed.sh`
+  (the `toolshed` commands and the README table of `./update-readme.sh`). Prefer a new descriptor setting over a hook when several
   tools need the same behaviour.
 - Prefer Bash with standard utilities over inline Python: use `jq` for JSON, `awk` for PSV lookups,
   and `grep`/`sed`/`sort` for simple text or XML extraction, then validate results with Bash regexes.
@@ -141,7 +141,7 @@ Bun's `bunx` entry point is a relative symlink to the `bun` executable.
 
 ## Validation
 
-Run `bash -n lib/*.sh tools/*.sh bin/shed` and `knockout.sh` (runs `tests/knockout-tests/`: Bash turbo
+Run `bash -n lib/*.sh tools/*.sh bin/toolshed` and `knockout.sh` (runs `tests/knockout-tests/`: Bash turbo
 suites for the library functions and the Python unittests as a worker suite; `python3 -m unittest discover -s tests -v`
 still works). Unit test new Bash functions in a `*.turbo.suite.sh`; shared helpers live in `tests/knockout-tests/lib/`. Test downloads, cache reuse, corruption,
 interruption cleanup, paths containing spaces, execution from another directory,

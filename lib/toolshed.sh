@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# `shed available|installed|update|discover`: report and update the tools in the configured locations.
+# `toolshed available|installed|update|discover`: report and update the tools in the configured locations.
 # Functions only; source after lib/install.sh and lib/tool.sh. Commands that touch installations need toolshed_init.
 
 declare -gA installed=()
@@ -196,8 +196,8 @@ shed_installed() {
     (( ${#installed[@]} )) || echo 'No installed tools found in configured locations.'
 }
 
-# `shed update DELAY_DAYS` installs the newest eligible recorded version of each installed tool and records it;
-# `shed discover` looks for new releases of each installed tool. NVM goes first; failures make the result 1.
+# `toolshed update DELAY_DAYS` installs the newest eligible recorded version of each installed tool and records it;
+# `toolshed discover` looks for new releases of each installed tool. NVM goes first; failures make the result 1.
 shed_run() {
     local command=$1 delay=${2:-0} name version known found errors staging status failures=0
     detect_installed
@@ -321,7 +321,7 @@ readme_tools_table() {
     done < <(printf '%s\n' "${!rows[@]}" | LC_ALL=C sort)
 }
 
-# `shed log [TOOL]`: print the local install log, optionally only the lines of TOOL.
+# `toolshed log [TOOL]`: print the local install log, optionally only the lines of TOOL.
 shed_log() {
     local path="$TOOLSHED_STATE_DIR/install.log"
     [[ -f $path ]] || { echo 'No installations recorded.'; return 0; }

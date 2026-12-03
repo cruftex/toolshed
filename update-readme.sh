@@ -3,7 +3,7 @@
 set -euo pipefail
 source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/lib/install.sh"
 source "$_installer_library_dir/tool.sh"
-source "$_installer_library_dir/shed.sh"
+source "$_installer_library_dir/toolshed.sh"
 trap _installer_cleanup EXIT
 readme="$toolshed_root/README.md" start='<!-- tools-table:start -->' end='<!-- tools-table:end -->'
 [[ $(grep -cxF -- "$start" "$readme") == 1 && $(grep -cxF -- "$end" "$readme") == 1 &&

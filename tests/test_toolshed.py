@@ -20,7 +20,7 @@ def write_tool(repo, name, body):
 
 class ToolshedCommandTests(unittest.TestCase):
     def test_update_installs_cached_release_without_network(self):
-        with tempfile.TemporaryDirectory(prefix='shed offline ') as tmp:
+        with tempfile.TemporaryDirectory(prefix='toolshed offline ') as tmp:
             root = Path(tmp)
             repo = root / 'checkout with spaces'
             for directory in ('bin', 'tools', 'lib', 'metadata'):
@@ -51,12 +51,12 @@ class ToolshedCommandTests(unittest.TestCase):
             artifacts.parent.mkdir(exist_ok=True)
             artifacts.write_text('version|artifact|sha256|discovered_at\n1.0.0|/linux-x64/archive/zip|' + 'b' * 64 + '|\n9.9.9|/linux-x64/archive/zip|' + hashlib.sha256(archive.read_bytes()).hexdigest() + '|2999-01-01T00:00:00Z\n')
             env = dict(os.environ, PATH=f'{commands}:{os.environ["PATH"]}')
-            result = subprocess.run([repo / 'bin/shed', 'update'], cwd=root, env=env,
+            result = subprocess.run([repo / 'bin/toolshed', 'update'], cwd=root, env=env,
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual((root / 'state/installed/bun').read_text(), '1.0.0\n')
             self.assertFalse((root / 'network-called').exists())
-            result = subprocess.run([repo / 'bin/shed', 'update', '--delay-days', '0'], cwd=root,
+            result = subprocess.run([repo / 'bin/toolshed', 'update', '--delay-days', '0'], cwd=root,
                                     env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual((root / 'state/installed/bun').read_text(), '9.9.9\n')
@@ -64,7 +64,7 @@ class ToolshedCommandTests(unittest.TestCase):
             provenance.write_text(json.dumps({'9.9.9/linux-x64': {'discovered_at': '2000-01-01T00:00:00Z'}}))
             artifacts.write_text('version|artifact|sha256|discovered_at\n1.0.0|/linux-x64/archive/zip|' + 'b' * 64 + '|\n9.9.9|/linux-x64/archive/zip|' + hashlib.sha256(archive.read_bytes()).hexdigest() + '|2000-01-01T00:00:00Z\n')
             provenance.unlink()
-            result = subprocess.run([repo / 'bin/shed', 'update'], cwd=root, env=env,
+            result = subprocess.run([repo / 'bin/toolshed', 'update'], cwd=root, env=env,
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(old.read_bytes(), binary)
@@ -78,7 +78,7 @@ class ToolshedCommandTests(unittest.TestCase):
 
     def test_list_from_another_directory(self):
         with tempfile.TemporaryDirectory(prefix='toolshed cli ') as cwd:
-            result = subprocess.run(['shed', 'available'], cwd=cwd,
+            result = subprocess.run(['toolshed', 'available'], cwd=cwd,
                                     env=dict(os.environ, PATH=f'{ROOT / "bin"}:{os.environ["PATH"]}'),
                                     capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -86,15 +86,15 @@ class ToolshedCommandTests(unittest.TestCase):
         self.assertRegex(result.stdout, r'(?m)^bun +\d+\.\d+\.\d+ ')
 
     def test_unknown_command_fails(self):
-        result = subprocess.run([ROOT / 'bin/shed', 'missing'], capture_output=True, text=True)
+        result = subprocess.run([ROOT / 'bin/toolshed', 'missing'], capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('Usage:', result.stderr)
-        result = subprocess.run([ROOT / 'bin/shed', 'update', '--delay-days', '-1'], capture_output=True, text=True)
+        result = subprocess.run([ROOT / 'bin/toolshed', 'update', '--delay-days', '-1'], capture_output=True, text=True)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('non-negative', result.stderr)
 
     def test_installed_and_updates_only_target_installed_tools(self):
-        with tempfile.TemporaryDirectory(prefix='shed status ') as tmp:
+        with tempfile.TemporaryDirectory(prefix='toolshed status ') as tmp:
             root = Path(tmp)
             repo = root / 'checkout'
             for directory in ('bin', 'tools', 'lib', 'metadata'):
@@ -116,7 +116,7 @@ class ToolshedCommandTests(unittest.TestCase):
             record = 'printf "%s" "${TOOLSHED_OVERRIDE_TOOL_VERSION-unset}" > ' + shlex.quote(str(root))
             write_tool(repo, 'bun', f'tool_install() {{ {record}/install; }}\n'
                                     f'tool_discover() {{ {record}/discover; printf "3.0.0\\n"; }}\n')
-            shed = repo / 'bin/shed'
+            toolshed = repo / 'bin/toolshed'
             commands = root / 'commands'
             commands.mkdir()
             git = commands / 'git'
@@ -124,19 +124,19 @@ class ToolshedCommandTests(unittest.TestCase):
             git.chmod(0o755)
             env = dict(os.environ, TOOLSHED_OVERRIDE_TOOL_VERSION='9.9.9',
                        PATH=f'{commands}:{os.environ["PATH"]}')
-            result = subprocess.run([shed, 'installed'], cwd=root, env=env, capture_output=True, text=True)
+            result = subprocess.run([toolshed, 'installed'], cwd=root, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('1.0.0', result.stdout)
             self.assertIn('3.0.0', result.stdout)
             self.assertIn('yes', result.stdout)
-            result = subprocess.run([shed, 'discover'], cwd=root, env=env, capture_output=True, text=True)
+            result = subprocess.run([toolshed, 'discover'], cwd=root, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('3.0.0 available and cached', result.stdout)
             self.assertFalse((root / 'state').exists())
             self.assertIn('1.0.0', bun.read_text())
             self.assertFalse((root / 'install').exists())
             for command in ('update', 'discover'):
-                result = subprocess.run([shed, command], cwd=root, env=env, capture_output=True, text=True)
+                result = subprocess.run([toolshed, command], cwd=root, env=env, capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual((root / 'install').read_text(), '3.0.0')
             self.assertEqual((root / 'discover').read_text(), 'unset')
@@ -144,11 +144,11 @@ class ToolshedCommandTests(unittest.TestCase):
             self.assertIn('available and cached', result.stdout)
             self.assertNotIn('running discover-', result.stdout)
             write_tool(repo, 'bun', 'tool_install() { echo "WARNING: installed bun differs" >&2; }\n')
-            result = subprocess.run([shed, 'update'], cwd=root, env=env, capture_output=True, text=True)
+            result = subprocess.run([toolshed, 'update'], cwd=root, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('WARNING: installed bun differs', result.stderr)
             write_tool(repo, 'bun', 'tool_install() { echo "install failed" >&2; exit 1; }\n')
-            result = subprocess.run([shed, 'update'], cwd=root, env=env, capture_output=True, text=True)
+            result = subprocess.run([toolshed, 'update'], cwd=root, env=env, capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn('install failed', result.stderr)
             self.assertTrue((root / 'state/install.log').read_text().endswith('|bun|3.0.0|linux-x64|update|failed\n'))
@@ -157,15 +157,15 @@ class ToolshedCommandTests(unittest.TestCase):
             nvm_dir.mkdir()
             (nvm_dir / 'nvm.sh').write_text('nvm() { printf "0.1.0\\n"; }\n')
             write_tool(repo, 'nvm', 'detect=nvm\ndiscover=none\ntool_install() { :; }\n')
-            result = subprocess.run([shed, 'update'], cwd=root, env=env, capture_output=True, text=True)
+            result = subprocess.run([toolshed, 'update'], cwd=root, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('nvm: installed', result.stdout)
-            result = subprocess.run([shed, 'discover'], cwd=root, env=env, capture_output=True, text=True)
+            result = subprocess.run([toolshed, 'discover'], cwd=root, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('nvm: no internet updater available', result.stdout)
 
     def test_discovery_pulls_before_running_and_stops_on_failure(self):
-        with tempfile.TemporaryDirectory(prefix='shed pull ') as tmp:
+        with tempfile.TemporaryDirectory(prefix='toolshed pull ') as tmp:
             root = Path(tmp)
             repo = root / 'checkout with spaces'
             for directory in ('bin', 'tools', 'lib', 'metadata'):
@@ -186,17 +186,17 @@ class ToolshedCommandTests(unittest.TestCase):
             git.write_text(f'#!/bin/sh\n[ "$1" = -C ] && [ "$2" = {shlex.quote(str(repo))} ] && [ "$3" = pull ] && [ "$4" = --ff-only ] || exit 2\ntouch {shlex.quote(str(root / "pulled"))}\n')
             git.chmod(0o755)
             env = dict(os.environ, PATH=f'{commands}:{os.environ["PATH"]}')
-            result = subprocess.run([repo / 'bin/shed', 'discover'], cwd=root, env=env, capture_output=True, text=True)
+            result = subprocess.run([repo / 'bin/toolshed', 'discover'], cwd=root, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('no newer release', result.stdout)
             (root / 'pulled').unlink()
             git.write_text('#!/bin/sh\nexit 1\n')
-            result = subprocess.run([repo / 'bin/shed', 'discover'], cwd=root, env=env, capture_output=True, text=True)
+            result = subprocess.run([repo / 'bin/toolshed', 'discover'], cwd=root, env=env, capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertNotIn('checking for releases', result.stdout)
 
     def test_installer_link_and_existing_command(self):
-        with tempfile.TemporaryDirectory(prefix='shed installer ') as tmp:
+        with tempfile.TemporaryDirectory(prefix='toolshed installer ') as tmp:
             root = Path(tmp)
             repo = root / 'checkout with spaces'
             for directory in ('bin', 'tools', 'lib', 'metadata'):
@@ -206,12 +206,12 @@ class ToolshedCommandTests(unittest.TestCase):
                 f'{key}={shlex.quote(str(root / value))}' for key, value in (
                     ('TOOLSHED_BIN_DIR', 'local bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state'),
                     ('TOOLSHED_DOWNLOAD_DIR', 'cache'))) + '\n')
-            installer = [repo / 'bin/shed', 'install', 'toolshed']
+            installer = [repo / 'bin/toolshed', 'install', 'toolshed']
             for _ in range(2):
                 result = subprocess.run(installer, cwd=root, capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stderr)
-            command = bindir / 'shed'
-            self.assertEqual(command.resolve(), repo / 'bin/shed')
+            command = bindir / 'toolshed'
+            self.assertEqual(command.resolve(), repo / 'bin/toolshed')
             result = subprocess.run([command, 'available'], cwd=root, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('bun', result.stdout)
@@ -220,3 +220,27 @@ class ToolshedCommandTests(unittest.TestCase):
             result = subprocess.run(installer, cwd=root, capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertEqual(command.read_text(), 'existing command')
+
+    def test_installer_removes_only_own_old_shed_link(self):
+        with tempfile.TemporaryDirectory(prefix='toolshed rename ') as tmp:
+            root = Path(tmp)
+            repo = root / 'checkout with spaces'
+            for directory in ('bin', 'tools', 'lib', 'metadata'):
+                shutil.copytree(ROOT / directory, repo / directory)
+            bindir = root / 'local bin'
+            bindir.mkdir()
+            (repo / 'env').write_text('\n'.join(
+                f'{key}={shlex.quote(str(root / value))}' for key, value in (
+                    ('TOOLSHED_BIN_DIR', 'local bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state'),
+                    ('TOOLSHED_DOWNLOAD_DIR', 'cache'))) + '\n')
+            installer = [repo / 'bin/toolshed', 'install', 'toolshed']
+            old = bindir / 'shed'
+            old.symlink_to(repo / 'bin/shed')
+            result = subprocess.run(installer, cwd=root, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertFalse(old.is_symlink())
+            (bindir / 'toolshed').unlink()
+            old.write_text('hex editor')
+            result = subprocess.run(installer, cwd=root, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(old.read_text(), 'hex editor')

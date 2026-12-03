@@ -39,7 +39,7 @@ t_exported_values_override_env_defaults() {
 $case_dir/home/opt
 $case_dir/home/.local/state/toolshed" directories
     output=$(HOME="$case_dir/home" TOOLSHED_BIN_DIR="$case_dir/exported bin" "$repository/lib/install-tool.sh" toolshed)
-    [[ -L $case_dir/exported\ bin/shed && ! -e $case_dir/home/.local/bin/shed ]] || fail "override not used: $output"
+    [[ -L $case_dir/exported\ bin/toolshed && ! -e $case_dir/home/.local/bin/toolshed ]] || fail "override not used: $output"
 }
 
 testsuite_main "$@"

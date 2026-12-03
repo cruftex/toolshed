@@ -9,11 +9,11 @@ done
 root=$(cd -- "$(dirname -- "$script")/.." && pwd)
 source "$root/lib/install.sh"
 source "$root/lib/tool.sh"
-source "$root/lib/shed.sh"
-usage='Usage: shed {available|installed|install TOOL...|update [--delay-days DAYS]|discover [TOOL...]|log [TOOL]}'
+source "$root/lib/toolshed.sh"
+usage='Usage: toolshed {available|installed|install TOOL...|update [--delay-days DAYS]|discover [TOOL...]|log [TOOL]}'
 case ${1:-} in
     available)
-        [[ $# == 1 ]] || { printf 'Usage: shed available\n' >&2; exit 2; }
+        [[ $# == 1 ]] || { printf 'Usage: toolshed available\n' >&2; exit 2; }
         toolshed_init
         shed_available
         ;;
@@ -22,7 +22,7 @@ case ${1:-} in
         ;;
     install)
         shift
-        (( $# )) || { printf 'Usage: shed install TOOL...\n' >&2; exit 2; }
+        (( $# )) || { printf 'Usage: toolshed install TOOL...\n' >&2; exit 2; }
         for tool in "$@"; do "$root/lib/install-tool.sh" "$tool"; done
         ;;
     discover)
@@ -43,20 +43,20 @@ case ${1:-} in
             case $1 in
                 --delay-days) (( $# > 1 )) || set -- "$1" ''; delay=$2; shift 2 ;;
                 --delay-days=*) delay=${1#*=}; shift ;;
-                *) printf 'Usage: shed update [--delay-days DAYS]\n' >&2; exit 2 ;;
+                *) printf 'Usage: toolshed update [--delay-days DAYS]\n' >&2; exit 2 ;;
             esac
         done
-        [[ $delay =~ ^[0-9]+$ ]] || { printf 'shed update: --delay-days must be a non-negative integer\n' >&2; exit 2; }
+        [[ $delay =~ ^[0-9]+$ ]] || { printf 'toolshed update: --delay-days must be a non-negative integer\n' >&2; exit 2; }
         toolshed_init
         shed_run update "$((10#$delay))"
         ;;
     installed)
-        [[ $# == 1 ]] || { printf 'Usage: shed installed\n' >&2; exit 2; }
+        [[ $# == 1 ]] || { printf 'Usage: toolshed installed\n' >&2; exit 2; }
         toolshed_init
         shed_installed
         ;;
     log)
-        (( $# <= 2 )) || { printf 'Usage: shed log [TOOL]\n' >&2; exit 2; }
+        (( $# <= 2 )) || { printf 'Usage: toolshed log [TOOL]\n' >&2; exit 2; }
         toolshed_init
         shed_log "${@:2}"
         ;;
