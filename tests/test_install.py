@@ -28,7 +28,7 @@ class InstallerTests(unittest.TestCase):
         self.bin = self.root / "destination bin"
         self.staging = self.root / "temporary staging"
         self.staging.mkdir()
-        (self.repo / "env").write_text(
+        (self.repo / "lib/env.sh").write_text(
             f"TOOLSHED_DOWNLOAD_DIR={shlex.quote(str(self.downloads))}\n"
             f"TOOLSHED_BIN_DIR={shlex.quote(str(self.bin))}\n"
             f"TOOLSHED_OPT_DIR={shlex.quote(str(self.root / 'opt'))}\n"

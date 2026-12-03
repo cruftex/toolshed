@@ -36,10 +36,8 @@ try:
         replaced.append(name)
     git_metadata = destination / '.git'
     if git_metadata.exists() or git_metadata.is_symlink():
-        if not git_cache.is_dir():
-            raise RuntimeError('NVM Git cache missing; run ./prepare-nvm-git.sh first')
         legacy = git_cache / 'legacy-checkouts'
-        legacy.mkdir(exist_ok=True)
+        legacy.mkdir(parents=True, exist_ok=True)
         git_backup = Path(tempfile.mkdtemp(prefix='nvm-', dir=legacy))
         os.replace(git_metadata, git_backup / '.git')
 except BaseException:

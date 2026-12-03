@@ -21,7 +21,7 @@ class UpdateTests(unittest.TestCase):
             repo = root / 'repo with spaces'
             for directory in ('tools', 'lib', 'metadata'):
                 shutil.copytree(ROOT / directory, repo / directory)
-            (repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR','cache'), ('TOOLSHED_BIN_DIR','bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state')]) + '\n')
+            (repo / 'lib/env.sh').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR','cache'), ('TOOLSHED_BIN_DIR','bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state')]) + '\n')
             binary = b"#!/bin/sh\nprintf '1.5.0\\n'\n"
             archive = root / 'bun-linux-x64.zip'
             with zipfile.ZipFile(archive, 'w') as z:
@@ -73,7 +73,7 @@ tail -n +3 "$CERTS"
             repo = root / 'repo'
             for directory in ('tools', 'lib', 'metadata'):
                 shutil.copytree(ROOT / directory, repo / directory)
-            (repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR', 'cache'), ('TOOLSHED_BIN_DIR', 'bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state')]) + '\n')
+            (repo / 'lib/env.sh').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR', 'cache'), ('TOOLSHED_BIN_DIR', 'bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state')]) + '\n')
             commands = root / 'commands'
             commands.mkdir()
             curl = commands / 'curl'
@@ -129,7 +129,7 @@ if [[ $url == */latest ]]; then cp "$FIXTURE/release.json" "$out"; else cp "$FIX
             repo = root / 'repo'
             for directory in ('tools', 'lib', 'metadata'):
                 shutil.copytree(ROOT / directory, repo / directory)
-            (repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR', 'cache'), ('TOOLSHED_BIN_DIR', 'bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state')]) + '\n')
+            (repo / 'lib/env.sh').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR', 'cache'), ('TOOLSHED_BIN_DIR', 'bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state')]) + '\n')
             commands = root / 'commands'
             commands.mkdir()
             curl = commands / 'curl'
@@ -176,7 +176,7 @@ if [[ $url == */latest ]]; then cp "$FIXTURE/release.json" "$out"; else cp "$FIX
             repo = root / 'repo'
             for directory in ('tools', 'lib', 'metadata'):
                 shutil.copytree(ROOT / directory, repo / directory)
-            (repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR', 'cache'), ('TOOLSHED_BIN_DIR', 'bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state')]) + '\n')
+            (repo / 'lib/env.sh').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR', 'cache'), ('TOOLSHED_BIN_DIR', 'bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state')]) + '\n')
             commands = root / 'commands'
             commands.mkdir()
             curl = commands / 'curl'
@@ -220,7 +220,7 @@ if [[ $url == */latest ]]; then cp "$FIXTURE/release.json" "$out"; else cp "$FIX
             repo = root / 'repo'
             for directory in ('tools', 'lib', 'metadata'):
                 shutil.copytree(ROOT / directory, repo / directory)
-            (repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR','cache'), ('TOOLSHED_BIN_DIR','bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state')]) + '\n')
+            (repo / 'lib/env.sh').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR','cache'), ('TOOLSHED_BIN_DIR','bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state')]) + '\n')
             binary = b"#!/bin/sh\nprintf 'Version: v12.14.0\\n'\n"
             assets = []
             for platform in ('linux_amd64', 'linux_arm64', 'darwin_amd64', 'darwin_arm64'):
@@ -274,7 +274,7 @@ if [[ $url == */latest ]]; then cp "$FIXTURE/release.json" "$out"; else cp "$FIX
             repo = root / 'repo'
             for directory in ('tools', 'lib', 'metadata'):
                 shutil.copytree(ROOT / directory, repo / directory)
-            (repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR','cache'), ('TOOLSHED_BIN_DIR','bin'), ('TOOLSHED_OPT_DIR', 'opt dir'), ('TOOLSHED_STATE_DIR', 'state')]) + '\n')
+            (repo / 'lib/env.sh').write_text('\n'.join(f'{key}={shlex.quote(str(root / value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR','cache'), ('TOOLSHED_BIN_DIR','bin'), ('TOOLSHED_OPT_DIR', 'opt dir'), ('TOOLSHED_STATE_DIR', 'state')]) + '\n')
             # A fake source tree: configure counts builds, src's Makefile writes an h2load that prints its version.
             files = {
                 'configure': '#!/bin/sh\necho build >> "$FIXTURE/builds"\n',

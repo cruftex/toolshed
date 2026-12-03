@@ -190,7 +190,7 @@ default_version() {
 }
 
 # Print the days a recorded release must have been known before it becomes the default: TOOLSHED_DELAY_DAYS
-# (`--delay-days`, or set in `env`), 0 when unset.
+# (`--delay-days`, or set in `lib/env.sh`), 0 when unset.
 delay_days() {
     local days=${TOOLSHED_DELAY_DAYS:-0}
     [[ $days =~ ^[0-9]+$ ]] || _installer_fail 'The delay (--delay-days, TOOLSHED_DELAY_DAYS) must be a non-negative integer.'

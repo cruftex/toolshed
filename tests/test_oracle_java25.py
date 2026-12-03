@@ -22,7 +22,7 @@ class JavaInstallerTests(unittest.TestCase):
         for name in ('tools', 'lib', 'metadata', 'profile.d'):
             shutil.copytree(ROOT / name, self.repo / name)
         self.cache, self.bin, self.opt = (self.root / name for name in ('cache', 'bin', 'opt'))
-        (self.repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR', self.cache), ('TOOLSHED_BIN_DIR', self.bin), ('TOOLSHED_OPT_DIR', self.opt), ('TOOLSHED_STATE_DIR', (self.opt).parent / 'state')]) + '\n')
+        (self.repo / 'lib/env.sh').write_text('\n'.join(f'{key}={shlex.quote(str(value))}' for key, value in [('TOOLSHED_DOWNLOAD_DIR', self.cache), ('TOOLSHED_BIN_DIR', self.bin), ('TOOLSHED_OPT_DIR', self.opt), ('TOOLSHED_STATE_DIR', (self.opt).parent / 'state')]) + '\n')
         self.archive = self.root / 'java.tar.gz'
         with tarfile.open(self.archive, 'w:gz') as tar:
             for name, content in [('java', b'#!/bin/sh\necho "java 25.0.5 2026-10-20"\n'), ('javac', b'#!/bin/sh\necho "javac 25.0.5"\n')]:

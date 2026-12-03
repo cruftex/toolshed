@@ -39,7 +39,7 @@ use repository-recorded verification metadata.
   another version or platform. Add tested entries to support additional pairs.
 - Without a selection, the version is derived from the recorded metadata (`default_version`/`select_tool_version`
   in `lib/tool.sh`): the newest version complete for the platform known at the reference time. The delay is optional
-  (`delay_days`: `--delay-days`, `TOOLSHED_DELAY_DAYS` in `env`, default 0); with one, only versions discovered at
+  (`delay_days`: `--delay-days`, `TOOLSHED_DELAY_DAYS` in `lib/env.sh`, default 0); with one, only versions discovered at
   least that many days before the reference time count, else the oldest recorded one. Never modify the checkout during installs or updates;
   `install_tool` records each installation in `TOOLSHED_STATE_DIR` (`installed/<tool>` and `install.log`, via
   `record_install`).
@@ -57,16 +57,16 @@ use repository-recorded verification metadata.
 ## Local discovery metadata
 
 - Discovery never modifies the checkout by default, so `git pull` does not clash: it records into
-  `TOOLSHED_METADATA_DIR` (`env`, default `$TOOLSHED_STATE_DIR/metadata`), laid out like `metadata/`
+  `TOOLSHED_METADATA_DIR` (`lib/env.sh`, default `$TOOLSHED_STATE_DIR/metadata`), laid out like `metadata/`
   (`artifacts/`, `license/`, `provenance/`). `record_metadata_dir` (`lib/install.sh`) is the write target; unset (as
-  in tests with their own `env`), it is the checkout's metadata. `toolshed discover --into-checkout` and
+  in tests with their own `lib/env.sh`), it is the checkout's metadata. `toolshed discover --into-checkout` and
   `lib/discover-tool.sh --into-checkout` (the discovery workflow) set it to the checkout to commit results.
 - Read artifact tables only through `artifact_rows TOOL` (`lib/install.sh`), never the PSV file directly: it merges
   the checkout's and the local table (`metadata_dirs`, the same directory read once). A key in both is one row with
   the checkout's values (its `discovered_at` wins), empty fields filled from the local row; a different digest or URL
   fails the whole table. Licenses are found with `license_file`. Writers (`record_checksums`, `store_license`,
   `record_provenance`) skip what the checkout already holds complete, so the local metadata only gains releases the
-  checkout lacks. Local versions count for defaults like recorded ones. Releases (`build.sh`) only ship the checkout's metadata.
+  checkout lacks. Local versions count for defaults like recorded ones. Releases (`scripts/build.sh`) only ship the checkout's metadata.
 
 ## Licenses
 
@@ -100,7 +100,7 @@ use repository-recorded verification metadata.
   `discover_version`, `release_versions`,
   `category`, `description`, `tags`, `strategy`. Use `strategy` to describe the destination of scripted installs. For bin and opt tools, the catalog derives the scheme from kind, home, and links.
   Each descriptor supplies one purpose category, a one-sentence description,
-  and space-separated lowercase tags for the README catalog. Refresh it with `./update-readme.sh`. Hooks: `tool_validate`, `tool_prepare`, `tool_vars`, `tool_before_install`,
+  and space-separated lowercase tags for the README catalog. Refresh it with `scripts/update-readme.sh`. Hooks: `tool_validate`, `tool_prepare`, `tool_vars`, `tool_before_install`,
   `tool_after_install`, `tool_latest`, `tool_license`, `tool_after_discovery`, `tool_install`, `tool_discover`.
 - When a download URL cannot be built from the version (such as a publisher build number), record it instead of
   pinning side files: `tool_latest` sets `discovered_url[<platform>]` (validated against the expected pattern) and
@@ -117,7 +117,7 @@ use repository-recorded verification metadata.
 - Keep descriptors small and declarative; put reusable mechanics in `lib/install.sh`
   (primitives), `lib/tool.sh` (descriptor loading and the generic `bin`/`opt` flows),
   `lib/update.sh` (discovery), `lib/records.sh` (artifact-table lookups), `lib/provenance.sh` and `lib/toolshed.sh`
-  (the `toolshed` commands and the README table of `./update-readme.sh`). Prefer a new descriptor setting over a hook when several
+  (the `toolshed` commands and the README table of `scripts/update-readme.sh`). Prefer a new descriptor setting over a hook when several
   tools need the same behaviour.
 - Prefer Bash with standard utilities over inline Python: use `jq` for JSON, `awk` for PSV lookups,
   and `grep`/`sed`/`sort` for simple text or XML extraction, then validate results with Bash regexes.
@@ -127,8 +127,8 @@ use repository-recorded verification metadata.
   only install-time use is `set_json_env` merging into an existing settings file (a new one is written with `json_string`).
 - Library files only define functions and variables when sourced, so each function can be unit tested
   in a knockout.sh turbo suite. Entry points call `toolshed_init` (install) or `discovery_init` (discovery),
-  which load `env` and install the cleanup and signal traps.
-- The library loads `env`, owns temporary-file cleanup and signal traps, and
+  which load `lib/env.sh` and install the cleanup and signal traps.
+- The library loads `lib/env.sh`, owns temporary-file cleanup and signal traps, and
   provides platform, download, extraction, version, and installation helpers.
 - Build GitHub asset names using `platform_string` (or run `lib/platform.sh`),
   which maps the host to Bun-style suffixes such as `linux-x64` and
@@ -137,10 +137,10 @@ use repository-recorded verification metadata.
   a platform name does not imply that an installer supports it.
 - Call staging helpers directly, not in command substitutions or subshells, so
   cleanup can track their temporary directories. Do not replace the library traps.
-- Use the directories in `env`; its values are defaults (`NAME=${NAME:-default}`) that exported, non-empty
+- Use the directories in `lib/env.sh`; its values are defaults (`NAME=${NAME:-default}`) that exported, non-empty
   `TOOLSHED_*` variables override. Tests must not inherit them: Python tests import `tests/toolshed_env.py` first
   and the Bash suites source `tests/knockout-tests/lib/helpers.sh`, which both drop them.
-  As root (effective UID 0) `env` defaults to system-wide directories: `/usr/local/bin`, `/opt`,
+  As root (effective UID 0) `lib/env.sh` defaults to system-wide directories: `/usr/local/bin`, `/opt`,
   `/var/lib/toolshed` and `/var/cache/toolshed/downloads`; per-user settings (NVM, Claude) stay under `$HOME`.
   Do not invoke sudo or edit shell profiles.
   Users must put `TOOLSHED_BIN_DIR` on their `PATH` themselves. After installing, `toolshed install`/`update` (and
@@ -195,13 +195,13 @@ older, newer or unknown, only with `TOOLSHED_FORCE_UPDATE=1` (`toolshed install 
 
 ## Releases
 
-`./build.sh` writes install-only tarballs (`toolshed.tar.gz` and zstd `toolshed.tar.zst`, each with a `.sha256`,
+`scripts/build.sh` writes install-only tarballs (`toolshed.tar.gz` and zstd `toolshed.tar.zst`, each with a `.sha256`,
 top-level directory `toolshed/`) to `output/<version>/`, versioned `YYYY.MM.DD.HH` from the HEAD commit time in UTC;
 `--dirty` builds from the working tree, marked `-dirty`. Only the directory (the release tag) and `toolshed/VERSION`
 carry the version, not the file or directory names. In a checkout, `toolshed version` prints that version
 plus `-<short hash>` (and `-dirty`). Its explicit allow-list
 (`release_patterns`) leaves out discovery (`lib/update.sh`, `lib/provenance.sh`, `lib/discover-tool.sh`,
-`lib/artifact_metadata.py`), provenance, license texts (only `metadata/license/*.name.txt` ships), tests and CI; add a file there only when installs need it.
+`lib/artifact_metadata.py`), maintainer scripts (`scripts/`), provenance, license texts (only `metadata/license/*.name.txt` ships), tests and CI; add a file there only when installs need it.
 A release keeps every recorded version, so build-tool pins stay installable with newer releases; only tools whose
 descriptor sets `release_versions=N` (claude and codex: 3) keep their newest N versions, by version order. Decision: count per tool, not per release line. A line that must stay installable gets its own
 descriptor and table, like `java25` and `java8`, rather than old rows in one tool's table.

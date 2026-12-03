@@ -185,7 +185,7 @@ Each tool is described by a single file, `tools/<tool>.sh`: a few `key=value`
 settings (where it goes — `bin`, `opt` or `scripted` — download URL, archive
 member, version check, license) and, where needed, small hook functions. The
 generic install and discovery logic lives in `lib/`. After editing catalog fields in a descriptor,
-run `./update-readme.sh` to refresh the overview.
+run `scripts/update-readme.sh` to refresh the overview.
 
 Java, Maven, Maven Daemon, Bun, Codex, Node, NVM, Composer, Go, kubectl, Helm, kind, clusterctl, and the controller and release tools currently support Linux
 x86_64 with glibc. Claude also supports Linux arm64 with glibc; Vegeta supports
@@ -197,7 +197,7 @@ same for scripts); availability depends on the platform.
 
 By default `toolshed install` takes the newest version in `metadata/artifacts/` that is complete for the current
 platform. A delay is optional: with `--delay-days DAYS` (on `install` and `update`), or `TOOLSHED_DELAY_DAYS` set in
-`env` for every command, only versions discovered at least that many days ago count, and if none is that old, the
+`lib/env.sh` for every command, only versions discovered at least that many days ago count, and if none is that old, the
 oldest recorded version is taken. New releases then become the default that many days after discovery records them.
 
 You can select versions in three ways:
@@ -350,7 +350,7 @@ into `TOOLSHED_BIN_DIR`; `jfrconv` needs a `java` on the `PATH`. To load the age
 - `toolshed available` lists every tool with its default version, installed version and number of recorded versions.
 - `toolshed update` moves each installed, unpinned tool to its default version (see above) and records each
   installation; the checkout is not modified. Use `toolshed update --delay-days DAYS` to take only releases known
-  for that many days (`--delay-days 0` overrides a delay set in `env`). With a delay, the installed version remains
+  for that many days (`--delay-days 0` overrides a delay set in `lib/env.sh`). With a delay, the installed version remains
   eligible, including for repairs. With `--as-of TIME` (or
   from a release) tools can also move back to an older version.
 - `toolshed discover TOOL[@VERSION]...` checks only the named tools, without pulling. With `@VERSION`, tools that
@@ -388,8 +388,9 @@ checksum-source URL and peer remain unknown until observed during rediscovery.
 Only tools found in Toolshed’s configured directories are considered. NVM is a separate tool; Toolshed's Node.js
 lines do not use it. NVM updates
 preserve Node versions and settings, and back up replaced files and any existing
-Git metadata. Run `./prepare-nvm-git.sh` first to prepare the default NVM archive
-from the Git mirror; installers use that verified archive offline.
+Git metadata. NVM publishes no checksummed archive: when the archive is not cached, the install clones NVM's Git
+repository (needs `git`) into `TOOLSHED_NVM_GIT_DIR`, checks the pinned tag and commit, and builds the archive with
+`git archive`, verified against the recorded SHA-256. Later installs use the cached archive offline.
 
 ## Releases
 
@@ -416,20 +417,20 @@ with `tar --zstd -xf toolshed.tar.zst` (needs `zstd`).
 To move to a newer release, unpack it into an empty directory (or remove the old `toolshed/` first, so no stale files
 stay) and run its `bin/toolshed install --force-update toolshed`.
 
-Build one from a clean checkout with `./build.sh`; it writes `output/<version>/toolshed.tar.gz` and
-`toolshed.tar.zst`, each with its `.sha256`. The same commit builds the same bytes. `./build.sh --dirty` tries a build from the working tree
+Build one from a clean checkout with `scripts/build.sh`; it writes `output/<version>/toolshed.tar.gz` and
+`toolshed.tar.zst`, each with its `.sha256`. The same commit builds the same bytes. `scripts/build.sh --dirty` tries a build from the working tree
 without committing; its result is marked `-dirty`.
 
 ## Configuration and updates
 
-Edit `env` to configure the download cache (default
+Edit `lib/env.sh` to configure the download cache (default
 `~/.cache/toolshed/downloads`), executable directory (`~/.local/bin`), package
 directory (`~/opt`), install records (`~/.local/state/toolshed`), NVM directory, NVM Git cache, Claude settings file, and the optional
 default delay before new releases are used (`TOOLSHED_DELAY_DAYS`, 0).
 Run as root (effective UID 0), the first four default to system-wide locations instead: `/var/cache/toolshed/downloads`,
 `/usr/local/bin`, `/opt` and `/var/lib/toolshed`. The NVM directory, NVM Git cache and Claude settings stay under
 root's `$HOME`, as they are per user.
-The values in `env` are defaults: an exported, non-empty `TOOLSHED_*` variable overrides them, for example
+The values in `lib/env.sh` are defaults: an exported, non-empty `TOOLSHED_*` variable overrides them, for example
 `TOOLSHED_BIN_DIR=/tmp/bin toolshed install yq`. Child installers started by `toolshed update` inherit the same overrides.
 The tests drop exported `TOOLSHED_*` variables so they never touch the configured directories.
 

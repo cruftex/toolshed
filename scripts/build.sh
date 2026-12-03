@@ -3,9 +3,9 @@
 # output/<version>/: the files `toolshed install`/`update` need, without discovery, provenance, tests, CI or license
 # texts (only their short names), in a top-level directory toolshed/. The version is the HEAD commit time in UTC,
 # YYYY.MM.DD.HH; like the release tag, only the directory and toolshed/VERSION carry it.
-# Usage: ./build.sh [--dirty]   (--dirty builds from the working tree, marked -dirty, without committing first)
+# Usage: scripts/build.sh [--dirty]   (--dirty builds from the working tree, marked -dirty, without committing first)
 set -euo pipefail
-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 source "$root/lib/install.sh"
 source "$root/lib/tool.sh"
 toolshed_init
@@ -14,13 +14,13 @@ _installer_require git tar gzip zstd sha256sum
 dirty=
 case $# in
     0) ;;
-    1) [[ $1 == --dirty ]] || { printf 'Usage: ./build.sh [--dirty]\n' >&2; exit 2; }; dirty=1 ;;
-    *) printf 'Usage: ./build.sh [--dirty]\n' >&2; exit 2 ;;
+    1) [[ $1 == --dirty ]] || { printf 'Usage: scripts/build.sh [--dirty]\n' >&2; exit 2; }; dirty=1 ;;
+    *) printf 'Usage: scripts/build.sh [--dirty]\n' >&2; exit 2 ;;
 esac
 
 # Release contents, as patterns over repository paths. Anything else (new discovery files included) stays out.
 release_patterns=(
-    README.md env bin/toolshed prepare-nvm-git.sh
+    README.md bin/toolshed lib/env.sh
     lib/install.sh lib/tool.sh lib/records.sh lib/toolshed.sh lib/install-tool.sh lib/platform.sh lib/replace-nvm.py
     'tools/*.sh' 'profile.d/*.sh' 'belts/*.sh'
     'metadata/artifacts/*.psv' 'metadata/license/*.name.txt' metadata/nvm.sh
@@ -62,7 +62,7 @@ prune_license_names() {
 
 cd -- "$root"
 if [[ -z $dirty && -n $(git status --porcelain --untracked-files=no) ]]; then
-    _installer_fail 'Uncommitted changes; commit them or use ./build.sh --dirty to try a build.'
+    _installer_fail 'Uncommitted changes; commit them or use scripts/build.sh --dirty to try a build.'
 fi
 version=$(TZ=UTC git log -1 --format=%cd --date=format-local:%Y.%m.%d.%H HEAD)
 [[ $version =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}\.[0-9]{2}$ ]] || _installer_fail "Unexpected version: $version"
@@ -97,7 +97,7 @@ for path in "$staging/$name"/tools/*.sh; do
         prune_versions "$staging/$name/metadata/artifacts/$table.psv" "$keep"
 done
 prune_license_names "$staging/$name"
-for path in bin/toolshed lib/install-tool.sh env 'metadata/artifacts/claude.psv'; do
+for path in bin/toolshed lib/install-tool.sh lib/env.sh 'metadata/artifacts/claude.psv'; do
     [[ -f $staging/$name/$path ]] || _installer_fail "Release is missing $path"
 done
 printf '%s\n' "$version" > "$staging/$name/VERSION"
@@ -115,7 +115,7 @@ zstd -q -dc "$staging/$zstd_archive" | cmp -s - "$staging/$name.tar" || _install
 tar -C "$staging/check" -xzf "$staging/$archive"
 while IFS= read -r -d '' path; do
     bash -n "$path" || _installer_fail "Syntax error in $path"
-done < <(find "$staging/check/$name" -type f \( -name '*.sh' -o -path '*/bin/toolshed' -o -name env \) -print0)
+done < <(find "$staging/check/$name" -type f \( -name '*.sh' -o -path '*/bin/toolshed' \) -print0)
 mkdir -p -- "$staging/home"
 HOME="$staging/home" "$staging/check/$name/bin/toolshed" available > /dev/null ||
     _installer_fail 'toolshed available failed in the release'

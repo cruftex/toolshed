@@ -48,7 +48,7 @@ class NvmUpgradeTests(unittest.TestCase):
         digest = hashlib.sha256(self.cache.read_bytes()).hexdigest()
         artifact_table = self.repo / 'metadata/artifacts/nvm.psv'
         artifact_table.write_text(artifact_table.read_text().replace('6601b5bbd0af01a2faf17267e73e02b0e44f3b4fcdb85cf8f4602c6a0791909b', digest))
-        (self.repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(value))}' for key, value in (
+        (self.repo / 'lib/env.sh').write_text('\n'.join(f'{key}={shlex.quote(str(value))}' for key, value in (
             ('TOOLSHED_NVM_DIR', self.nvm), ('TOOLSHED_NVM_GIT_DIR', self.git_cache), ('TOOLSHED_DOWNLOAD_DIR', self.root / 'cache'),
             ('TOOLSHED_OPT_DIR', self.root / 'opt'), ('TOOLSHED_STATE_DIR', (self.root / 'opt').parent / 'state'), ('TOOLSHED_BIN_DIR', self.root / 'bin'))) + '\n')
         commands = self.root / 'commands'
@@ -81,6 +81,15 @@ class NvmUpgradeTests(unittest.TestCase):
         backup, = self.nvm.glob('.toolshed-nvm-backup-*')
         self.assertIn('0.39.3', (backup / 'nvm.sh').read_text())
         self.assertEqual(self.run_installer().returncode, 0)
+
+    def test_missing_git_cache_is_created_for_git_backup(self):
+        shutil.rmtree(self.git_cache)
+        result = self.run_installer('--force-update')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('0.41.0', (self.nvm / 'nvm.sh').read_text())
+        self.assertFalse((self.nvm / '.git').exists())
+        backup_git, = (self.git_cache / 'legacy-checkouts').glob('nvm-*/.git/config')
+        self.assertEqual(backup_git.read_text(), 'git data')
 
     def test_bad_cache_leaves_original_untouched(self):
         self.cache.write_bytes(b'corrupt')

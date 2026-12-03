@@ -5,8 +5,8 @@ source <(knockout.sh fn-suite)
 source "$TESTSUITE_DIR/lib/helpers.sh"
 repository=$(cd -- "$TESTSUITE_DIR/../.." && pwd)
 
-t_prepare_nvm_git_loads_env_and_cleans_up_on_failure() {
-    echo "# prepare-nvm-git.sh reads env (via HOME) and removes its staged clone when git fails"
+t_nvm_install_prepares_archive_and_cleans_up_on_failure() {
+    echo "# an NVM install without a cached archive reads lib/env.sh (via HOME), clones NVM, and removes the staged clone when git fails"
     local output status=0
     case_dir=$(mktemp -d "${TMPDIR:-/tmp}/toolshed test.XXXXXXXX")
     trap 'rm -rf -- "$case_dir"' EXIT
@@ -14,12 +14,13 @@ t_prepare_nvm_git_loads_env_and_cleans_up_on_failure() {
     printf '#!/bin/sh\necho "stub git: $*" >&2\nexit 1\n' > "$case_dir/stub/git"
     chmod +x -- "$case_dir/stub/git"
     cd -- "$case_dir"
-    output=$(HOME="$case_dir/home" PATH="$case_dir/stub:$PATH" "$repository/prepare-nvm-git.sh" 2>&1) || status=$?
-    (( status != 0 )) || fail 'stub git clone did not fail the script'
+    output=$(HOME="$case_dir/home" PATH="$case_dir/stub:$PATH" "$repository/lib/install-tool.sh" nvm 2>&1) || status=$?
+    (( status != 0 )) || fail 'stub git clone did not fail the install'
     [[ $output != *'unbound variable'* ]] || fail "env not loaded: $output"
     [[ $output == *'stub git: clone --mirror'* ]] || fail "did not reach the clone: $output"
     [[ -d $case_dir/home/.cache/toolshed/downloads ]] || fail 'download cache from env not created'
     [[ ! -e $case_dir/home/.cache/toolshed/nvm-git ]] || fail 'failed clone promoted to NVM Git cache'
+    [[ ! -e $case_dir/home/.nvm ]] || fail 'NVM installed without an archive'
     local leftovers
     leftovers=$(find "$case_dir/home/.cache/toolshed" -maxdepth 1 -name 'dev-environment.*')
     [[ -z $leftovers ]] || fail "staging directory left behind: $leftovers"
@@ -73,23 +74,23 @@ release_clone() {
 }
 
 t_build_creates_install_only_release() {
-    echo "# build.sh packs only install files into output/<commit time in UTC>/toolshed.tar.*, with valid .sha256 files"
+    echo "# scripts/build.sh packs only install files into output/<commit time in UTC>/toolshed.tar.*, with valid .sha256 files"
     local output name=toolshed listing out
     release_clone
     out="$clone/output/2026.11.19.08"
     cd -- "$case_dir"
     assert_eq "$("$clone/bin/toolshed" version)" "2026.11.19.08-$(git -C "$clone" rev-parse --short HEAD)" \
         'checkout version'
-    output=$(HOME="$case_dir/home" "$clone/build.sh" 2>&1) || fail "build failed: $output"
+    output=$(HOME="$case_dir/home" "$clone/scripts/build.sh" 2>&1) || fail "build failed: $output"
     [[ -f $out/$name.tar.gz && -f $out/$name.tar.zst ]] || fail "missing archive: $output"
     (cd -- "$out" && sha256sum -c --quiet "$name.tar.gz.sha256" "$name.tar.zst.sha256") ||
         fail 'checksum file does not match'
     listing=$(tar -tzf "$out/$name.tar.gz")
     local path
-    for path in bin/toolshed lib/install-tool.sh env VERSION tools/yq.sh metadata/artifacts/yq.psv; do
+    for path in bin/toolshed lib/install-tool.sh lib/env.sh VERSION tools/yq.sh metadata/artifacts/yq.psv; do
         grep -qxF "$name/$path" <<< "$listing" || fail "missing $path"
     done
-    for path in lib/update.sh lib/provenance.sh lib/discover-tool.sh lib/artifact_metadata.py AGENTS.md build.sh \
+    for path in lib/update.sh lib/provenance.sh lib/discover-tool.sh lib/artifact_metadata.py AGENTS.md scripts/ \
         tests/ .github/ metadata/provenance/; do
         ! grep -q "^$name/$path" <<< "$listing" || fail "unexpected $path"
     done
@@ -101,7 +102,7 @@ t_build_creates_install_only_release() {
     (( status == 1 )) && [[ $output == *'Discovery is not part of this release'* ]] || fail "discover: $output"
     # Same commit, same bytes.
     cp -- "$out/$name.tar.gz" "$case_dir/first.tar.gz"
-    HOME="$case_dir/home" "$clone/build.sh" > /dev/null 2>&1 || fail 'rebuild failed'
+    HOME="$case_dir/home" "$clone/scripts/build.sh" > /dev/null 2>&1 || fail 'rebuild failed'
     cmp -s -- "$case_dir/first.tar.gz" "$out/$name.tar.gz" || fail 'build is not reproducible'
 }
 
@@ -122,7 +123,7 @@ t_build_prunes_only_tools_with_release_versions() {
     git -C "$clone" add -A
     GIT_COMMITTER_DATE='2026-11-19T10:59:00+02:00' git -C "$clone" -c user.name=t -c user.email=t@example.invalid \
         commit -q -m tables
-    output=$(HOME="$case_dir/home" "$clone/build.sh" 2>&1) || fail "build failed: $output"
+    output=$(HOME="$case_dir/home" "$clone/scripts/build.sh" 2>&1) || fail "build failed: $output"
     [[ $output == *'fast.psv: 4 -> 2 versions'* && $output != *slow.psv* ]] || fail "unexpected pruning: $output"
     assert_eq "$(tar -xzOf "$archive" "$name/metadata/artifacts/fast.psv" | awk -F'|' 'NR > 1 {print $1}' |
         paste -sd' ')" '1.9.0 1.10.0' 'pruned table'
@@ -131,18 +132,18 @@ t_build_prunes_only_tools_with_release_versions() {
 }
 
 t_build_refuses_changes_unless_dirty() {
-    echo "# build.sh refuses uncommitted changes; --dirty takes the working tree and marks the result"
+    echo "# scripts/build.sh refuses uncommitted changes; --dirty takes the working tree and marks the result"
     local output status=0 name=toolshed archive
     release_clone
     archive="$clone/output/2026.11.19.08-dirty/$name.tar.gz"
     cd -- "$case_dir"
     printf '# changed\n' >> "$clone/tools/yq.sh"
     printf 'kind=bin\n' > "$clone/tools/extra.sh"
-    output=$(HOME="$case_dir/home" "$clone/build.sh" 2>&1) || status=$?
+    output=$(HOME="$case_dir/home" "$clone/scripts/build.sh" 2>&1) || status=$?
     (( status != 0 )) && [[ $output == *'Uncommitted changes'* ]] || fail "dirty tree accepted: $output"
     [[ ! -e $clone/output ]] || fail 'refused build wrote output'
     [[ $("$clone/bin/toolshed" version) == 2026.11.19.08-*-dirty ]] || fail 'checkout version not marked dirty'
-    output=$(HOME="$case_dir/home" "$clone/build.sh" --dirty 2>&1) || fail "dirty build failed: $output"
+    output=$(HOME="$case_dir/home" "$clone/scripts/build.sh" --dirty 2>&1) || fail "dirty build failed: $output"
     # Capture first: grep -q in a pipe can stop tar with SIGPIPE, which pipefail reports as a failure.
     local listing
     listing=$(tar -tzf "$archive")

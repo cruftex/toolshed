@@ -22,7 +22,7 @@ class GoInstallerTests(unittest.TestCase):
             for name in ('tools', 'lib', 'metadata'):
                 shutil.copytree(ROOT / name, repo / name)
             values = [('TOOLSHED_DOWNLOAD_DIR', 'cache'), ('TOOLSHED_BIN_DIR', 'bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state')]
-            (repo / 'env').write_text('\n'.join(f'{k}={shlex.quote(str(root / v))}' for k, v in values) + '\n')
+            (repo / 'lib/env.sh').write_text('\n'.join(f'{k}={shlex.quote(str(root / v))}' for k, v in values) + '\n')
             archive = root / 'go1.28.1.linux-amd64.tar.gz'
             with tarfile.open(archive, 'w:gz') as tar:
                 for name, data in [('go/bin/go', b'#!/bin/sh\nprintf "go version go1.28.1 linux/amd64\\n"\n'),

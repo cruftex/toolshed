@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Refresh the tool catalog in README.md (between the tools-table markers) without network access.
 set -euo pipefail
-source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/lib/install.sh"
+source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)/lib/install.sh"
 source "$_installer_library_dir/tool.sh"
 source "$_installer_library_dir/toolshed.sh"
 trap _installer_cleanup EXIT

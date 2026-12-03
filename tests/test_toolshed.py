@@ -32,7 +32,7 @@ class ToolshedCommandTests(unittest.TestCase):
             curl = commands / 'curl'
             curl.write_text(f'#!/bin/sh\ntouch {shlex.quote(str(root / "network-called"))}\nexit 1\n')
             curl.chmod(0o755)
-            (repo / 'env').write_text('\n'.join(
+            (repo / 'lib/env.sh').write_text('\n'.join(
                 f'{key}={shlex.quote(str(value))}' for key, value in (
                     ('TOOLSHED_BIN_DIR', bindir), ('TOOLSHED_OPT_DIR', root / 'opt'), ('TOOLSHED_STATE_DIR', (root / 'opt').parent / 'state'),
                     ('TOOLSHED_DOWNLOAD_DIR', cache), ('TOOLSHED_NVM_DIR', root / 'nvm'))) + '\n')
@@ -100,7 +100,7 @@ class ToolshedCommandTests(unittest.TestCase):
             for directory in ('bin', 'tools', 'lib', 'metadata'):
                 shutil.copytree(ROOT / directory, repo / directory)
             (root / 'local bin').mkdir()
-            (repo / 'env').write_text('\n'.join(
+            (repo / 'lib/env.sh').write_text('\n'.join(
                 f'{key}={shlex.quote(str(root / value))}' for key, value in (
                     ('TOOLSHED_BIN_DIR', 'local bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state'),
                     ('TOOLSHED_DOWNLOAD_DIR', 'cache'), ('TOOLSHED_NVM_DIR', 'nvm'))) + '\n')
@@ -172,7 +172,7 @@ class ToolshedCommandTests(unittest.TestCase):
                 shutil.copytree(ROOT / directory, repo / directory)
             bindir = root / 'local bin'
             bindir.mkdir()
-            (repo / 'env').write_text('\n'.join(
+            (repo / 'lib/env.sh').write_text('\n'.join(
                 f'{key}={shlex.quote(str(value))}' for key, value in (
                     ('TOOLSHED_BIN_DIR', bindir), ('TOOLSHED_OPT_DIR', root / 'opt'), ('TOOLSHED_STATE_DIR', (root / 'opt').parent / 'state'),
                     ('TOOLSHED_DOWNLOAD_DIR', root / 'cache'), ('TOOLSHED_NVM_DIR', root / 'nvm'))) + '\n')
@@ -202,7 +202,7 @@ class ToolshedCommandTests(unittest.TestCase):
             for directory in ('bin', 'tools', 'lib', 'metadata'):
                 shutil.copytree(ROOT / directory, repo / directory)
             (root / 'local bin').mkdir()
-            (repo / 'env').write_text('\n'.join(
+            (repo / 'lib/env.sh').write_text('\n'.join(
                 f'{key}={shlex.quote(str(root / value))}' for key, value in (
                     ('TOOLSHED_BIN_DIR', 'local bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state'),
                     ('TOOLSHED_DOWNLOAD_DIR', 'cache'), ('TOOLSHED_NVM_DIR', 'nvm'))) + '\n')
@@ -253,7 +253,7 @@ class ToolshedCommandTests(unittest.TestCase):
                 return line.split()[1]
             self.assertEqual(default(), '2.0.0')
             # A delay configured in env applies to every command.
-            with (repo / 'env').open('a') as env:
+            with (repo / 'lib/env.sh').open('a') as env:
                 env.write('TOOLSHED_DELAY_DAYS=8\n')
             self.assertEqual(default(), '1.0.0')
             self.assertEqual((root / 'state/install.log').read_text().count('|version|installed'), 3)
@@ -265,7 +265,7 @@ class ToolshedCommandTests(unittest.TestCase):
             for directory in ('bin', 'tools', 'lib', 'metadata'):
                 shutil.copytree(ROOT / directory, repo / directory)
             bindir = root / 'local bin'
-            (repo / 'env').write_text('\n'.join(
+            (repo / 'lib/env.sh').write_text('\n'.join(
                 f'{key}={shlex.quote(str(root / value))}' for key, value in (
                     ('TOOLSHED_BIN_DIR', 'local bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state'),
                     ('TOOLSHED_DOWNLOAD_DIR', 'cache'))) + '\n')
@@ -305,7 +305,7 @@ class ToolshedCommandTests(unittest.TestCase):
                 shutil.copytree(ROOT / directory, repo / directory)
             bindir = root / 'local bin'
             bindir.mkdir()
-            (repo / 'env').write_text('\n'.join(
+            (repo / 'lib/env.sh').write_text('\n'.join(
                 f'{key}={shlex.quote(str(root / value))}' for key, value in (
                     ('TOOLSHED_BIN_DIR', 'local bin'), ('TOOLSHED_OPT_DIR', 'opt'), ('TOOLSHED_STATE_DIR', 'state'),
                     ('TOOLSHED_DOWNLOAD_DIR', 'cache'))) + '\n')

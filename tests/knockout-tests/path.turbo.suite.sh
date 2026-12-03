@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Unit tests for the PATH warning (lib/install.sh) and the root defaults in env.
+# Unit tests for the PATH warning (lib/install.sh) and the root defaults in lib/env.sh.
 set -euo pipefail
 source <(knockout.sh fn-suite)
 source "$TESTSUITE_DIR/../../lib/install.sh"
@@ -90,13 +90,13 @@ t_root_defaults_are_system_wide() {
     setup_home
     unshare -r true 2>/dev/null || { echo '# SKIP: unshare -r is not available'; return 0; }
     local output
-    output=$(HOME="$case_dir/home" unshare -r bash -c 'source "$1/env"
+    output=$(HOME="$case_dir/home" unshare -r bash -c 'source "$1/lib/env.sh"
         printf "%s\n" "$TOOLSHED_BIN_DIR" "$TOOLSHED_OPT_DIR" "$TOOLSHED_STATE_DIR" "$TOOLSHED_DOWNLOAD_DIR"' _ "$repository")
     assert_eq "$output" '/usr/local/bin
 /opt
 /var/lib/toolshed
 /var/cache/toolshed/downloads' 'root defaults'
-    output=$(HOME="$case_dir/home" TOOLSHED_BIN_DIR="$case_dir/bin" unshare -r bash -c 'source "$1/env"
+    output=$(HOME="$case_dir/home" TOOLSHED_BIN_DIR="$case_dir/bin" unshare -r bash -c 'source "$1/lib/env.sh"
         printf "%s\n" "$TOOLSHED_BIN_DIR" "$TOOLSHED_NVM_DIR"' _ "$repository")
     assert_eq "$output" "$case_dir/bin
 $case_dir/home/.nvm" 'root overrides'
@@ -106,7 +106,7 @@ t_user_defaults_are_under_home() {
     echo "# as a normal user, env defaults stay under HOME"
     setup_home
     (( EUID != 0 )) || { echo '# SKIP: running as root'; return 0; }
-    assert_eq "$(HOME="$case_dir/home" bash -c 'source "$1/env"; printf "%s\n" "$TOOLSHED_BIN_DIR" "$TOOLSHED_OPT_DIR"' _ \
+    assert_eq "$(HOME="$case_dir/home" bash -c 'source "$1/lib/env.sh"; printf "%s\n" "$TOOLSHED_BIN_DIR" "$TOOLSHED_OPT_DIR"' _ \
         "$repository")" "$case_dir/home/.local/bin
 $case_dir/home/opt" 'user defaults'
 }

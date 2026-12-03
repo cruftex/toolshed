@@ -39,7 +39,7 @@ class Java8InstallerTests(unittest.TestCase):
         for name in ('tools', 'lib', 'metadata', 'profile.d'):
             shutil.copytree(ROOT / name, self.repo / name)
         self.cache, self.bin, self.opt = (self.root / name for name in ('cache dir', 'bin dir', 'opt dir'))
-        (self.repo / 'env').write_text('\n'.join(f'{key}={shlex.quote(str(value))}' for key, value in [
+        (self.repo / 'lib/env.sh').write_text('\n'.join(f'{key}={shlex.quote(str(value))}' for key, value in [
             ('TOOLSHED_DOWNLOAD_DIR', self.cache), ('TOOLSHED_BIN_DIR', self.bin), ('TOOLSHED_OPT_DIR', self.opt), ('TOOLSHED_STATE_DIR', (self.opt).parent / 'state')]) + '\n')
         self.archive = self.root / 'java8.tar.gz'
         self.digest = java8_archive(self.archive)

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Shared helpers for Bash installers. Sourcing only defines functions; entry points then call
-# `toolshed_init` (with `set -euo pipefail`) to load `env` and install the cleanup traps.
+# `toolshed_init` (with `set -euo pipefail`) to load `lib/env.sh` and install the cleanup traps.
 
 _installer_library_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 declare -a _installer_temp_dirs=()
@@ -14,7 +14,7 @@ _installer_cleanup() {
 
 # Load the configured directories and own temporary-file cleanup for this process.
 toolshed_init() {
-    source "$_installer_library_dir/../env"
+    source "$_installer_library_dir/env.sh"
     : "${TOOLSHED_DOWNLOAD_DIR:?}" "${TOOLSHED_BIN_DIR:?}" "${TOOLSHED_OPT_DIR:?}" "${TOOLSHED_STATE_DIR:?}"
     trap _installer_cleanup EXIT
     trap 'exit 130' INT
@@ -122,7 +122,7 @@ checkout_metadata_dir() {
 }
 
 # Print the metadata directories to read: the checkout's, then TOOLSHED_METADATA_DIR (where discovery records
-# locally, see `env`) unless it is unset or the same directory.
+# locally, see `lib/env.sh`) unless it is unset or the same directory.
 metadata_dirs() {
     local checkout overlay=${TOOLSHED_METADATA_DIR:-}
     checkout=$(checkout_metadata_dir)
