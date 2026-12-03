@@ -29,27 +29,15 @@ without root.
 - **Release lines side by side.** For example Node.js 16, 22 and 24, with one of them providing `node`.
 - **Small.** Bash and standard utilities; no daemon, no package database.
 
-## Setting up PATH
-
-Installed commands are found only when `TOOLSHED_BIN_DIR` is on your `PATH`. After an install, Toolshed warns when
-it is not and prints a command for that directory. For the default `~/.local/bin`, paste this into Bash to add it
-to `~/.bashrc` (once; repeating it changes nothing) and to use it in the current shell right away:
-
-```bash
-grep -qxF 'export PATH="$HOME/.local/bin:$PATH"' ~/.bashrc 2>/dev/null || printf '%s\n' 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc; export PATH="$HOME/.local/bin:$PATH"; hash -r
-```
-
-New shells pick it up from `~/.bashrc`. `/usr/local/bin`, used for root installs, is normally already on `PATH`.
-
-Requirements: Bash, coreutils, curl and tar. Discovery (in a checkout) also needs jq and Python 3. Installs need jq
-only to add Claude Code's updater setting to an existing `~/.claude/settings.json`, and Python 3 only to upgrade
-an existing NVM installation.
-
 ## Usage
 
 Toolshed runs from a Git checkout, from a release tarball, or inside a Docker image build. Every way installs the
 same verified downloads: each archive or executable must match the SHA-256 recorded in `metadata/artifacts/`
 before it is unpacked or run.
+
+Requirements: Bash, coreutils, curl and tar. Discovery (in a checkout) also needs jq and Python 3. Installs need jq
+only to add Claude Code's updater setting to an existing `~/.claude/settings.json`, and Python 3 only to upgrade
+an existing NVM installation.
 
 ### From Git
 
@@ -104,6 +92,18 @@ Without a selection, a release installs the defaults as of its commit time, so t
 same versions. A release keeps every recorded version of the build tools, so `TOOL@VERSION` keeps working when you
 move to a newer release. Only fast-moving tools (Claude Code, Codex) are cut to their newest three versions.
 
+### Setting up PATH
+
+Installed commands are found only when `TOOLSHED_BIN_DIR` is on your `PATH`. After an install, Toolshed warns when
+it is not and prints a command for that directory. For the default `~/.local/bin`, paste this into Bash to add it
+to `~/.bashrc` (once; repeating it changes nothing) and to use it in the current shell right away:
+
+```bash
+grep -qxF 'export PATH="$HOME/.local/bin:$PATH"' ~/.bashrc 2>/dev/null || printf '%s\n' 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc; export PATH="$HOME/.local/bin:$PATH"; hash -r
+```
+
+New shells pick it up from `~/.bashrc`. `/usr/local/bin`, used for root installs, is normally already on `PATH`.
+
 ### In Docker image builds
 
 `ADD --checksum` verifies the release before `--unpack` extracts it. Run as root, Toolshed installs commands into
@@ -123,7 +123,9 @@ RUN --mount=type=cache,target=/var/cache/toolshed/downloads \
 - The cache mount keeps downloads between builds; cached files are verified again before use.
 - A version that the Toolshed release has not recorded fails the build with `No pinned ... checksum`; nothing
   unverified is installed. Record it with `toolshed discover node22@VERSION` in a checkout, then use a release
-  that contains it.## Offline-first installs
+  that contains it.
+
+## Offline-first installs
 
 Normal installs and `toolshed update` use verified cached downloads without
 contacting external servers when all required files are cached. In a git checkout, `toolshed update`,
