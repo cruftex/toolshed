@@ -5,6 +5,30 @@ sudo or edit shell profiles. As a normal user, commands go to `~/.local/bin` and
 (for example `sudo toolshed install yq`, or in a container) Toolshed installs system-wide into `/usr/local/bin` and
 `/opt` (see [Configuration and updates](#configuration-and-updates)).
 
+## Why use Toolshed?
+
+Development tools change fast, and distributions package them late or not at all. The usual alternative,
+`curl … | sh`, runs whatever script the server sends at that moment, unverified and often as root, and installs
+whatever version is newest. Toolshed gives a team and its CI the same tools, at the same versions, verified,
+without root.
+
+- **Reproducible.** Every version is recorded with its download URL and checksum, so the same Toolshed release
+  always installs the same versions, and any tool can be pinned to a version.
+- **Supply-chain security.** Every download must match its recorded checksum before it is unpacked or run. New
+  releases are checked against the publisher's checksums and signatures before they are recorded.
+- **Full provenance in Git.** For every file, the repository records where it came from and how it was checked,
+  and Git history shows when each version was added and by whom.
+- **No repackaging, fully traceable.** Toolshed installs from the publisher's original downloads, never from rebuilt
+  or repackaged copies, so every installed tool traces back to its publisher.
+- **Updates you control.** Nothing updates itself. Updates move to recorded versions only, can wait until a release
+  has been out for a few days, and leave pinned tools alone.
+- **Shared through Git.** One person records a new release; everyone else gets it with their next update.
+- **Works offline.** With the downloads cached, no network is needed: for CI, air-gapped machines and Docker builds.
+- **No root needed.** No sudo and no edits to shell profiles; tools go into your home directory, or system-wide
+  when run as root.
+- **Release lines side by side.** For example Node.js 16, 22 and 24, with one of them providing `node`.
+- **Small.** Bash and standard utilities; no daemon, no package database.
+
 ## Setting up PATH
 
 Installed commands are found only when `TOOLSHED_BIN_DIR` is on your `PATH`. After an install, Toolshed warns when
