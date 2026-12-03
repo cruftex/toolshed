@@ -4,13 +4,21 @@ set -euo pipefail
 failed=0
 git config user.name 'github-actions[bot]'
 git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-for tool in $(bin/toolshed discoverable); do
+# Random order, so rate limits do not always hit the same tools.
+for tool in $(bin/toolshed discoverable | shuf); do
     echo "Discovering $tool"
-    if ! version=$(lib/discover-tool.sh --into-checkout "$tool") || [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-        echo "Discovery failed or returned an invalid version: $tool" >&2
+    status=0
+    version=$(lib/discover-tool.sh --into-checkout "$tool") || status=$?
+    # Any version scheme (two to five dotted numbers); discover-tool.sh checks the tool's own scheme.
+    if (( status )) || [[ ! $version =~ ^[0-9]+(\.[0-9]+){1,4}$ ]]; then
         git restore --staged --worktree -- metadata
         git clean -fd -- metadata
-        failed=1
+        if (( status == 75 )); then
+            echo "Rate limited, skipped: $tool" >&2
+        else
+            echo "Discovery failed or returned an invalid version: $tool" >&2
+            failed=1
+        fi
         continue
     fi
     echo "Discovered $version"

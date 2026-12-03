@@ -25,4 +25,6 @@ jobs:
         run: git pull --ff-only origin main
       - name: Discover, verify, and commit releases
         shell: bash
+        env:
+          TOOLSHED_GITHUB_TOKEN: ${{ github.token }}
         run: .github/scripts/discover.sh

@@ -349,6 +349,11 @@ shed_run() {
                 status=$?
         fi
         errors=$(trim "$(< "$staging/errors")")
+        if [[ $command == discover ]] && (( status == 75 )); then # rate limited (_installer_download)
+            [[ -z $errors ]] || printf '%s\n' "$errors" >&2
+            echo "$name: rate limited; skipped" >&2
+            continue
+        fi
         if (( status )); then
             echo "$name: failed" >&2
             [[ $command != update ]] || record_install "$name" "$known" update failed ||

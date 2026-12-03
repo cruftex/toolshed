@@ -26,7 +26,8 @@ Python tests alone); discovery also needs jq and Python 3.
   Start from a similar tool.
 - Record releases with `toolshed discover --into-checkout TOOL`. It downloads each supported platform's file,
   verifies it against the publisher's checksums or signatures, and records the version, digest, license and
-  provenance in `metadata/`. Never edit `metadata/` by hand.
+  provenance in `metadata/`. Never edit `metadata/` by hand. Set `TOOLSHED_GITHUB_TOKEN` (for example
+  `TOOLSHED_GITHUB_TOKEN=$(gh auth token)`) to avoid GitHub's low API rate limit for unauthenticated requests.
 - DO NOT run `scripts/update-readme.sh`.
 - Smoke-test the install in temporary directories, for example
   `TOOLSHED_BIN_DIR=/tmp/t/bin TOOLSHED_OPT_DIR=/tmp/t/opt TOOLSHED_STATE_DIR=/tmp/t/state toolshed install TOOL`,

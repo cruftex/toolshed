@@ -290,18 +290,49 @@ download_verified() {
     mv -fT -- "$temporary/archive" "$destination"
 }
 
+# Download URL to OUTPUT over HTTPS only. GitHub API requests carry TOOLSHED_GITHUB_TOKEN when it is set (passed to
+# curl on stdin, so it never shows in the process list; curl does not forward it across host redirects); a 403 from
+# the API, usually its rate limit for unauthenticated clients, gets a hint about it. A 429 (rate limited) is not
+# retried: it warns and exits 75 (EX_TEMPFAIL), which discovery reports as skipped rather than failed. With
+# `_toolshed_capture_peer=1` (discovery) it also writes OUTPUT.peer: the remote IP, effective URL, then the server's
+# certificate chain (curl's %{certs}). Call directly, not in a subshell, so the exit takes effect.
 _installer_download() {
+    local url=$1 output=$2 token=${TOOLSHED_GITHUB_TOKEN:-} config='' peer status=0 errors code host
+    local -a options=(--fail --location --silent --show-error --proto '=https' --proto-redir '=https'
+        --connect-timeout 15 --speed-limit 1024 --speed-time 60)
     _installer_require curl
-    if [[ ${_toolshed_capture_peer:-} == 1 ]]; then
-        # Peer file: remote IP, effective URL, then the server's certificate chain (curl's %{certs}).
-        local peer
-        peer=$(curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' \
-            --connect-timeout 15 --speed-limit 1024 --speed-time 60 --write-out '%{remote_ip}\n%{url_effective}\n%{certs}' "$1" --output "$2") || return
-        printf '%s\n' "$peer" > "$2.peer"
-    else
-        curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' \
-            --connect-timeout 15 --speed-limit 1024 --speed-time 60 "$1" --output "$2"
+    if [[ $url == https://api.github.com/* && $token ]]; then
+        [[ $token =~ ^[A-Za-z0-9_.-]+$ ]] || _installer_fail 'Invalid TOOLSHED_GITHUB_TOKEN.'
+        config="header = \"Authorization: Bearer $token\""
+        options+=(--config -)
     fi
+    if [[ ${_toolshed_capture_peer:-} == 1 ]]; then
+        peer=$(printf '%s\n' "$config" | curl "${options[@]}" --write-out '%{remote_ip}\n%{url_effective}\n%{certs}' \
+            "$url" --output "$output" 2> "$output.errors") || status=$?
+    else
+        printf '%s\n' "$config" | curl "${options[@]}" "$url" --output "$output" 2> "$output.errors" || status=$?
+    fi
+    errors=$(< "$output.errors")
+    rm -f -- "$output.errors"
+    if (( status == 0 )); then
+        [[ ${_toolshed_capture_peer:-} != 1 ]] || printf '%s\n' "$peer" > "$output.peer"
+        return 0
+    fi
+    [[ -z $errors ]] || printf '%s\n' "$errors" >&2
+    [[ $errors =~ returned\ error:\ ([0-9]{3}) ]] && code=${BASH_REMATCH[1]} || code=
+    if [[ $code == 429 ]]; then
+        host=${url#https://}
+        printf 'WARNING: %s is rate limiting (HTTP 429); skipped, try again later.\n' "${host%%/*}" >&2
+        exit 75
+    fi
+    if [[ $code == 403 && $url == https://api.github.com/* ]]; then
+        if [[ $token ]]; then
+            printf 'GitHub API refused the request (HTTP 403, probably its rate limit); check TOOLSHED_GITHUB_TOKEN.\n' >&2
+        else
+            printf 'GitHub API refused the request (HTTP 403, probably its rate limit); set TOOLSHED_GITHUB_TOKEN to a GitHub token.\n' >&2
+        fi
+    fi
+    return "$status"
 }
 
 # Call directly so the library can clean up the staging directory.

@@ -28,3 +28,6 @@ TOOLSHED_DELAY_DAYS=${TOOLSHED_DELAY_DAYS:-0}
 # Non-empty: offline mode. `toolshed update` and `toolshed available` do not pull a git checkout first (`--offline`
 # sets it), and `toolshed discover` refuses to run. Installs never contact the git remote.
 TOOLSHED_OFFLINE=${TOOLSHED_OFFLINE:-}
+
+# TOOLSHED_GITHUB_TOKEN (not set here; export it): a GitHub token for GitHub API requests during discovery, which
+# otherwise hit GitHub's low rate limit for unauthenticated clients. For example TOOLSHED_GITHUB_TOKEN=$(gh auth token).

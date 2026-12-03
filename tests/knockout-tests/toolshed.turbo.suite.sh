@@ -502,4 +502,15 @@ multi" all
     ! grep -q manual "$case_dir/out" || fail 'discover=none listed'
 }
 
+t_shed_run_discover_skips_rate_limited_tools() {
+    echo "# a discovery that exits 75 (rate limited) is reported as skipped, not as a failure"
+    setup_shed
+    script "$case_dir/bin/demo" 'echo 1.2.9'
+    mkdir -p -- "$repo/lib"
+    script "$repo/lib/discover-tool.sh" 'echo "WARNING: example.com is rate limiting (HTTP 429)" >&2; exit 75'
+    shed_run discover 0 > "$case_dir/out" 2> "$case_dir/errors" || fail "failed: $(< "$case_dir/errors")"
+    grep -q 'demo: rate limited; skipped' "$case_dir/errors" || fail "$(< "$case_dir/errors")"
+    grep -q 'rate limiting (HTTP 429)' "$case_dir/errors" || fail 'warning lost'
+}
+
 testsuite_main "$@"

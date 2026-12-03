@@ -45,7 +45,7 @@ tool_latest() {
 
 tool_license() {
     local root
-    root=$(tar -tzf "$3" | head -n 1) || true
+    root=$(tar -tzf "$3" 2> /dev/null | head -n 1) || true
     root=${root%%/*}
     [[ $root =~ ^jdk-25(\.[0-9]+){0,4}\+[0-9]+$ ]] || _installer_fail 'Unexpected Java archive layout.'
     tar -xzOf "$3" "$root/legal/java.base/LICENSE" > "$2" || _installer_fail 'Cannot extract Java license.'

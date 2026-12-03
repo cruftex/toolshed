@@ -455,7 +455,9 @@ Downloads are cached under `TOOLSHED_DOWNLOAD_DIR/<platform>/` and verified on e
 offline when the required verified cache exists.
 
 `toolshed discover [TOOL...]` discovers and caches verified releases without installing
-them. Normal installs use the recorded default version unless a version is selected.
+them. Set `TOOLSHED_GITHUB_TOKEN` to a GitHub token (for example `$(gh auth token)`) for discovery: unauthenticated
+GitHub API requests are rate limited. A publisher answering "too many requests" (HTTP 429) makes discovery skip
+that tool with a warning. Normal installs use the recorded default version unless a version is selected.
 Claude’s built-in updater is disabled; use `toolshed discover` and `toolshed update`. Downloads, including cached files, are
 verified before use. Checksums and download URLs are recorded in `metadata/artifacts/`, their sources
 (checksum URL, peer address, TLS certificate) in `metadata/provenance/`, and smoke-test results in the commit
