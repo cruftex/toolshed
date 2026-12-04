@@ -35,6 +35,18 @@
     "checksum_url": "https://api.github.com/repos/yannh/kubeconform/releases/latest",
     "discovered_at": "2026-12-01T04:19:49Z",
     "effective_url": "https://api.github.com/repos/yannh/kubeconform/releases/latest",
+    "headers": {
+      "content-length": [
+        "18919"
+      ],
+      "etag": [
+        "\"5fb4f05b9cdc83831d1071029ad66eb57ff3ebf45d948f957e0113975c0f3fc2\""
+      ],
+      "last-modified": [
+        "Thu, 04 Jun 2026 20:08:59 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:56:20Z",
     "peer_ip": "20.205.243.168",
     "tls": {
       "subject": "CN=*.github.com",
@@ -82,6 +94,18 @@
     "checksum_url": "https://api.github.com/repos/yannh/kubeconform/releases/latest",
     "discovered_at": "2026-12-01T04:19:49Z",
     "effective_url": "https://api.github.com/repos/yannh/kubeconform/releases/latest",
+    "headers": {
+      "content-length": [
+        "18919"
+      ],
+      "etag": [
+        "\"5fb4f05b9cdc83831d1071029ad66eb57ff3ebf45d948f957e0113975c0f3fc2\""
+      ],
+      "last-modified": [
+        "Thu, 04 Jun 2026 20:08:59 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:56:20Z",
     "peer_ip": "20.205.243.168",
     "tls": {
       "subject": "CN=*.github.com",
