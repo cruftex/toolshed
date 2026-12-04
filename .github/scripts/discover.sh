@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
-# Discover new releases of all discoverable tools, DISCOVER_JOBS (default 3) at a time, commit each update and push
-# it at once. Every check runs in its own git worktree, so a failure never touches another check's records (each
-# tool has its own artifact table). Prints one line per check; failed checks' logs follow in collapsed groups. Writes updated releases and the slowest checks to
+# Discover new releases of all discoverable tools, DISCOVER_JOBS (default 3) at a time, and commit each update.
+# A background pusher pushes the new commits every 30 seconds and once all checks are done, with up to 3 attempts
+# that pull (rebase) before trying again, printing one line per push. Every check runs in its own git worktree, so a
+# failure never touches another check's records (each tool has its own artifact table). Prints one line per check;
+# failed checks' logs follow in collapsed groups. Writes updated releases and the slowest checks to
 # GITHUB_STEP_SUMMARY when set. DISCOVER_TOOLS overrides the tool list (for testing).
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
@@ -15,6 +17,7 @@ work=$(mktemp -d)
 results=$work/results     # SECONDS|TOOL|STATUS|VERSION per finished check
 : > "$results"
 failed=0
+pusher_pid=''
 declare -A check_pid=()
 
 # Kill PID and all of its descendants.
@@ -47,7 +50,7 @@ write_summary() {
 
 finish() {
     local pid tool worktree
-    for pid in "${check_pid[@]}"; do kill_tree "$pid"; done
+    for pid in "${check_pid[@]}" $pusher_pid; do kill_tree "$pid"; done
     wait 2> /dev/null || true
     for tool in $(awk -F'|' '$3 == "failed" {print $2}' "$results"); do
         echo "::group::$tool log"
@@ -58,7 +61,7 @@ finish() {
         echo "::warning::Rate limited, skipped: $tool"
     done
     write_summary
-    for worktree in "$work"/wt-*; do
+    for worktree in "$work"/wt-* "$work/push"; do
         [[ -d $worktree ]] && git worktree remove --force "$worktree" 2> /dev/null || true
     done
     git worktree prune
@@ -107,8 +110,6 @@ collect() {
         if ! git cherry-pick "$commit" >> "$work/$tool.log" 2>&1; then
             git cherry-pick --abort 2> /dev/null || true
             status=failed
-        elif ! git push -q origin HEAD:main >> "$work/$tool.log" 2>&1; then
-            echo "::warning::Push failed after updating $tool; retrying with the next update"
         fi
     fi
     [[ $status != failed ]] || failed=1
@@ -116,6 +117,56 @@ collect() {
     printf '%s|%s|%s|%s\n' "${elapsed:-0}" "$tool" "$status" "$version" >> "$results"
     git worktree remove --force "$work/wt-$tool" 2> /dev/null || true
 }
+
+# Push the commits collect adds to HEAD from a worktree of its own, so pulls never touch the main worktree: every
+# 30 seconds and once $work/done exists. Each push makes up to 3 attempts, pulling (rebase) between them, and prints
+# one line. A failed push is retried in the next round; fails when the last round did not push everything.
+pusher() {
+    local push="$work/push" last=$base head pending=0 attempt out i done='' pushed
+    exec 2> /dev/null
+    if ! git worktree add -q --detach "$push" "$base"; then
+        echo '::error::push: cannot create worktree'
+        return 1
+    fi
+    while [[ ! $done ]]; do
+        for (( i = 0; i < 30; i++ )); do
+            [[ -f $work/done ]] && break
+            sleep 1
+        done
+        [[ -f $work/done ]] && done=1
+        head=$(git rev-parse HEAD)
+        if [[ $head != "$last" ]]; then
+            if ! out=$(git -C "$push" cherry-pick "$last..$head" 2>&1); then
+                git -C "$push" cherry-pick --abort || true
+                echo "::error::push: cherry-pick failed: ${out%%$'\n'*}"
+                return 1
+            fi
+            pending=$(( pending + $(git rev-list --count "$last..$head") ))
+            last=$head
+        fi
+        (( pending )) || continue
+        pushed=''
+        for attempt in 1 2 3; do
+            out=$(git -C "$push" push -q origin HEAD:main 2>&1) && { pushed=1; break; }
+            (( attempt < 3 )) || break
+            if ! out=$(git -C "$push" pull -q --rebase origin main 2>&1); then
+                git -C "$push" rebase --abort || true
+                echo "::error::push: pull failed: ${out%%$'\n'*}"
+                return 1
+            fi
+        done
+        if [[ $pushed ]]; then
+            echo "pushed $pending update$( (( pending == 1 )) || echo s) (attempt $attempt)"
+            pending=0
+        else
+            echo "::warning::push of $pending updates failed after 3 attempts: ${out%%$'\n'*}"
+        fi
+    done
+    (( ! pending ))
+}
+
+pusher &
+pusher_pid=$!
 
 # Random order, so rate limits do not always hit the same tools.
 for tool in $(printf '%s\n' ${DISCOVER_TOOLS:-$(bin/toolshed discoverable)} | shuf); do
@@ -125,7 +176,7 @@ for tool in $(printf '%s\n' ${DISCOVER_TOOLS:-$(bin/toolshed discoverable)} | sh
 done
 while (( ${#check_pid[@]} )); do collect; done
 
-if [[ $(git rev-parse HEAD) != "$base" ]]; then
-    git push -q origin HEAD:main || failed=1
-fi
+touch "$work/done"
+wait "$pusher_pid" || failed=1
+pusher_pid=''
 exit "$failed"
