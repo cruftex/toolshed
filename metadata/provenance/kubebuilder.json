@@ -32,6 +32,18 @@
     "checksum_url": "https://api.github.com/repos/kubernetes-sigs/kubebuilder/releases/latest",
     "discovered_at": "2026-11-16T11:48:05Z",
     "effective_url": "https://api.github.com/repos/kubernetes-sigs/kubebuilder/releases/latest",
+    "headers": {
+      "content-length": [
+        "73842"
+      ],
+      "etag": [
+        "\"6077a3dd705b193f53396da859ced5a5341871b01ae8863e8cd1f670e539ee6f\""
+      ],
+      "last-modified": [
+        "Thu, 10 Sep 2026 10:28:48 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:56:40Z",
     "peer_ip": "20.29.134.17"
   }
 }
