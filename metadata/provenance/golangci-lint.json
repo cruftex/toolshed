@@ -32,6 +32,18 @@
     "checksum_url": "https://api.github.com/repos/golangci/golangci-lint/releases/latest",
     "discovered_at": "2026-11-16T11:47:58Z",
     "effective_url": "https://api.github.com/repos/golangci/golangci-lint/releases/latest",
+    "headers": {
+      "content-length": [
+        "163530"
+      ],
+      "etag": [
+        "\"4be1b745ff24a0f3b0ec19757e9ca5e249b8abbdf8d151f02446e6ae3f3f3933\""
+      ],
+      "last-modified": [
+        "Fri, 16 Oct 2026 11:33:37 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:55:55Z",
     "peer_ip": "20.29.134.17"
   }
 }
