@@ -32,6 +32,18 @@
     "checksum_url": "https://api.github.com/repos/sigstore/cosign/releases/latest",
     "discovered_at": "2026-11-26T12:54:45Z",
     "effective_url": "https://api.github.com/repos/sigstore/cosign/releases/latest",
+    "headers": {
+      "content-length": [
+        "157961"
+      ],
+      "etag": [
+        "\"a4c2d6099d15f2affa9d501690eb1ab4044e4adbb31a33c35cba3513658d0e30\""
+      ],
+      "last-modified": [
+        "Thu, 03 Dec 2026 15:48:58 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:56:22Z",
     "peer_ip": "172.182.252.137",
     "tls": {
       "subject": "CN=*.github.com",
