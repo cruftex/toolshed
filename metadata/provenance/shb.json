@@ -35,6 +35,18 @@
     "checksum_url": "https://api.github.com/repos/hatoo/shb/releases/latest",
     "discovered_at": "2026-11-27T10:54:45Z",
     "effective_url": "https://api.github.com/repos/hatoo/shb/releases/latest",
+    "headers": {
+      "content-length": [
+        "5911"
+      ],
+      "etag": [
+        "\"baf3daea31d6481a96c0a73f296fecf545a2871c83cb60d0fd743fe2a31b318f\""
+      ],
+      "last-modified": [
+        "Mon, 14 Sep 2026 11:50:31 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:56:31Z",
     "peer_ip": "20.205.243.168",
     "tls": {
       "subject": "CN=*.github.com",
@@ -82,6 +94,18 @@
     "checksum_url": "https://api.github.com/repos/hatoo/shb/releases/latest",
     "discovered_at": "2026-11-27T10:54:45Z",
     "effective_url": "https://api.github.com/repos/hatoo/shb/releases/latest",
+    "headers": {
+      "content-length": [
+        "5911"
+      ],
+      "etag": [
+        "\"baf3daea31d6481a96c0a73f296fecf545a2871c83cb60d0fd743fe2a31b318f\""
+      ],
+      "last-modified": [
+        "Mon, 14 Sep 2026 11:50:31 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:56:31Z",
     "peer_ip": "20.205.243.168",
     "tls": {
       "subject": "CN=*.github.com",
