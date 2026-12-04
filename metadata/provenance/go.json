@@ -29,6 +29,12 @@
     "checksum_url": "https://go.dev/dl/?mode=json",
     "discovered_at": "2026-11-16T11:47:55Z",
     "effective_url": "https://go.dev/dl/?mode=json",
+    "headers": {
+      "content-length": [
+        "22898"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:55:41Z",
     "peer_ip": "216.239.36.21"
   }
 }
