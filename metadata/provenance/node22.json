@@ -29,6 +29,18 @@
     "checksum_url": "https://nodejs.org/dist/v22.23.5/SHASUMS256.txt",
     "discovered_at": "2026-12-03T05:32:43Z",
     "effective_url": "https://nodejs.org/dist/v22.23.5/SHASUMS256.txt",
+    "headers": {
+      "content-length": [
+        "3981"
+      ],
+      "etag": [
+        "\"7a4222f20f7074619858d559276ad895\""
+      ],
+      "last-modified": [
+        "Wed, 11 Nov 2026 16:34:59 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:56:31Z",
     "peer_ip": "104.16.212.131",
     "tls": {
       "subject": "CN=nodejs.org",
