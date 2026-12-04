@@ -32,6 +32,18 @@
     "checksum_url": "https://api.github.com/repos/google/go-containerregistry/releases/latest",
     "discovered_at": "2026-11-16T11:47:54Z",
     "effective_url": "https://api.github.com/repos/google/go-containerregistry/releases/latest",
+    "headers": {
+      "content-length": [
+        "35521"
+      ],
+      "etag": [
+        "\"844d285e5b308fc70bc24391cc77512d5144f8f973c7da9bdea15eac637c4756\""
+      ],
+      "last-modified": [
+        "Fri, 04 Sep 2026 00:23:26 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:56:05Z",
     "peer_ip": "20.29.134.17"
   }
 }
