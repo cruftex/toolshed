@@ -62,6 +62,13 @@ use repository-recorded verification metadata.
 
 - Don't hand-edit `metadata/provenance/`: `record_provenance` (`lib/provenance.sh`) keeps it canonical, so a new
   release only adds lines.
+- Provenance keeps the relevant response headers of the checksum source and of the archive download (`headers`,
+  `archive.headers`): those matching `provenance_header_patterns` (`lib/provenance.sh`), such as `last-modified`,
+  `etag` and the digests CDNs add (`x-checksum-sha1`, `content-md5`). Extend the patterns rather than recording
+  everything. The CDN digests are an extra validation point; nothing checks them yet.
+- `lib/backfill-provenance.sh [--into-checkout] [--latest] TOOL...` (`backfill_provenance`) records the archive
+  download for recorded releases that lack it, downloading and verifying each archive again. Tools with their own
+  discovery (codex) are rediscovered with an empty `TOOLSHED_DOWNLOAD_DIR` instead.
 
 ## Tool descriptors
 

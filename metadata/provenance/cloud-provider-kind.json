@@ -1,5 +1,34 @@
 {
   "0.12.0/linux-x64": {
+    "archive": {
+      "url": "https://github.com/kubernetes-sigs/cloud-provider-kind/releases/download/v0.12.0/cloud-provider-kind_0.12.0_linux_amd64.tar.gz",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/609171582/4fde8883-9fc6-4586-9b84-8b578635c61a",
+      "peer_ip": "185.199.108.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Fri, 02 Oct 2026 20:45:36 GMT"
+        ],
+        "etag": [
+          "\"0x8DF20C61C9EF189\""
+        ],
+        "x-ms-creation-time": [
+          "Fri, 02 Oct 2026 20:45:36 GMT"
+        ],
+        "content-length": [
+          "20659126"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:02:34Z",
     "checksum_url": "https://api.github.com/repos/kubernetes-sigs/cloud-provider-kind/releases/latest",
     "discovered_at": "2026-11-16T11:47:45Z",
     "effective_url": "https://api.github.com/repos/kubernetes-sigs/cloud-provider-kind/releases/latest",

@@ -1,5 +1,37 @@
 {
   "4.6/linux-aarch64": {
+    "archive": {
+      "url": "https://github.com/async-profiler/async-profiler/releases/download/v4.6/async-profiler-4.6-linux-arm64.tar.gz",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/56894212/559f4540-f9b9-4214-a7a4-4fc39b3bc6af",
+      "peer_ip": "185.199.109.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Wed, 14 Oct 2026 21:50:10 GMT"
+        ],
+        "etag": [
+          "\"0x8DF2A3D1E9AC4C5\""
+        ],
+        "x-ms-creation-time": [
+          "Wed, 14 Oct 2026 21:50:10 GMT"
+        ],
+        "x-ms-blob-content-md5": [
+          "W5LI0OaSv+oYOsUcx5Zjmg=="
+        ],
+        "content-length": [
+          "454139"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:02:21Z",
     "checksum_url": "https://api.github.com/repos/async-profiler/async-profiler/releases/latest",
     "discovered_at": "2026-12-01T09:57:20Z",
     "effective_url": "https://api.github.com/repos/async-profiler/async-profiler/releases/latest",
@@ -15,6 +47,38 @@
     }
   },
   "4.6/linux-x64": {
+    "archive": {
+      "url": "https://github.com/async-profiler/async-profiler/releases/download/v4.6/async-profiler-4.6-linux-x64.tar.gz",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/56894212/c6300378-e92d-461e-b81d-6ea6cb84cfec",
+      "peer_ip": "185.199.108.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Wed, 14 Oct 2026 21:50:12 GMT"
+        ],
+        "etag": [
+          "\"0x8DF2A3D1F9FC60D\""
+        ],
+        "x-ms-creation-time": [
+          "Wed, 14 Oct 2026 21:50:12 GMT"
+        ],
+        "x-ms-blob-content-md5": [
+          "xvnYPdJaTYU5iv7apRoSSA=="
+        ],
+        "content-length": [
+          "446987"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:02:21Z",
     "checksum_url": "https://api.github.com/repos/async-profiler/async-profiler/releases/latest",
     "discovered_at": "2026-12-01T09:57:20Z",
     "effective_url": "https://api.github.com/repos/async-profiler/async-profiler/releases/latest",

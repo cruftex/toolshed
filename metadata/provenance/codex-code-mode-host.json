@@ -1,4 +1,58 @@
 {
+  "0.174.0/linux-x64": {
+    "archive": {
+      "url": "https://github.com/openai/codex/releases/download/rust-v0.174.0/codex-code-mode-host-x86_64-unknown-linux-musl.tar.gz",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/965415649/ac4ba055-64ea-44ce-8a8c-9555d508e3c9",
+      "peer_ip": "185.199.110.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Fri, 04 Dec 2026 02:04:54 GMT"
+        ],
+        "etag": [
+          "\"0x8DF51AAFD6AA785\""
+        ],
+        "x-ms-creation-time": [
+          "Fri, 04 Dec 2026 02:04:54 GMT"
+        ],
+        "content-length": [
+          "23121217"
+        ]
+      }
+    },
+    "checksum_url": "https://api.github.com/repos/openai/codex/releases/latest",
+    "discovered_at": "2026-12-04T03:09:34Z",
+    "effective_url": "https://api.github.com/repos/openai/codex/releases/latest",
+    "headers": {
+      "content-length": [
+        "431933"
+      ],
+      "etag": [
+        "\"abf6186e3401e33bc794d2bafdf04fcdfc6cd48dd96263df5667467945976386\""
+      ],
+      "last-modified": [
+        "Fri, 04 Dec 2026 02:06:59 GMT"
+      ]
+    },
+    "peer_ip": "20.205.243.168",
+    "tls": {
+      "subject": "CN=*.github.com",
+      "issuer": "CN=Sectigo Public Server Authentication CA DV E36,O=Sectigo Limited,C=GB",
+      "serial": "73105b5e1c8d47dcc513d992659061e1",
+      "not_before": "2026-10-28T00:00:00Z",
+      "not_after": "2027-01-25T23:59:59Z",
+      "sha256": "30988ded7e78994b5c3fc151977c0205cb15ee1eb247639751c5334f2b630e32",
+      "issuer_sha256": "873f0ba80e3ac222656dfd04158cc15c2927d42d5d05f01dee4a47eb43a916df"
+    }
+  },
   "0.173.0/linux-x64": {
     "checksum_url": "https://api.github.com/repos/openai/codex/releases/latest",
     "discovered_at": "2026-12-03T02:44:44Z",

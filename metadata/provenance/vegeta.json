@@ -1,58 +1,162 @@
 {
   "12.13.0/darwin-aarch64": {
+    "archive": {
+      "url": "https://github.com/tsenart/vegeta/releases/download/v12.13.0/vegeta_12.13.0_darwin_arm64.tar.gz",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/12080551/ce0cd45e-3343-4a4a-93ab-e4e31ba99401",
+      "peer_ip": "185.199.110.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Fri, 31 Oct 2025 11:33:30 GMT"
+        ],
+        "etag": [
+          "\"0x8DE187151169381\""
+        ],
+        "x-ms-creation-time": [
+          "Fri, 31 Oct 2025 11:33:30 GMT"
+        ],
+        "x-ms-blob-content-md5": [
+          "XW2uaAU5doKzbpWXEEiOiw=="
+        ],
+        "content-length": [
+          "4120537"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:07:43Z",
+    "cache_path": "github.com/tsenart/vegeta/releases/download/v12.13.0/vegeta_12.13.0_darwin_arm64.tar.gz",
     "checksum_url": "https://api.github.com/repos/tsenart/vegeta/releases/latest",
     "discovered_at": "2026-11-14T04:46:36Z",
     "effective_url": "https://api.github.com/repos/tsenart/vegeta/releases/latest",
-    "peer_ip": "20.29.134.17"
-  },
-  "12.13.0/darwin-x64": {
-    "checksum_url": "https://api.github.com/repos/tsenart/vegeta/releases/latest",
-    "discovered_at": "2026-11-14T04:46:33Z",
-    "effective_url": "https://api.github.com/repos/tsenart/vegeta/releases/latest",
-    "peer_ip": "20.29.134.17"
-  },
-  "12.13.0/darwin_amd64": {
-    "cache_path": "github.com/tsenart/vegeta/releases/download/v12.13.0/vegeta_12.13.0_darwin_amd64.tar.gz",
-    "checksum_url": null,
-    "discovered_at": "2026-11-14T04:46:33Z",
-    "effective_url": null,
-    "peer_ip": null,
+    "peer_ip": "20.29.134.17",
     "timestamp_source": "cache_mtime"
   },
-  "12.13.0/darwin_arm64": {
-    "cache_path": "github.com/tsenart/vegeta/releases/download/v12.13.0/vegeta_12.13.0_darwin_arm64.tar.gz",
-    "checksum_url": null,
-    "discovered_at": "2026-11-14T04:46:36Z",
-    "effective_url": null,
-    "peer_ip": null,
+  "12.13.0/darwin-x64": {
+    "archive": {
+      "url": "https://github.com/tsenart/vegeta/releases/download/v12.13.0/vegeta_12.13.0_darwin_amd64.tar.gz",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/12080551/e0187a1d-a76a-4834-984c-f512814be9da",
+      "peer_ip": "185.199.109.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Fri, 31 Oct 2025 11:33:30 GMT"
+        ],
+        "etag": [
+          "\"0x8DE1871512D0F6D\""
+        ],
+        "x-ms-creation-time": [
+          "Fri, 31 Oct 2025 11:33:30 GMT"
+        ],
+        "x-ms-blob-content-md5": [
+          "WYVA+b1FU414F/JXl7y9gA=="
+        ],
+        "content-length": [
+          "4388844"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:07:43Z",
+    "cache_path": "github.com/tsenart/vegeta/releases/download/v12.13.0/vegeta_12.13.0_darwin_amd64.tar.gz",
+    "checksum_url": "https://api.github.com/repos/tsenart/vegeta/releases/latest",
+    "discovered_at": "2026-11-14T04:46:33Z",
+    "effective_url": "https://api.github.com/repos/tsenart/vegeta/releases/latest",
+    "peer_ip": "20.29.134.17",
     "timestamp_source": "cache_mtime"
   },
   "12.13.0/linux-aarch64": {
+    "archive": {
+      "url": "https://github.com/tsenart/vegeta/releases/download/v12.13.0/vegeta_12.13.0_linux_arm64.tar.gz",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/12080551/bf71b89d-16ed-4a6c-b6db-732ceb264792",
+      "peer_ip": "185.199.111.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Fri, 31 Oct 2025 11:33:30 GMT"
+        ],
+        "etag": [
+          "\"0x8DE187151197668\""
+        ],
+        "x-ms-creation-time": [
+          "Fri, 31 Oct 2025 11:33:30 GMT"
+        ],
+        "x-ms-blob-content-md5": [
+          "abL4WEyD3EyhlzdVEeEbng=="
+        ],
+        "content-length": [
+          "3956348"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:07:43Z",
+    "cache_path": "github.com/tsenart/vegeta/releases/download/v12.13.0/vegeta_12.13.0_linux_arm64.tar.gz",
     "checksum_url": "https://api.github.com/repos/tsenart/vegeta/releases/latest",
     "discovered_at": "2026-11-14T04:46:26Z",
     "effective_url": "https://api.github.com/repos/tsenart/vegeta/releases/latest",
-    "peer_ip": "20.29.134.17"
-  },
-  "12.13.0/linux-x64": {
-    "checksum_url": "https://api.github.com/repos/tsenart/vegeta/releases/latest",
-    "discovered_at": "2026-11-14T04:46:22Z",
-    "effective_url": "https://api.github.com/repos/tsenart/vegeta/releases/latest",
-    "peer_ip": "20.29.134.17"
-  },
-  "12.13.0/linux_amd64": {
-    "cache_path": "github.com/tsenart/vegeta/releases/download/v12.13.0/vegeta_12.13.0_linux_amd64.tar.gz",
-    "checksum_url": null,
-    "discovered_at": "2026-11-14T04:46:22Z",
-    "effective_url": null,
-    "peer_ip": null,
+    "peer_ip": "20.29.134.17",
     "timestamp_source": "cache_mtime"
   },
-  "12.13.0/linux_arm64": {
-    "cache_path": "github.com/tsenart/vegeta/releases/download/v12.13.0/vegeta_12.13.0_linux_arm64.tar.gz",
-    "checksum_url": null,
-    "discovered_at": "2026-11-14T04:46:26Z",
-    "effective_url": null,
-    "peer_ip": null,
+  "12.13.0/linux-x64": {
+    "archive": {
+      "url": "https://github.com/tsenart/vegeta/releases/download/v12.13.0/vegeta_12.13.0_linux_amd64.tar.gz",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/12080551/fb2ea954-5c70-4e7a-8231-3aa04fa127f5",
+      "peer_ip": "185.199.111.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Fri, 31 Oct 2025 11:33:30 GMT"
+        ],
+        "etag": [
+          "\"0x8DE18715116BA5E\""
+        ],
+        "x-ms-creation-time": [
+          "Fri, 31 Oct 2025 11:33:30 GMT"
+        ],
+        "x-ms-blob-content-md5": [
+          "iEWVRGk6X5mJWYc2FBJwew=="
+        ],
+        "content-length": [
+          "4309032"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:07:43Z",
+    "cache_path": "github.com/tsenart/vegeta/releases/download/v12.13.0/vegeta_12.13.0_linux_amd64.tar.gz",
+    "checksum_url": "https://api.github.com/repos/tsenart/vegeta/releases/latest",
+    "discovered_at": "2026-11-14T04:46:22Z",
+    "effective_url": "https://api.github.com/repos/tsenart/vegeta/releases/latest",
+    "peer_ip": "20.29.134.17",
     "timestamp_source": "cache_mtime"
   }
 }

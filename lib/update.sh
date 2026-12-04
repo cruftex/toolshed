@@ -132,6 +132,7 @@ requested_discovery_version() {
 discover_tool() {
     local name=$1 host platform url archive host_archive='' staging version checksum provenance_url provenance_peer
     local -a platforms=()
+    local -A archive_url=()
     load_tool "$name"
     [[ ${tool[discover]:-} != none ]] || _installer_fail "$name has no discovery."
     requested_discovery_version > /dev/null
@@ -163,7 +164,8 @@ discover_tool() {
         else publisher_checksum "$url" "$staging"; fi
         check_recorded_checksums "$name" "$version/$platform" "$checksum" "${discovered_url[$platform]:-}"
         archive=$(cache_path "$url" "$platform")
-        download_verified "$url" "$checksum" "$archive"
+        download_verified "$url" "$checksum" "$archive" "$staging/archive-$platform"
+        archive_url[$platform]=$url
         discovered[$platform]=$checksum
         if [[ $platform == "$host" ]]; then
             validate_discovered "$archive" "$version" "$platform" "$staging"
@@ -176,9 +178,55 @@ discover_tool() {
     record_tool_license "$name" "$version" "$host_archive"
     ! has_hook tool_after_discovery || tool_after_discovery "$version"
     for platform in "${platforms[@]}"; do
-        record_provenance "$name" "$version/$platform" "$provenance_url" "$provenance_peer"
+        record_provenance "$name" "$version/$platform" "$provenance_url" "$provenance_peer" \
+            "${archive_url[$platform]}" "$staging/archive-$platform"
     done
     printf '%s\n' "$version"
+}
+
+# Record the archive download (`archive` in its provenance) of each recorded release of NAME that lacks one, or only
+# of the newest with LATEST=latest: download every archive again into a staging directory, never the cache, verify it
+# against the recorded SHA-256 and record the response's details (`record_provenance` without a checksum source).
+# Releases without a recorded discovery time have no provenance and are skipped, as are components and scripted
+# tools; rediscover those (with an empty download cache) instead.
+backfill_provenance() {
+    local name=$1 latest=${2:-} staging version platform key url checksum capture file entry
+    local -a releases=()
+    load_tool "$name"
+    [[ ${tool[kind]} != scripted ]] || _installer_fail "$name has its own discovery; rediscover it instead."
+    _installer_require jq sha256sum
+    mapfile -t releases < <(artifact_rows "$name" |
+        awk -F'|' '$2 ~ /^\/[a-z]+-[a-z0-9]+\/(binary|archive\/)/ {split($2, a, "/"); print $1 " " a[2]}' | sort -u)
+    if [[ $latest == latest ]]; then
+        version=$(printf '%s\n' "${releases[@]%% *}" | version_max)
+        mapfile -t releases < <(printf '%s\n' "${releases[@]}" | awk -v v="$version" '$1 == v')
+    fi
+    stage_directory staging
+    for entry in "${releases[@]}"; do
+        read -r version platform <<< "$entry"
+        key=$version/$platform
+        while IFS= read -r file; do
+            file="$file/provenance/$name.json"
+            if [[ -f $file ]] && jq -e --arg key "$key" '.[$key] | has("archive")' "$file" > /dev/null 2>&1; then
+                printf '%s %s: recorded\n' "$name" "$key"
+                continue 2
+            fi
+        done < <(metadata_dirs)
+        record_location "$name" "$key"
+        if ! recorded_field 4 | grep -q .; then
+            printf '%s %s: skipped, no discovery time recorded\n' "$name" "$key"
+            continue
+        fi
+        ! has_hook tool_vars || tool_vars "$version"
+        url=$(tool_url "$version" "$platform") || _installer_fail "No download URL for $name $key."
+        checksum=$(tool_checksum "$version" "$platform") || _installer_fail "No recorded checksum for $name $key."
+        capture="$staging/$version-$platform"
+        download_verified "$url" "$checksum" "$capture.download" "$capture"
+        rm -f -- "$capture.download"
+        record_provenance "$name" "$key" '' '' "$url" "$capture"
+        printf '%s %s: %s\n' "$name" "$key" \
+            "$(jq -r '.["last-modified"][0] // "no last-modified"' "$capture.headers" 2> /dev/null || echo 'no headers')"
+    done
 }
 
 # tool_latest for a Temurin JDK line FEATURE (java21, java25): the newest Linux x64 JDK from Adoptium's API. Adoptium's

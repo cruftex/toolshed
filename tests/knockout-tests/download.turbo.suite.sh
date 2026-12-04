@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Unit tests for _installer_download (lib/install.sh): the GitHub token, HTTP 403 hints and HTTP 429 skips.
+# Unit tests for _installer_download and download_verified (lib/install.sh): the GitHub token, HTTP 403 hints, HTTP 429
+# skips and the peer and header capture of discovery.
 set -euo pipefail
 source <(knockout.sh fn-suite)
 source "$TESTSUITE_DIR/../../lib/install.sh"
@@ -10,7 +11,15 @@ curl() {
     local out='' previous=''
     printf '%s\n' "$@" > "$case_dir/argv"
     cat > "$case_dir/stdin"
-    for argument in "$@"; do [[ $previous != --output ]] || out=$argument; previous=$argument; done
+    for argument in "$@"; do
+        [[ $previous != --output ]] || out=$argument
+        # Discovery's write-out: the peer lines on stdout, the headers JSON into the %output{FILE}.
+        if [[ $previous == --write-out && $argument =~ %output\{([^}]*)\} ]]; then
+            printf '192.0.2.7\nhttps://cdn.example.test/final\n'
+            printf '{"last-modified":["Sun, 27 Sep 2026 20:41:32 GMT"],"set-cookie":["a=b"]}' > "${BASH_REMATCH[1]}"
+        fi
+        previous=$argument
+    done
     if [[ $http_status == 200 ]]; then printf 'body' > "$out"; return 0; fi
     printf 'curl: (22) The requested URL returned error: %s\n' "$http_status" >&2
     return 22
@@ -70,6 +79,31 @@ t_invalid_token_is_rejected() {
     local status=0
     (TOOLSHED_GITHUB_TOKEN='a" b' _installer_download https://api.github.com/x "$case_dir/out") 2> /dev/null || status=$?
     assert_eq "$status" 1 status
+}
+
+t_discovery_captures_peer_and_headers() {
+    echo "# with _toolshed_capture_peer=1, OUTPUT.peer gets the peer lines and OUTPUT.headers the response headers"
+    setup_download
+    http_status=200 _toolshed_capture_peer=1
+    _installer_download https://example.com/file "$case_dir/out"
+    assert_eq "$(head -n 2 "$case_dir/out.peer" | paste -sd' ')" '192.0.2.7 https://cdn.example.test/final' peer
+    assert_eq "$(jq -r '.["last-modified"][0]' "$case_dir/out.headers")" 'Sun, 27 Sep 2026 20:41:32 GMT' headers
+    http_status=500
+    ! _installer_download https://example.com/file "$case_dir/failed" 2> /dev/null || fail 'succeeded'
+    [[ ! -e $case_dir/failed.headers && ! -e $case_dir/failed.peer ]] || fail 'capture left after a failure'
+}
+
+t_download_verified_moves_the_capture_of_a_download_only() {
+    echo "# download_verified hands a fresh download's capture to CAPTURE, keeps none in the cache, and has none when cached"
+    setup_download
+    local digest
+    http_status=200 _toolshed_capture_peer=1
+    digest=$(printf 'body' | sha256sum)
+    download_verified https://example.com/file "${digest%% *}" "$case_dir/cache dir/file" "$case_dir/capture"
+    [[ -f $case_dir/capture.peer && -f $case_dir/capture.headers ]] || fail 'capture not moved'
+    assert_eq "$(find "$case_dir/cache dir" -type f | wc -l)" 1 'cache files'
+    download_verified https://example.com/file "${digest%% *}" "$case_dir/cache dir/file" "$case_dir/cached"
+    [[ ! -e $case_dir/cached.peer && ! -e $case_dir/cached.headers ]] || fail 'capture for a cached file'
 }
 
 testsuite_main "$@"

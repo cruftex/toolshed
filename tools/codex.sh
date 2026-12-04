@@ -77,7 +77,7 @@ tool_discover() {
         url=$(codex_url "$version" "$name")
         checksums[$name]=$(github_release_asset_digest "$staging/release" "${url##*/}")
         archive=$(cache_path "$url")
-        download_verified "$url" "${checksums[$name]}" "$archive"
+        download_verified "$url" "${checksums[$name]}" "$archive" "$staging/archive-$name"
         extract_tar_member "$archive" "$name-x86_64-unknown-linux-musl" binary
         [[ $name != codex ]] || verify_version "$binary" "codex-cli $version"
         check_recorded_checksums "$name" "$version/linux-x64" "${checksums[$name]}"
@@ -85,7 +85,8 @@ tool_discover() {
     for name in codex codex-code-mode-host; do
         record_checksums "$name" "$version/linux-x64" "${checksums[$name]}"
         record_tool_license "$name" "$version"
-        record_provenance "$name" "$version/linux-x64" "https://api.github.com/repos/openai/codex/releases/latest" "$staging/release.json.peer"
+        record_provenance "$name" "$version/linux-x64" "https://api.github.com/repos/openai/codex/releases/latest" \
+            "$staging/release.json.peer" "$(codex_url "$version" "$name")" "$staging/archive-$name"
     done
     printf '%s\n' "$version"
 }

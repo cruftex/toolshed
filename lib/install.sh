@@ -273,8 +273,10 @@ cache_path() {
 
 # Make DESTINATION, the version-specific cache path, a verified copy of URL: an existing file is verified (never
 # trusted unchecked), a missing one is downloaded through a temporary file and promoted only when it matches EXPECTED.
+# With CAPTURE (discovery), a download's .peer and .headers files (`_installer_download`) are moved to CAPTURE.peer and
+# CAPTURE.headers once verified; a cached file has none.
 download_verified() {
-    local url=$1 expected=$2 destination=$3 temporary
+    local url=$1 expected=$2 destination=$3 capture=${4:-} temporary suffix
     _installer_require sha256sum
     [[ $expected =~ ^[0-9a-f]{64}$ ]] || _installer_fail 'Expected a lowercase SHA-256 digest.'
     if [[ -e $destination || -L $destination ]]; then
@@ -289,6 +291,11 @@ download_verified() {
     _installer_temp_dirs+=("$temporary")
     _installer_download "$url" "$temporary/archive" || _installer_fail "Download failed: $url"
     verify_sha256 "$temporary/archive" "$expected"
+    if [[ $capture ]]; then
+        for suffix in peer headers; do
+            [[ ! -f $temporary/archive.$suffix ]] || mv -f -- "$temporary/archive.$suffix" "$capture.$suffix"
+        done
+    fi
     mv -fT -- "$temporary/archive" "$destination"
 }
 
@@ -297,7 +304,8 @@ download_verified() {
 # the API, usually its rate limit for unauthenticated clients, gets a hint about it. A 429 (rate limited) is not
 # retried: it warns and exits 75 (EX_TEMPFAIL), which discovery reports as skipped rather than failed. With
 # `_toolshed_capture_peer=1` (discovery) it also writes OUTPUT.peer: the remote IP, effective URL, then the server's
-# certificate chain (curl's %{certs}). Call directly, not in a subshell, so the exit takes effect.
+# certificate chain (curl's %{certs}); and OUTPUT.headers: the final response's headers as JSON (curl's
+# %{header_json}, lowercase names with arrays of values). Call directly, not in a subshell, so the exit takes effect.
 _installer_download() {
     local url=$1 output=$2 token=${TOOLSHED_GITHUB_TOKEN:-} config='' peer status=0 errors code host
     local -a options=(--fail --location --silent --show-error --proto '=https' --proto-redir '=https'
@@ -309,7 +317,8 @@ _installer_download() {
         options+=(--config -)
     fi
     if [[ ${_toolshed_capture_peer:-} == 1 ]]; then
-        peer=$(printf '%s\n' "$config" | curl "${options[@]}" --write-out '%{remote_ip}\n%{url_effective}\n%{certs}' \
+        peer=$(printf '%s\n' "$config" | curl "${options[@]}" \
+            --write-out "%{remote_ip}\n%{url_effective}\n%{certs}%output{$output.headers}%{header_json}" \
             "$url" --output "$output" 2> "$output.errors") || status=$?
     else
         printf '%s\n' "$config" | curl "${options[@]}" "$url" --output "$output" 2> "$output.errors" || status=$?
@@ -320,6 +329,7 @@ _installer_download() {
         [[ ${_toolshed_capture_peer:-} != 1 ]] || printf '%s\n' "$peer" > "$output.peer"
         return 0
     fi
+    rm -f -- "$output.headers"
     [[ -z $errors ]] || printf '%s\n' "$errors" >&2
     [[ $errors =~ returned\ error:\ ([0-9]{3}) ]] && code=${BASH_REMATCH[1]} || code=
     if [[ $code == 429 ]]; then

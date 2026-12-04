@@ -1,5 +1,31 @@
 {
   "24.23.0/linux-x64": {
+    "archive": {
+      "url": "https://nodejs.org/dist/v24.23.0/node-v24.23.0-linux-x64.tar.gz",
+      "effective_url": "https://nodejs.org/dist/v24.23.0/node-v24.23.0-linux-x64.tar.gz",
+      "peer_ip": "104.16.212.131",
+      "tls": {
+        "subject": "CN=nodejs.org",
+        "issuer": "CN=WE1,O=Google Trust Services,C=US",
+        "serial": "79c11c4be7bf523e1326c99e0a1dc1cc",
+        "not_before": "2026-10-10T14:28:14Z",
+        "not_after": "2027-01-08T15:28:11Z",
+        "sha256": "0e6290e40fd49884228e47137167c46c859f76f50341b2f4f982ea5401a78888",
+        "issuer_sha256": "1dfc1605fbad358d8bc844f76d15203fac9ca5c1a79fd4857ffaf2864fbebf96"
+      },
+      "headers": {
+        "content-length": [
+          "58497812"
+        ],
+        "etag": [
+          "\"6ab900fd87f78f68e10521bb3b97618e\""
+        ],
+        "last-modified": [
+          "Mon, 30 Nov 2026 21:45:25 GMT"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:06:10Z",
     "checksum_url": "https://nodejs.org/dist/v24.23.0/SHASUMS256.txt",
     "discovered_at": "2026-12-03T05:54:57Z",
     "effective_url": "https://nodejs.org/dist/v24.23.0/SHASUMS256.txt",
@@ -15,6 +41,32 @@
     }
   },
   "24.22.3/linux-x64": {
+    "archive": {
+      "url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-x64.tar.gz",
+      "effective_url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-x64.tar.gz",
+      "peer_ip": "104.16.213.131",
+      "tls": {
+        "subject": "CN=nodejs.org",
+        "issuer": "CN=WE1,O=Google Trust Services,C=US",
+        "serial": "79c11c4be7bf523e1326c99e0a1dc1cc",
+        "not_before": "2026-10-10T14:28:14Z",
+        "not_after": "2027-01-08T15:28:11Z",
+        "sha256": "0e6290e40fd49884228e47137167c46c859f76f50341b2f4f982ea5401a78888",
+        "issuer_sha256": "1dfc1605fbad358d8bc844f76d15203fac9ca5c1a79fd4857ffaf2864fbebf96"
+      },
+      "headers": {
+        "content-length": [
+          "58330843"
+        ],
+        "etag": [
+          "\"d2d088896220bc88db200d270422e78a\""
+        ],
+        "last-modified": [
+          "Wed, 11 Nov 2026 00:40:28 GMT"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:06:10Z",
     "cache_path": "nodejs.org/dist/v24.22.3/node-v24.22.3-linux-x64.tar.gz",
     "checksum_url": "https://nodejs.org/dist/v24.22.3/SHASUMS256.txt",
     "discovered_at": "2026-11-14T05:34:26Z",

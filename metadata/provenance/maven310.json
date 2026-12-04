@@ -1,5 +1,37 @@
 {
   "3.10.2/linux-x64": {
+    "archive": {
+      "url": "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.2/apache-maven-3.10.2-bin.tar.gz",
+      "effective_url": "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.2/apache-maven-3.10.2-bin.tar.gz",
+      "peer_ip": "104.18.18.12",
+      "tls": {
+        "subject": "CN=repo.maven.apache.org",
+        "issuer": "CN=YE1,O=Let's Encrypt,C=US",
+        "serial": "066f7880bbe69e9ebbb89cd4eeb82d975b35",
+        "not_before": "2026-11-27T20:14:02Z",
+        "not_after": "2027-02-25T20:14:01Z",
+        "sha256": "eb17c6d401ff19364b0354dc32cf192e14556e8a86d0dbb02433d99aa2e8b8e1",
+        "issuer_sha256": "a2372d06431e9716365eeed47ec020351497d182fcc038e457e58168a03cac07"
+      },
+      "headers": {
+        "content-length": [
+          "9283057"
+        ],
+        "etag": [
+          "\"93dbc5a0c6f1ca466d03149dae298dcd\""
+        ],
+        "last-modified": [
+          "Wed, 18 Nov 2026 19:54:13 GMT"
+        ],
+        "x-checksum-md5": [
+          "93dbc5a0c6f1ca466d03149dae298dcd"
+        ],
+        "x-checksum-sha1": [
+          "797a015f7091a8cf56ecd68bb44f121b40aca9b8"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:05:45Z",
     "checksum_url": "https://archive.apache.org/dist/maven/maven-3/3.10.2/binaries/apache-maven-3.10.2-bin.tar.gz.sha512",
     "discovered_at": "2026-11-23T13:18:42Z",
     "effective_url": "https://archive.apache.org/dist/maven/maven-3/3.10.2/binaries/apache-maven-3.10.2-bin.tar.gz.sha512",
@@ -15,15 +47,96 @@
     }
   },
   "3.10.1/linux-x64": {
+    "archive": {
+      "url": "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.1/apache-maven-3.10.1-bin.tar.gz",
+      "effective_url": "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.1/apache-maven-3.10.1-bin.tar.gz",
+      "peer_ip": "104.18.19.12",
+      "tls": {
+        "subject": "CN=repo.maven.apache.org",
+        "issuer": "CN=YE1,O=Let's Encrypt,C=US",
+        "serial": "066f7880bbe69e9ebbb89cd4eeb82d975b35",
+        "not_before": "2026-11-27T20:14:02Z",
+        "not_after": "2027-02-25T20:14:01Z",
+        "sha256": "eb17c6d401ff19364b0354dc32cf192e14556e8a86d0dbb02433d99aa2e8b8e1",
+        "issuer_sha256": "a2372d06431e9716365eeed47ec020351497d182fcc038e457e58168a03cac07"
+      },
+      "headers": {
+        "content-length": [
+          "9271464"
+        ],
+        "etag": [
+          "\"ba3c72aa2f19013586fe72475f566d31\""
+        ],
+        "last-modified": [
+          "Wed, 11 Nov 2026 22:33:36 GMT"
+        ],
+        "x-checksum-md5": [
+          "ba3c72aa2f19013586fe72475f566d31"
+        ],
+        "x-checksum-sha1": [
+          "a3672cb83c54fa0c94c7b932fd2ca69e6e715578"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:05:45Z",
     "checksum_url": "https://archive.apache.org/dist/maven/maven-3/3.10.1/binaries/apache-maven-3.10.1-bin.tar.gz.sha512",
     "discovered_at": "2026-11-16T11:48:09Z",
     "effective_url": "https://archive.apache.org/dist/maven/maven-3/3.10.1/binaries/apache-maven-3.10.1-bin.tar.gz.sha512",
     "peer_ip": "65.108.204.189"
   },
   "3.10.0/linux-x64": {
+    "archive": {
+      "url": "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.0/apache-maven-3.10.0-bin.tar.gz",
+      "effective_url": "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.0/apache-maven-3.10.0-bin.tar.gz",
+      "peer_ip": "104.18.18.12",
+      "tls": {
+        "subject": "CN=repo.maven.apache.org",
+        "issuer": "CN=YE1,O=Let's Encrypt,C=US",
+        "serial": "066f7880bbe69e9ebbb89cd4eeb82d975b35",
+        "not_before": "2026-11-27T20:14:02Z",
+        "not_after": "2027-02-25T20:14:01Z",
+        "sha256": "eb17c6d401ff19364b0354dc32cf192e14556e8a86d0dbb02433d99aa2e8b8e1",
+        "issuer_sha256": "a2372d06431e9716365eeed47ec020351497d182fcc038e457e58168a03cac07"
+      },
+      "headers": {
+        "content-length": [
+          "9979885"
+        ],
+        "etag": [
+          "\"c0ad4bb59dbd99bcdbde758c9afcc0ee\""
+        ],
+        "last-modified": [
+          "Sun, 27 Sep 2026 20:41:28 GMT"
+        ],
+        "x-checksum-md5": [
+          "c0ad4bb59dbd99bcdbde758c9afcc0ee"
+        ],
+        "x-checksum-sha1": [
+          "46e21f3dd2c2524faccf5bd4a7c7eb8f03b92f17"
+        ]
+      }
+    },
     "checksum_url": "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.0/apache-maven-3.10.0-bin.tar.gz.sha512",
     "discovered_at": "2026-12-04T02:14:56Z",
     "effective_url": "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.0/apache-maven-3.10.0-bin.tar.gz.sha512",
+    "headers": {
+      "content-length": [
+        "128"
+      ],
+      "etag": [
+        "\"132a5ce3db216a1eadb3240bf61f30d9\""
+      ],
+      "last-modified": [
+        "Sun, 27 Sep 2026 20:41:32 GMT"
+      ],
+      "x-checksum-md5": [
+        "132a5ce3db216a1eadb3240bf61f30d9"
+      ],
+      "x-checksum-sha1": [
+        "5529b0099e6651953e55e1a0645952fc9f95f9bc"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T02:54:53Z",
     "peer_ip": "104.18.19.12",
     "tls": {
       "subject": "CN=repo.maven.apache.org",

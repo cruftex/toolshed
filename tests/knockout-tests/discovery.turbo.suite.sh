@@ -10,10 +10,15 @@ sum22=$(printf 'b%.0s' {1..64})
 sum22old=$(printf 'c%.0s' {1..64})
 
 # Serve the publisher files from $case_dir/web, keyed by URL without https://; anything else fails.
+# With stub_capture=1, it also writes the peer and headers files discovery's downloads have.
 _installer_download() {
     local file="$case_dir/web/${1#https://}"
     [[ -f $file ]] || { printf 'unexpected download: %s\n' "$1" >&2; return 1; }
     cp -- "$file" "$2"
+    if [[ ${stub_capture:-} == 1 ]]; then
+        printf '192.0.2.30\n%s\n' "$1" > "$2.peer"
+        printf '{"last-modified":["Mon, 02 Nov 2026 10:00:00 GMT"],"x-request-id":["r"]}' > "$2.headers"
+    fi
 }
 
 # Publish URL (without https://) with CONTENT.
@@ -203,6 +208,56 @@ t_adoptium_latest_reads_a_temurin_line() {
     publish_adoptium 0 21.0.13 OpenJDK25U-jdk_x64_linux_hotspot_21.0.13_7.tar.gz
     ! (adoptium_latest 21 "$staging") 2> /dev/null || fail 'wrong package accepted'
     ! (adoptium_latest 25 "$staging") 2> /dev/null || fail 'other feature accepted'
+}
+
+# A demo tool whose 1.2.9 and 1.2.10 archives are published, recorded with their real digests; 1.2.10 already has
+# its archive download in the provenance.
+setup_backfill() {
+    setup_repo
+    local version sum
+    printf 'kind=bin\nurl=https://example.test/{version}/demo.tar.gz\n' > "$repo/tools/demo.sh"
+    printf 'version|artifact|sha256|discovered_at\n' > "$repo/metadata/artifacts/demo.psv"
+    for version in 1.2.9 1.2.10; do
+        publish "example.test/$version/demo.tar.gz" "demo $version"
+        sum=$(printf 'demo %s' "$version" | sha256sum)
+        printf '%s|/linux-x64/archive/tar.gz|%s|2026-11-01T00:00:00Z\n' "$version" "${sum%% *}" >> "$repo/metadata/artifacts/demo.psv"
+    done
+    printf '{"1.2.10/linux-x64":{"archive":{"url":"https://example.test/1.2.10/demo.tar.gz"},"checksum_url":"https://example.test/sums","discovered_at":"2026-11-01T00:00:00Z","effective_url":null,"peer_ip":null}}' \
+        > "$repo/metadata/provenance/demo.json"
+    stub_capture=1 _toolshed_capture_peer=1 TOOLSHED_OPT_DIR="$case_dir/opt" TOOLSHED_DOWNLOAD_DIR="$case_dir/downloads"
+}
+
+t_backfill_records_missing_archive_downloads() {
+    echo "# backfill_provenance downloads and verifies each release lacking an archive record and records only that"
+    setup_backfill
+    local output
+    output=$(backfill_provenance demo)
+    assert_eq "$output" $'demo 1.2.10/linux-x64: recorded\ndemo 1.2.9/linux-x64: Mon, 02 Nov 2026 10:00:00 GMT' output
+    assert_eq "$(jq -c '.["1.2.9/linux-x64"] | [.archive.url, .archive.peer_ip, .archive.headers, .archive_observed_at, .checksum_url]' \
+        "$repo/metadata/provenance/demo.json")" \
+        '["https://example.test/1.2.9/demo.tar.gz","192.0.2.30",{"last-modified":["Mon, 02 Nov 2026 10:00:00 GMT"]},null,null]' new
+    assert_eq "$(jq -c '.["1.2.10/linux-x64"].archive' "$repo/metadata/provenance/demo.json")" \
+        '{"url":"https://example.test/1.2.10/demo.tar.gz"}' kept
+    [[ ! -e $TOOLSHED_DOWNLOAD_DIR ]] || [[ -z $(find "$TOOLSHED_DOWNLOAD_DIR" -type f) ]] || fail 'download cached'
+}
+
+t_backfill_fills_an_existing_entry_and_latest_only() {
+    echo "# an existing entry gets archive and archive_observed_at; with latest, only the newest release is fetched"
+    setup_backfill
+    printf '{"1.2.10/linux-x64":{"checksum_url":"https://example.test/sums","discovered_at":"2026-11-01T00:00:00Z","effective_url":null,"peer_ip":null},"1.2.9/linux-x64":{"checksum_url":"https://example.test/sums","discovered_at":"2026-11-01T00:00:00Z","effective_url":null,"peer_ip":null}}' \
+        > "$repo/metadata/provenance/demo.json"
+    assert_eq "$(backfill_provenance demo latest)" 'demo 1.2.10/linux-x64: Mon, 02 Nov 2026 10:00:00 GMT' output
+    assert_eq "$(jq -c '[.[] | [.checksum_url, .archive_observed_at, (.archive.peer_ip // null)]]' "$repo/metadata/provenance/demo.json")" \
+        '[["https://example.test/sums","2026-11-19T10:00:00Z","192.0.2.30"],["https://example.test/sums",null,null]]' entries
+}
+
+t_backfill_rejects_a_changed_archive() {
+    echo "# an archive that no longer matches its recorded digest fails and records nothing"
+    setup_backfill
+    publish example.test/1.2.9/demo.tar.gz 'tampered'
+    cp -- "$repo/metadata/provenance/demo.json" "$case_dir/before.json"
+    ! (backfill_provenance demo) > /dev/null 2>&1 || fail 'tampered archive accepted'
+    cmp -s -- "$case_dir/before.json" "$repo/metadata/provenance/demo.json" || fail 'provenance changed'
 }
 
 testsuite_main "$@"

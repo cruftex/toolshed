@@ -1,8 +1,67 @@
 {
   "4.3.2/linux-x64": {
+    "archive": {
+      "url": "https://get.helm.sh/helm-v4.3.2-linux-amd64.tar.gz",
+      "effective_url": "https://get.helm.sh/helm-v4.3.2-linux-amd64.tar.gz",
+      "peer_ip": "150.171.110.101",
+      "tls": {
+        "subject": "CN=get.helm.sh",
+        "issuer": "CN=GeoTrust TLS RSA CA G1,OU=www.digicert.com,O=DigiCert Inc,C=US",
+        "serial": "0a5dcedf6e5eee7ace4550fba169ad5e",
+        "not_before": "2026-10-30T00:00:00Z",
+        "not_after": "2027-04-30T23:59:59Z",
+        "sha256": "53acda9e3c4a6e246bca3346e5c88f29de73529a73addcbf7afe2e88d61f47a6",
+        "issuer_sha256": "c06e307f7cfc1d32fa72a4c033c87b90019af216f0775d64978a2eca6c8a230e"
+      },
+      "headers": {
+        "content-length": [
+          "20371780"
+        ],
+        "last-modified": [
+          "Fri, 13 Nov 2026 04:34:52 GMT"
+        ],
+        "etag": [
+          "0x8DF413F760DDAC1"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:10:13Z",
     "checksum_url": "https://get.helm.sh/helm-v4.3.2-linux-amd64.tar.gz.sha256sum",
     "discovered_at": "2026-11-16T11:47:59Z",
     "effective_url": "https://get.helm.sh/helm-v4.3.2-linux-amd64.tar.gz.sha256sum",
     "peer_ip": "150.171.110.151"
+  },
+  "3.19.0/linux-x64": {
+    "archive": {
+      "url": "https://get.helm.sh/helm-v3.19.0-linux-amd64.tar.gz",
+      "effective_url": "https://get.helm.sh/helm-v3.19.0-linux-amd64.tar.gz",
+      "peer_ip": "150.171.110.100",
+      "tls": {
+        "subject": "CN=get.helm.sh",
+        "issuer": "CN=GeoTrust TLS RSA CA G1,OU=www.digicert.com,O=DigiCert Inc,C=US",
+        "serial": "0a5dcedf6e5eee7ace4550fba169ad5e",
+        "not_before": "2026-10-30T00:00:00Z",
+        "not_after": "2027-04-30T23:59:59Z",
+        "sha256": "53acda9e3c4a6e246bca3346e5c88f29de73529a73addcbf7afe2e88d61f47a6",
+        "issuer_sha256": "c06e307f7cfc1d32fa72a4c033c87b90019af216f0775d64978a2eca6c8a230e"
+      },
+      "headers": {
+        "content-length": [
+          "18019607"
+        ],
+        "last-modified": [
+          "Thu, 11 Sep 2025 20:07:59 GMT"
+        ],
+        "etag": [
+          "0x8DDF16EE799B177"
+        ]
+      }
+    },
+    "checksum_url": null,
+    "discovered_at": "2026-11-14T05:47:57Z",
+    "effective_url": null,
+    "peer_ip": null,
+    "timestamp_commit": "e2a770f",
+    "timestamp_source": "git_commit"
   }
 }

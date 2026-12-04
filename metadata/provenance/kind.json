@@ -1,8 +1,73 @@
 {
   "0.33.0/linux-x64": {
+    "archive": {
+      "url": "https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/148545807/54557038-39c3-4149-b7e5-30d0b6f485a5",
+      "peer_ip": "185.199.109.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Wed, 26 Aug 2026 21:54:49 GMT"
+        ],
+        "etag": [
+          "\"0x8DF03BCA6E898DF\""
+        ],
+        "x-ms-creation-time": [
+          "Wed, 26 Aug 2026 21:54:49 GMT"
+        ],
+        "content-length": [
+          "10530942"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:10:16Z",
     "checksum_url": "https://api.github.com/repos/kubernetes-sigs/kind/releases/latest",
     "discovered_at": "2026-11-16T11:48:05Z",
     "effective_url": "https://api.github.com/repos/kubernetes-sigs/kind/releases/latest",
     "peer_ip": "20.29.134.17"
+  },
+  "0.30.0/linux-x64": {
+    "archive": {
+      "url": "https://github.com/kubernetes-sigs/kind/releases/download/v0.30.0/kind-linux-amd64",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/148545807/80194604-e655-4724-bd76-1a54edf088d1",
+      "peer_ip": "185.199.110.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Wed, 27 Aug 2025 17:42:55 GMT"
+        ],
+        "etag": [
+          "\"0x8DDE59127822258\""
+        ],
+        "x-ms-creation-time": [
+          "Wed, 27 Aug 2025 17:42:55 GMT"
+        ],
+        "content-length": [
+          "11055553"
+        ]
+      }
+    },
+    "checksum_url": null,
+    "discovered_at": "2026-11-14T07:19:00Z",
+    "effective_url": null,
+    "peer_ip": null,
+    "timestamp_commit": "cec78dd",
+    "timestamp_source": "git_commit"
   }
 }

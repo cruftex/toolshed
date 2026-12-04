@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Unit tests for lib/provenance.sh: TLS details, minimal-diff provenance records and canonical order.
+# Unit tests for lib/provenance.sh: TLS details, response headers, minimal-diff provenance records and canonical order.
 set -euo pipefail
 source <(knockout.sh fn-suite)
 source "$TESTSUITE_DIR/../../lib/install.sh"
@@ -155,6 +155,91 @@ t_repository_provenance_is_canonical() {
     for file in "$TESTSUITE_DIR"/../../metadata/provenance/*.json; do
         cmp -s -- "$file" <(provenance_canonical < "$file") || fail "not canonical: ${file##*/}"
     done
+}
+
+# Write PREFIX.peer (IP, URL and the fixture's certificates) and PREFIX.headers with LAST_MODIFIED and a cookie.
+capture() {
+    printf '%s\n%s\n' "$2" "$3" > "$1.peer"
+    tail -n +3 -- "$fixture" >> "$1.peer"
+    printf '{"last-modified":["%s"],"x-checksum-sha1":["5529b0099e6651953e55e1a0645952fc9f95f9bc"],"set-cookie":["a=b"],"x-oauth-scopes":["repo"],"x-request-id":["r1"]}' \
+        "$4" > "$1.headers"
+}
+
+t_headers_and_archive_download_are_recorded() {
+    echo "# a new entry records the checksum source's and the archive's relevant response headers, and a redirect"
+    echo "# target without its signed query string"
+    setup_repo
+    capture "$case_dir/source" 192.0.2.10 "$source_url" 'Sun, 27 Sep 2026 20:41:32 GMT'
+    capture "$case_dir/archive" 192.0.2.20 'https://cdn.example.test/demo.tar.gz?sig=secret&se=2026' \
+        'Mon, 28 Sep 2026 08:00:00 GMT'
+    record_provenance demo 1.2.10/linux-x64 "$source_url" "$case_dir/source.peer" https://example.test/demo.tar.gz \
+        "$case_dir/archive"
+    assert_eq "$(provenance '.["1.2.10/linux-x64"] | [.headers["last-modified"][0], .headers["x-checksum-sha1"][0],
+            (.headers | has("set-cookie") or has("x-oauth-scopes") or has("x-request-id")), has("headers_observed_at")]')" \
+        '["Sun, 27 Sep 2026 20:41:32 GMT","5529b0099e6651953e55e1a0645952fc9f95f9bc",false,false]' source
+    assert_eq "$(provenance '.["1.2.10/linux-x64"].archive | [.url, .effective_url, .peer_ip, .headers["last-modified"][0],
+            (.headers | has("set-cookie")), .tls.sha256]')" \
+        '["https://example.test/demo.tar.gz","https://cdn.example.test/demo.tar.gz","192.0.2.20","Mon, 28 Sep 2026 08:00:00 GMT",false,"65ee1c15c5411d8d1468fd84fed215ad13df7b8d29b414c89765af2d9bc2f873"]' archive
+}
+
+t_missing_headers_are_filled_in_once() {
+    echo "# an entry without headers gets them from a verified rediscovery, with headers_observed_at; later ones change nothing"
+    setup_repo
+    peer_file 192.0.2.10 "$source_url" certs
+    record_provenance demo 1.2.10/linux-x64 "$source_url" "$case_dir/peer"
+    _discovery_timestamp=2027-01-01T00:00:00Z
+    capture "$case_dir/source" 192.0.2.11 "$source_url" 'Sun, 27 Sep 2026 20:41:32 GMT'
+    capture "$case_dir/archive" 192.0.2.20 https://cdn.example.test/demo.tar.gz 'Mon, 28 Sep 2026 08:00:00 GMT'
+    record_provenance demo 1.2.10/linux-x64 "$source_url" "$case_dir/source.peer" https://example.test/demo.tar.gz \
+        "$case_dir/archive"
+    assert_eq "$(provenance '.["1.2.10/linux-x64"] | [.discovered_at, .peer_ip, .headers_observed_at, has("peer_observed_at"),
+            .headers["last-modified"][0], .archive.peer_ip]')" \
+        '["2026-11-18T00:00:00Z","192.0.2.10","2027-01-01T00:00:00Z",false,"Sun, 27 Sep 2026 20:41:32 GMT","192.0.2.20"]' filled
+    cp -p -- "$repo/metadata/provenance/demo.json" "$case_dir/before.json"
+    _discovery_timestamp=2027-02-01T00:00:00Z
+    capture "$case_dir/source" 192.0.2.12 "$source_url" 'Tue, 29 Sep 2026 00:00:00 GMT'
+    record_provenance demo 1.2.10/linux-x64 "$source_url" "$case_dir/source.peer" https://example.test/demo.tar.gz \
+        "$case_dir/archive"
+    cmp -s -- "$case_dir/before.json" "$repo/metadata/provenance/demo.json" || fail 'recorded headers replaced'
+}
+
+t_local_metadata_gets_headers_the_checkout_lacks() {
+    echo "# with TOOLSHED_METADATA_DIR, observed headers for a checkout entry without them are recorded locally"
+    setup_repo
+    peer_file 192.0.2.10 "$source_url" certs
+    record_provenance demo 1.2.10/linux-x64 "$source_url" "$case_dir/peer"
+    TOOLSHED_METADATA_DIR="$case_dir/local metadata"
+    capture "$case_dir/source" 192.0.2.10 "$source_url" 'Sun, 27 Sep 2026 20:41:32 GMT'
+    record_provenance demo 1.2.10/linux-x64 "$source_url" "$case_dir/source.peer"
+    assert_eq "$(jq -c '.["1.2.10/linux-x64"].headers["last-modified"]' "$TOOLSHED_METADATA_DIR/provenance/demo.json")" \
+        '["Sun, 27 Sep 2026 20:41:32 GMT"]' local
+}
+
+t_header_patterns_keep_dates_validators_and_digests() {
+    echo "# provenance_header_patterns keep modification times, validators, sizes and CDN digests, nothing else"
+    setup_repo
+    printf '%s' '{"last-modified":["a"],"etag":["b"],"content-length":["1"],"content-md5":["c"],"digest":["sha-256=d"],
+        "x-checksum-sha1":["e"],"x-amz-checksum-sha256":["f"],"x-amz-meta-sha256":["g"],"x-goog-hash":["crc32c=h"],
+        "x-ms-creation-time":["i"],"date":["j"],"server":["k"],"set-cookie":["l"],"x-ratelimit-remaining":["m"],
+        "x-github-request-id":["n"],"cf-ray":["o"],"age":["p"],"x-cache-hits":["q"]}' > "$case_dir/all.headers"
+    assert_eq "$(provenance_headers "$case_dir/all.headers" | jq -r 'keys | join(" ")')" \
+        'content-length content-md5 digest etag last-modified x-amz-checksum-sha256 x-amz-meta-sha256 x-checksum-sha1 x-goog-hash x-ms-creation-time' kept
+    printf '%s' '{"date":["j"],"server":["k"]}' > "$case_dir/none.headers"
+    assert_eq "$(provenance_headers "$case_dir/none.headers")" null 'nothing relevant'
+}
+
+t_unreadable_headers_are_left_out() {
+    echo "# a missing, invalid or empty headers file records no headers"
+    setup_repo
+    assert_eq "$(provenance_headers "$case_dir/missing")" null missing
+    printf 'not json' > "$case_dir/bad.headers"
+    assert_eq "$(provenance_headers "$case_dir/bad.headers")" null invalid
+    printf '{}' > "$case_dir/empty.headers"
+    assert_eq "$(provenance_headers "$case_dir/empty.headers")" null empty
+    peer_file 192.0.2.10 "$source_url" certs
+    mv -- "$case_dir/peer" "$case_dir/bad.peer"
+    record_provenance demo 1.2.10/linux-x64 "$source_url" "$case_dir/bad.peer" https://example.test/x "$case_dir/none"
+    assert_eq "$(provenance '.["1.2.10/linux-x64"] | [has("headers"), has("archive"), .peer_ip]')" '[false,false,"192.0.2.10"]' entry
 }
 
 testsuite_main "$@"

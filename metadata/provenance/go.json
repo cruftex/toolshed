@@ -1,5 +1,31 @@
 {
   "1.27.4/linux-x64": {
+    "archive": {
+      "url": "https://go.dev/dl/go1.27.4.linux-amd64.tar.gz",
+      "effective_url": "https://dl.google.com/go/go1.27.4.linux-amd64.tar.gz",
+      "peer_ip": "74.125.130.93",
+      "tls": {
+        "subject": "CN=*.google.com",
+        "issuer": "CN=WE2,O=Google Trust Services,C=US",
+        "serial": "53101251087ffc4309f27d0b33c202aa",
+        "not_before": "2026-11-03T08:26:50Z",
+        "not_after": "2027-01-26T08:26:49Z",
+        "sha256": "2b1e9fec6eadf7a870af643f924fbb952f8cc675a93f33926c5e9b392ec574f2",
+        "issuer_sha256": "9c3f2fd11c57d7c649ad5a0932c0f0d29756f6a0a1c74c43e1e89a62d64cd320"
+      },
+      "headers": {
+        "last-modified": [
+          "Tue, 10 Nov 2026 16:48:48 GMT"
+        ],
+        "etag": [
+          "\"71b5b19\""
+        ],
+        "content-length": [
+          "70680823"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:03:50Z",
     "checksum_url": "https://go.dev/dl/?mode=json",
     "discovered_at": "2026-11-16T11:47:55Z",
     "effective_url": "https://go.dev/dl/?mode=json",

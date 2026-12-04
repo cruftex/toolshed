@@ -1,0 +1,35 @@
+{
+  "1.0.6/linux-x64": {
+    "archive": {
+      "url": "https://archive.apache.org/dist/maven/mvnd/1.0.6/maven-mvnd-1.0.6-linux-amd64.tar.gz",
+      "effective_url": "https://archive.apache.org/dist/maven/mvnd/1.0.6/maven-mvnd-1.0.6-linux-amd64.tar.gz",
+      "peer_ip": "65.108.204.189",
+      "tls": {
+        "subject": "CN=archive.apache.org",
+        "issuer": "CN=YR2,O=Let's Encrypt,C=US",
+        "serial": "05cb980fd6571fdb39dc565f1dba313c1b25",
+        "not_before": "2026-11-28T05:35:29Z",
+        "not_after": "2027-02-26T05:35:28Z",
+        "sha256": "bd17aafb8ea32e06318970a43394df6eb3254fd722f7f6fd781d17a36d609669",
+        "issuer_sha256": "238b85a0099c65b970477d5724f1a1d475ce5058cffe4efa8733899bdb863c47"
+      },
+      "headers": {
+        "last-modified": [
+          "Wed, 27 May 2026 20:37:56 GMT"
+        ],
+        "etag": [
+          "\"172b7eb-652d2963478a2\""
+        ],
+        "content-length": [
+          "24295403"
+        ]
+      }
+    },
+    "checksum_url": null,
+    "discovered_at": "2026-11-14T04:19:14Z",
+    "effective_url": null,
+    "peer_ip": null,
+    "timestamp_commit": "59b737e",
+    "timestamp_source": "git_commit"
+  }
+}

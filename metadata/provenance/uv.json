@@ -1,5 +1,34 @@
 {
   "0.13.12/linux-x64": {
+    "archive": {
+      "url": "https://github.com/astral-sh/uv/releases/download/0.13.12/uv-x86_64-unknown-linux-gnu.tar.gz",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/699532645/e993e728-1774-4661-97c9-513845e36bcd",
+      "peer_ip": "185.199.108.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Tue, 01 Dec 2026 22:25:46 GMT"
+        ],
+        "etag": [
+          "\"0x8DF4FFA0B8C2BF2\""
+        ],
+        "x-ms-creation-time": [
+          "Tue, 01 Dec 2026 22:25:46 GMT"
+        ],
+        "content-length": [
+          "17324785"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:07:41Z",
     "checksum_url": "https://api.github.com/repos/astral-sh/uv/releases/latest",
     "discovered_at": "2026-12-03T10:47:57Z",
     "effective_url": "https://api.github.com/repos/astral-sh/uv/releases/latest",

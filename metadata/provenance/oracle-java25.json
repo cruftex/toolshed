@@ -1,5 +1,31 @@
 {
   "25.0.5/linux-x64": {
+    "archive": {
+      "url": "https://download.oracle.com/java/25/archive/jdk-25.0.5_linux-x64_bin.tar.gz",
+      "effective_url": "https://download.oracle.com/java/25/archive/jdk-25.0.5_linux-x64_bin.tar.gz",
+      "peer_ip": "23.37.88.121",
+      "tls": {
+        "subject": "CN=download.oracle.com,O=Oracle Corporation,L=Redwood City,ST=California,C=US",
+        "issuer": "CN=DigiCert Global G3 TLS ECC SHA384 2020 CA1,O=DigiCert Inc,C=US",
+        "serial": "09e7849466900698c25993dfef13db4c",
+        "not_before": "2026-10-16T00:00:00Z",
+        "not_after": "2027-05-02T23:59:59Z",
+        "sha256": "d6e4b0eb4f5586bb9ed49dc95ff28f2b2e8ab41fd6b23e4feed910282b99d3bf",
+        "issuer_sha256": "0587d6bd2819587ab90fb596480a5793bd9f7506a3eace73f5eab366017fe259"
+      },
+      "headers": {
+        "last-modified": [
+          "Fri, 11 Sep 2026 17:58:19 GMT"
+        ],
+        "etag": [
+          "\"e3613a601bc21148ec5e3f1adee21c58:1792846632.461043\""
+        ],
+        "content-length": [
+          "217080303"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:06:25Z",
     "checksum_url": "https://download.oracle.com/java/25/archive/jdk-25.0.5_linux-x64_bin.tar.gz.sha256",
     "discovered_at": "2026-11-16T11:53:28Z",
     "effective_url": "https://download.oracle.com/java/25/archive/jdk-25.0.5_linux-x64_bin.tar.gz.sha256",

@@ -1,5 +1,34 @@
 {
   "1.4.5/linux-x64": {
+    "archive": {
+      "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-x64.zip",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/357728969/2ee2be49-c088-460d-9274-c3b4c5fa2bd0",
+      "peer_ip": "185.199.111.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Thu, 19 Nov 2026 07:58:37 GMT"
+        ],
+        "etag": [
+          "\"0x8DF4612EB23F16C\""
+        ],
+        "x-ms-creation-time": [
+          "Thu, 19 Nov 2026 07:58:37 GMT"
+        ],
+        "content-length": [
+          "51336055"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:02:23Z",
     "checksum_url": "https://api.github.com/repos/oven-sh/bun/releases/latest",
     "discovered_at": "2026-11-19T11:54:59Z",
     "effective_url": "https://api.github.com/repos/oven-sh/bun/releases/latest",
@@ -15,6 +44,35 @@
     }
   },
   "1.4.4/linux-x64": {
+    "archive": {
+      "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-linux-x64.zip",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/357728969/84784ddb-85da-4480-a418-95b8ebe6c799",
+      "peer_ip": "185.199.111.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Thu, 22 Oct 2026 08:58:31 GMT"
+        ],
+        "etag": [
+          "\"0x8DF301AA5D47AA7\""
+        ],
+        "x-ms-creation-time": [
+          "Thu, 22 Oct 2026 08:58:31 GMT"
+        ],
+        "content-length": [
+          "51794595"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:02:23Z",
     "cache_path": "github.com/oven-sh/bun/releases/download/bun-v1.4.4/bun-linux-x64.zip",
     "checksum_url": "https://api.github.com/repos/oven-sh/bun/releases/latest",
     "discovered_at": "2026-11-14T04:42:03Z",

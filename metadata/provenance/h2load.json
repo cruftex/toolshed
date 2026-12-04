@@ -1,5 +1,37 @@
 {
   "1.71.0/linux-x64": {
+    "archive": {
+      "url": "https://github.com/nghttp2/nghttp2/releases/download/v1.71.0/nghttp2-1.71.0.tar.gz",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/11452676/0e311c12-bca6-470b-bd1d-c539d36e567c",
+      "peer_ip": "185.199.108.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Mon, 02 Nov 2026 13:04:41 GMT"
+        ],
+        "etag": [
+          "\"0x8DF38E1DB773176\""
+        ],
+        "x-ms-creation-time": [
+          "Mon, 02 Nov 2026 13:04:41 GMT"
+        ],
+        "x-ms-blob-content-md5": [
+          "FRuOm8EDkI18WfCvzyUDgw=="
+        ],
+        "content-length": [
+          "3092496"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:04:15Z",
     "checksum_url": "https://api.github.com/repos/nghttp2/nghttp2/releases/latest",
     "discovered_at": "2026-11-27T10:43:46Z",
     "effective_url": "https://api.github.com/repos/nghttp2/nghttp2/releases/latest",

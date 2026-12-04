@@ -1,5 +1,37 @@
 {
   "0.8.0/linux-aarch64": {
+    "archive": {
+      "url": "https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-arm64.tar.gz",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/268015482/284d6688-8be9-4e34-89b1-f7a222f2dd05",
+      "peer_ip": "185.199.109.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Thu, 04 Jun 2026 20:08:59 GMT"
+        ],
+        "etag": [
+          "\"0x8DEC2751D4B560B\""
+        ],
+        "x-ms-creation-time": [
+          "Thu, 04 Jun 2026 20:08:59 GMT"
+        ],
+        "x-ms-blob-content-md5": [
+          "FitofXDbdDv+ExBwPDzf4Q=="
+        ],
+        "content-length": [
+          "6901136"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:05:35Z",
     "checksum_url": "https://api.github.com/repos/yannh/kubeconform/releases/latest",
     "discovered_at": "2026-12-01T04:19:49Z",
     "effective_url": "https://api.github.com/repos/yannh/kubeconform/releases/latest",
@@ -15,6 +47,38 @@
     }
   },
   "0.8.0/linux-x64": {
+    "archive": {
+      "url": "https://github.com/yannh/kubeconform/releases/download/v0.8.0/kubeconform-linux-amd64.tar.gz",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/268015482/cd67d227-4c5d-4336-aa22-180f05220d6c",
+      "peer_ip": "185.199.109.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Thu, 04 Jun 2026 20:08:58 GMT"
+        ],
+        "etag": [
+          "\"0x8DEC2751CA52288\""
+        ],
+        "x-ms-creation-time": [
+          "Thu, 04 Jun 2026 20:08:58 GMT"
+        ],
+        "x-ms-blob-content-md5": [
+          "/uMSObQhjVOxyWl2M9ZzHw=="
+        ],
+        "content-length": [
+          "7534236"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:05:35Z",
     "checksum_url": "https://api.github.com/repos/yannh/kubeconform/releases/latest",
     "discovered_at": "2026-12-01T04:19:49Z",
     "effective_url": "https://api.github.com/repos/yannh/kubeconform/releases/latest",

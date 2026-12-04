@@ -1,5 +1,37 @@
 {
   "3.15.0/linux-x64": {
+    "archive": {
+      "url": "https://github.com/mvdan/sh/releases/download/v3.15.0/shfmt_v3.15.0_linux_amd64",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/49766020/0fcd7763-28a1-4255-97fe-2bb9764371af",
+      "peer_ip": "185.199.109.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Tue, 01 Dec 2026 14:25:41 GMT"
+        ],
+        "etag": [
+          "\"0x8DF4FB6FA5B235B\""
+        ],
+        "x-ms-creation-time": [
+          "Tue, 01 Dec 2026 14:25:41 GMT"
+        ],
+        "x-ms-blob-content-md5": [
+          "FbYhi4StHAg1LLmjMzW25A=="
+        ],
+        "content-length": [
+          "3682464"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:07:28Z",
     "checksum_url": "https://api.github.com/repos/mvdan/sh/releases/latest",
     "discovered_at": "2026-12-03T10:47:43Z",
     "effective_url": "https://api.github.com/repos/mvdan/sh/releases/latest",

@@ -1,5 +1,31 @@
 {
   "16.20.2/linux-x64": {
+    "archive": {
+      "url": "https://nodejs.org/dist/v16.20.2/node-v16.20.2-linux-x64.tar.gz",
+      "effective_url": "https://nodejs.org/dist/v16.20.2/node-v16.20.2-linux-x64.tar.gz",
+      "peer_ip": "104.16.213.131",
+      "tls": {
+        "subject": "CN=nodejs.org",
+        "issuer": "CN=WE1,O=Google Trust Services,C=US",
+        "serial": "79c11c4be7bf523e1326c99e0a1dc1cc",
+        "not_before": "2026-10-10T14:28:14Z",
+        "not_after": "2027-01-08T15:28:11Z",
+        "sha256": "0e6290e40fd49884228e47137167c46c859f76f50341b2f4f982ea5401a78888",
+        "issuer_sha256": "1dfc1605fbad358d8bc844f76d15203fac9ca5c1a79fd4857ffaf2864fbebf96"
+      },
+      "headers": {
+        "content-length": [
+          "33784208"
+        ],
+        "etag": [
+          "\"eeae4627b6cef160664bd30ab1ad97e6\""
+        ],
+        "last-modified": [
+          "Tue, 08 Aug 2023 22:24:42 GMT"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:05:53Z",
     "checksum_url": "https://nodejs.org/dist/v16.20.2/SHASUMS256.txt",
     "discovered_at": "2026-12-03T05:32:31Z",
     "effective_url": "https://nodejs.org/dist/v16.20.2/SHASUMS256.txt",

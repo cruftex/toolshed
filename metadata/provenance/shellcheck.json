@@ -1,5 +1,37 @@
 {
   "0.12.0/linux-x64": {
+    "archive": {
+      "url": "https://github.com/koalaman/shellcheck/releases/download/v0.12.0/shellcheck-v0.12.0.linux.x86_64.tar.gz",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/6731432/85f11557-b56b-4ccd-89f8-d9db4b26eae3",
+      "peer_ip": "185.199.109.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Thu, 03 Dec 2026 04:49:05 GMT"
+        ],
+        "etag": [
+          "\"0x8DF50F8C27DE54B\""
+        ],
+        "x-ms-creation-time": [
+          "Thu, 03 Dec 2026 04:49:05 GMT"
+        ],
+        "x-ms-blob-content-md5": [
+          "T2zHgfDFfSi2z+fgxSW7WQ=="
+        ],
+        "content-length": [
+          "2030480"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:07:28Z",
     "checksum_url": "https://api.github.com/repos/koalaman/shellcheck/releases/latest",
     "discovered_at": "2026-12-03T10:47:45Z",
     "effective_url": "https://api.github.com/repos/koalaman/shellcheck/releases/latest",

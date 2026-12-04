@@ -1,5 +1,37 @@
 {
   "1.8.2/linux-x64": {
+    "archive": {
+      "url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-amd64",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/5101141/4e132c90-87e4-4e4f-8947-ba010fd1f3fb",
+      "peer_ip": "185.199.110.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Sat, 20 Jun 2026 14:10:27 GMT"
+        ],
+        "etag": [
+          "\"0x8DECED5ADB13961\""
+        ],
+        "x-ms-creation-time": [
+          "Sat, 20 Jun 2026 14:10:27 GMT"
+        ],
+        "x-ms-blob-content-md5": [
+          "X5/xzcXW13FPRnDyT9yhzw=="
+        ],
+        "content-length": [
+          "2267912"
+        ]
+      }
+    },
+    "archive_observed_at": "2026-12-04T03:05:30Z",
     "checksum_url": "https://api.github.com/repos/jqlang/jq/releases/latest",
     "discovered_at": "2026-12-03T10:47:35Z",
     "effective_url": "https://api.github.com/repos/jqlang/jq/releases/latest",
