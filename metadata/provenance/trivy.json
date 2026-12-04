@@ -32,6 +32,18 @@
     "checksum_url": "https://api.github.com/repos/aquasecurity/trivy/releases/latest",
     "discovered_at": "2026-12-03T10:44:16Z",
     "effective_url": "https://api.github.com/repos/aquasecurity/trivy/releases/latest",
+    "headers": {
+      "content-length": [
+        "96329"
+      ],
+      "etag": [
+        "\"56d0c4238f0487435611895d7696efc0d2001ac461e3c209bce64747744a0359\""
+      ],
+      "last-modified": [
+        "Tue, 01 Dec 2026 11:14:35 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:55:56Z",
     "peer_ip": "140.82.113.6",
     "tls": {
       "subject": "CN=*.github.com",
