@@ -35,6 +35,18 @@
     "checksum_url": "https://api.github.com/repos/koalaman/shellcheck/releases/latest",
     "discovered_at": "2026-12-03T10:47:45Z",
     "effective_url": "https://api.github.com/repos/koalaman/shellcheck/releases/latest",
+    "headers": {
+      "content-length": [
+        "30960"
+      ],
+      "etag": [
+        "\"445e41797ccefab97b4fa421bbf3acc3766c11e6750faa90061aeaa9f224925f\""
+      ],
+      "last-modified": [
+        "Thu, 03 Dec 2026 04:49:06 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:56:08Z",
     "peer_ip": "20.205.243.168",
     "tls": {
       "subject": "CN=*.github.com",
