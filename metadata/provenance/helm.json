@@ -29,6 +29,18 @@
     "checksum_url": "https://get.helm.sh/helm-v4.3.2-linux-amd64.tar.gz.sha256sum",
     "discovered_at": "2026-11-16T11:47:59Z",
     "effective_url": "https://get.helm.sh/helm-v4.3.2-linux-amd64.tar.gz.sha256sum",
+    "headers": {
+      "content-length": [
+        "97"
+      ],
+      "last-modified": [
+        "Fri, 13 Nov 2026 04:34:55 GMT"
+      ],
+      "etag": [
+        "0x8DF413F77C3C797"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:55:51Z",
     "peer_ip": "150.171.110.151"
   },
   "3.19.0/linux-x64": {
