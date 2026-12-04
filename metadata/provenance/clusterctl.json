@@ -32,6 +32,18 @@
     "checksum_url": "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/latest",
     "discovered_at": "2026-11-16T11:47:46Z",
     "effective_url": "https://api.github.com/repos/kubernetes-sigs/cluster-api/releases/latest",
+    "headers": {
+      "content-length": [
+        "42323"
+      ],
+      "etag": [
+        "\"7c9abe5f395fc0d9d7ff337bd494eea513ae973d150fd42f25a0230b79da5644\""
+      ],
+      "last-modified": [
+        "Tue, 03 Nov 2026 16:54:28 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:56:05Z",
     "peer_ip": "20.29.134.17"
   },
   "1.11.1/linux-x64": {
