@@ -32,6 +32,18 @@
     "checksum_url": "https://api.github.com/repos/kubernetes-sigs/controller-runtime/releases/latest",
     "discovered_at": "2026-11-16T11:53:34Z",
     "effective_url": "https://api.github.com/repos/kubernetes-sigs/controller-runtime/releases/latest",
+    "headers": {
+      "content-length": [
+        "16797"
+      ],
+      "etag": [
+        "\"30f147b27828bdab3d692da75e1c281dcdecd5207c0e2d127a5256ea752c7f8c\""
+      ],
+      "last-modified": [
+        "Mon, 16 Nov 2026 09:19:15 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:56:16Z",
     "peer_ip": "20.29.134.17"
   },
   "0.25.2/linux-x64": {
