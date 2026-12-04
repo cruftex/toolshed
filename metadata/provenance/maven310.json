@@ -19,5 +19,20 @@
     "discovered_at": "2026-11-16T11:48:09Z",
     "effective_url": "https://archive.apache.org/dist/maven/maven-3/3.10.1/binaries/apache-maven-3.10.1-bin.tar.gz.sha512",
     "peer_ip": "65.108.204.189"
+  },
+  "3.10.0/linux-x64": {
+    "checksum_url": "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.0/apache-maven-3.10.0-bin.tar.gz.sha512",
+    "discovered_at": "2026-12-04T02:14:56Z",
+    "effective_url": "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.0/apache-maven-3.10.0-bin.tar.gz.sha512",
+    "peer_ip": "104.18.19.12",
+    "tls": {
+      "subject": "CN=repo.maven.apache.org",
+      "issuer": "CN=YE1,O=Let's Encrypt,C=US",
+      "serial": "066f7880bbe69e9ebbb89cd4eeb82d975b35",
+      "not_before": "2026-11-27T20:14:02Z",
+      "not_after": "2027-02-25T20:14:01Z",
+      "sha256": "eb17c6d401ff19364b0354dc32cf192e14556e8a86d0dbb02433d99aa2e8b8e1",
+      "issuer_sha256": "a2372d06431e9716365eeed47ec020351497d182fcc038e457e58168a03cac07"
+    }
   }
 }

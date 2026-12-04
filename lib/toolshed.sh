@@ -71,17 +71,17 @@ detect_version() {
             executable_version "$executable" "${args[@]}" ;;
         digest) # No version flag: identify the verified bytes by their recorded digest.
             [[ -f $executable && -x $executable ]] || return 0
-            if path=$(artifact_rows "${tool[table]}") && output=$(sha256sum < "$executable") &&
+            if path=$(artifact_rows "${tool[name]}") && output=$(sha256sum < "$executable") &&
                     home=$(platform_string 2> /dev/null); then
                 version=$(awk -F'|' -v d="${output%% *}" -v a="/$home/binary" '$2 == a && $3 == d {print $1}' <<< "$path" |
                     version_max)
             fi
             printf '%s\n' "${version:-?}" ;;
-        link) # The version is the linked package directory: <opt>/<table>/<version>/<dir>/<executable>.
+        link) # The version is the linked package directory: <opt>/<name>/<version>/<dir>/<executable>.
             [[ -f $executable && -x $executable ]] || return 0
             path=$(readlink -f -- "$executable")
             while IFS= read -r home; do
-                home=$(readlink -m -- "$home/${tool[table]}")
+                home=$(readlink -m -- "$home/${tool[name]}")
                 [[ $path == "$home"/* ]] && break
             done < <(opt_dirs)
             version=${path#"$home"/}
@@ -91,9 +91,9 @@ detect_version() {
             else
                 echo '?'
             fi ;;
-        dirs) # The newest version-named directory in <opt>/<table> (or where older Toolshed versions put it).
+        dirs) # The newest version-named directory in <opt>/<name> (or where older Toolshed versions put it).
             while IFS= read -r home; do
-                for path in "$home/${tool[table]}"/*; do
+                for path in "$home/${tool[name]}"/*; do
                     ! version_valid "${path##*/}" || versions+=("${path##*/}")
                 done
             done < <(opt_dirs)
@@ -119,7 +119,7 @@ opt_dirs() {
 # Print where the loaded tool's command in TOOLSHED_BIN_DIR comes from when it is not Toolshed's: the path itself for
 # a regular file (Toolshed only puts links there; files written by older versions are replaced with
 # `toolshed install --force-update`), or the resolved target of a symlink that leads neither into TOOLSHED_EXEC_DIR,
-# nor into the tool's package directory (<opt>/<table>, also in TOOLSHED_LEGACY_OPT_DIR), nor into the Toolshed
+# nor into the tool's package directory (<opt>/<name>, also in TOOLSHED_LEGACY_OPT_DIR), nor into the Toolshed
 # checkout. Nothing when it is Toolshed's or absent. Tools detected in their own directories (detect=dirs, nvm, none)
 # have no such command.
 foreign_command() {
@@ -131,7 +131,7 @@ foreign_command() {
     [[ $target != "$(readlink -m -- "$TOOLSHED_EXEC_DIR")"/* && $target != "$(readlink -m -- "$toolshed_root")"/* ]] ||
         return 0
     while IFS= read -r home; do
-        [[ $target != "$(readlink -m -- "$home/${tool[table]}")"/* ]] || return 0
+        [[ $target != "$(readlink -m -- "$home/${tool[name]}")"/* ]] || return 0
     done < <(opt_dirs)
     printf '%s\n' "$target"
 }
@@ -142,10 +142,10 @@ legacy_install() {
     local path="$TOOLSHED_BIN_DIR/${tool[executable]}" legacy=${TOOLSHED_LEGACY_OPT_DIR:-} version
     case ${tool[detect]} in
         run|digest|link)
-            [[ -n $legacy && -L $path && $(readlink -m -- "$path") == "$(readlink -m -- "$legacy/${tool[table]}")"/* ]] ;;
+            [[ -n $legacy && -L $path && $(readlink -m -- "$path") == "$(readlink -m -- "$legacy/${tool[name]}")"/* ]] ;;
         dirs)
             version=$(detect_version)
-            [[ -n $legacy && -n $version && -d $legacy/${tool[table]}/$version && ! -d $TOOLSHED_OPT_DIR/${tool[table]}/$version ]] ;;
+            [[ -n $legacy && -n $version && -d $legacy/${tool[name]}/$version && ! -d $TOOLSHED_OPT_DIR/${tool[name]}/$version ]] ;;
         *) return 1 ;;
     esac
 }
@@ -173,7 +173,7 @@ target_version() {
 # Print every recorded version of the loaded tool, ascending.
 recorded_versions() {
     local rows version
-    rows=$(artifact_rows "${tool[table]}") || return
+    rows=$(artifact_rows "${tool[name]}") || return
     [[ $rows ]] || return 0
     awk -F'|' '$2 !~ /\/license$/ {print $1}' <<< "$rows" | while IFS= read -r version; do
         [[ $version != "${tool[version_prefix]:-}"* ]] || ! version_valid "$version" || printf '%s\n' "$version"
@@ -447,8 +447,8 @@ shed_run() {
         if [[ $command == update ]]; then
             installed[$name]=$known
             echo "$name: installed $known"
-            [[ -z $moving || ${tool[kind]} != opt || ! -d ${TOOLSHED_LEGACY_OPT_DIR:-}/${tool[table]} ]] ||
-                moved+=("$TOOLSHED_LEGACY_OPT_DIR/${tool[table]}")
+            [[ -z $moving || ${tool[kind]} != opt || ! -d ${TOOLSHED_LEGACY_OPT_DIR:-}/${tool[name]} ]] ||
+                moved+=("$TOOLSHED_LEGACY_OPT_DIR/${tool[name]}")
         else
             found=$(trim "$found")
             if ! version_valid "$found"; then

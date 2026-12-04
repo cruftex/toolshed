@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Discovery records in <metadata>/artifacts/<table>.psv, where <metadata> is `record_metadata_dir` (TOOLSHED_METADATA_DIR,
+# Discovery records in <metadata>/artifacts/<tool>.psv, where <metadata> is `record_metadata_dir` (TOOLSHED_METADATA_DIR,
 # else the checkout's). Checks read the merged view of the checkout and that directory (`artifact_rows`).
 # Functions only; source after lib/tool.sh. Reads use awk; validating and writing the PSV stays in
 # lib/artifact_metadata.py.
@@ -23,7 +23,7 @@ record_location() {
     file="$toolshed_root/tools/$owner.sh"
     [[ -f $file ]] || _installer_fail "Unknown tool: $owner"
     descriptor_read "$file" settings
-    record_table_name=${settings[table]-$owner}
+    record_table_name=$owner
     record_table="$(record_metadata_dir)/artifacts/$record_table_name.psv"
     if [[ $platform == license ]]; then
         record_artifact="$component/license"

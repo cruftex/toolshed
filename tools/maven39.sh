@@ -6,8 +6,8 @@ repo=apache/maven
 tag=maven-
 url='https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/{version}/apache-maven-{version}-bin.tar.gz'
 root='apache-maven-{version}'
-table=maven
 version_prefix=3.9.
+discover_version=yes
 links=bin/mvn=mvn39
 default_links=bin/mvn
 executable=mvn39

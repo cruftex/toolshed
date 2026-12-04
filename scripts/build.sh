@@ -92,7 +92,7 @@ for path in "$staging/$name"/tools/*.sh; do
     keep=$(descriptor_value "$path" release_versions '')
     [[ $keep ]] || continue
     [[ $keep =~ ^[1-9][0-9]*$ ]] || _installer_fail "Invalid release_versions in ${path##*/}: $keep"
-    table=$(descriptor_value "$path" table "$(basename -- "$path" .sh)")
+    table=$(basename -- "$path" .sh)
     [[ ! -f $staging/$name/metadata/artifacts/$table.psv ]] ||
         prune_versions "$staging/$name/metadata/artifacts/$table.psv" "$keep"
 done

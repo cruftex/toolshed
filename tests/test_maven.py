@@ -55,13 +55,14 @@ esac
         result = self.run_tool('discover', 'maven39')
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse((self.root / 'state').exists())
-        self.assertIn(self.digest, (self.repo / 'metadata/artifacts/maven.psv').read_text())
+        self.assertIn(self.digest, (self.repo / 'metadata/artifacts/maven39.psv').read_text())
+        self.assertNotIn(self.digest, (self.repo / 'metadata/artifacts/maven310.psv').read_text())
         self.assertFalse(self.bin.exists())
         self.env['TOOLSHED_OVERRIDE_TOOL_VERSION'] = '3.9.17'
         result = self.run_tool('install', 'maven39')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual((self.bin / 'mvn').resolve(), self.opt / 'maven/3.9.17/bin/mvn')
-        self.assertEqual((self.bin / 'mvn39').resolve(), self.opt / 'maven/3.9.17/bin/mvn')
+        self.assertEqual((self.bin / 'mvn').resolve(), self.opt / 'maven39/3.9.17/bin/mvn')
+        self.assertEqual((self.bin / 'mvn39').resolve(), self.opt / 'maven39/3.9.17/bin/mvn')
         (self.bin / 'mvn').unlink()
         (self.bin / 'mvn39').unlink()
         self.archive.unlink()
@@ -73,20 +74,20 @@ esac
     def test_both_tracks_keep_their_own_entry_points(self):
         for version, installer in [('3.9.16', 'maven39'), ('3.10.0', 'maven310')]:
             self.env['TOOLSHED_OVERRIDE_TOOL_VERSION'] = version
-            executable = self.opt / 'maven' / version / 'bin/mvn'
+            executable = self.opt / installer / version / 'bin/mvn'
             executable.parent.mkdir(parents=True)
             executable.write_text(f'#!/bin/sh\necho "Apache Maven {version} (test)"\n')
             executable.chmod(0o755)
             result = self.run_tool('install', installer)
             self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual((self.bin / 'mvn39').resolve(), self.opt / 'maven/3.9.16/bin/mvn')
-        self.assertEqual((self.bin / 'mvn310').resolve(), self.opt / 'maven/3.10.0/bin/mvn')
+        self.assertEqual((self.bin / 'mvn39').resolve(), self.opt / 'maven39/3.9.16/bin/mvn')
+        self.assertEqual((self.bin / 'mvn310').resolve(), self.opt / 'maven310/3.10.0/bin/mvn')
         # The first line installed keeps the shared `mvn` until another line is installed with --default.
-        self.assertEqual((self.bin / 'mvn').resolve(), self.opt / 'maven/3.9.16/bin/mvn')
+        self.assertEqual((self.bin / 'mvn').resolve(), self.opt / 'maven39/3.9.16/bin/mvn')
         self.assertIn('mvn kept by maven39', result.stdout)
         result = self.run_tool('install', '--default', 'maven310')
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual((self.bin / 'mvn').resolve(), self.opt / 'maven/3.10.0/bin/mvn')
+        self.assertEqual((self.bin / 'mvn').resolve(), self.opt / 'maven310/3.10.0/bin/mvn')
         self.assertEqual((self.root / 'state/defaults/mvn').read_text(), 'maven310\n')
 
     def test_bad_publisher_checksum_preserves_records_and_executable(self):

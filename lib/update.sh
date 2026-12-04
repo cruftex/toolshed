@@ -218,18 +218,27 @@ adoptium_license() {
     tar -xzOf "$archive" "$root/legal/java.base/LICENSE" > "$output" || _installer_fail 'Cannot extract Java license.'
 }
 
-# tool_latest for a Maven release line: Apache's metadata, verified against its published SHA-512.
+# tool_latest for a Maven release line: the newest stable LINE.N in Apache's metadata, or the requested version
+# (requested_discovery_version), verified against its published SHA-512.
 maven_latest() {
-    local line=$1 staging=$2 current url published actual
+    local line=$1 staging=$2 requested current url published actual
     _installer_require sha512sum
+    requested=$(requested_discovery_version) || exit
     _installer_download https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/maven-metadata.xml "$staging/metadata.xml"
-    version=$(grep -oE "<version>${line//./\\.}\.(0|[1-9][0-9]*)</version>" "$staging/metadata.xml" |
-        sed -E 's#</?version>##g' | sort -t. -k3,3n | tail -n 1)
-    [[ $version ]] || _installer_fail "No stable Maven release found for $line."
-    current=$(complete_versions linux-x64 | awk '{print $1}' | version_max)
-    [[ -z $current || $current == "$line."* ]] || _installer_fail "Invalid recorded Maven $line version: $current"
-    [[ -z $current ]] || (( ${version##*.} >= ${current##*.} )) ||
-        _installer_fail "Release metadata would go back from recorded Maven $current."
+    if [[ $requested ]]; then
+        [[ $requested =~ ^${line//./\\.}\.(0|[1-9][0-9]*)$ ]] || _installer_fail "Maven $requested is not in the $line line."
+        grep -qF "<version>$requested</version>" "$staging/metadata.xml" ||
+            _installer_fail "Maven $requested is not in Apache's release metadata."
+        version=$requested
+    else
+        version=$(grep -oE "<version>${line//./\\.}\.(0|[1-9][0-9]*)</version>" "$staging/metadata.xml" |
+            sed -E 's#</?version>##g' | sort -t. -k3,3n | tail -n 1)
+        [[ $version ]] || _installer_fail "No stable Maven release found for $line."
+        current=$(complete_versions linux-x64 | awk '{print $1}' | version_max)
+        [[ -z $current || $current == "$line."* ]] || _installer_fail "Invalid recorded Maven $line version: $current"
+        [[ -z $current ]] || (( ${version##*.} >= ${current##*.} )) ||
+            _installer_fail "Release metadata would go back from recorded Maven $current."
+    fi
     url=$(tool_url "$version" linux-x64)
     _installer_download "$url.sha512" "$staging/checksum"
     published=$(cat "$staging/checksum")

@@ -26,7 +26,7 @@ setup_repo() {
     _discovery_timestamp=2026-11-19T10:00:00Z
     mkdir -p -- "$repo/tools" "$repo/metadata/artifacts" "$repo/metadata/provenance"
     printf 'kind=bin\nrepo=example/demo\n' > "$repo/tools/demo.sh"
-    printf "kind=bin\ncomponents='host=multi-host'\narchive=zip\ntable=multitable\n" > "$repo/tools/multi.sh"
+    printf "kind=bin\ncomponents='host=multi-host'\narchive=zip\n" > "$repo/tools/multi.sh"
     cat > "$repo/metadata/artifacts/demo.psv" <<'PSV'
 version|artifact|sha256|discovered_at
 1.2.9|/linux-x64/archive/tar.gz|1111111111111111111111111111111111111111111111111111111111111111|2026-11-01T00:00:00Z

@@ -88,7 +88,7 @@ t_tool_settings_reads_without_sourcing() {
     setup_shed
     printf "kind=bin\nversion_args='version --client'\ntool_install() { :; }\n" > "$repo/tools/quoted.sh"
     tool_settings quoted
-    assert_eq "${tool[version_args]}|${tool[table]}|${tool[detect]}|${tool[archive]}" 'version --client|quoted|run|tar.gz' settings
+    assert_eq "${tool[version_args]}|${tool[executable]}|${tool[detect]}|${tool[archive]}" 'version --client|quoted|run|tar.gz' settings
     ! has_hook tool_install || fail 'hook defined'
     ! (tool_settings Bad) 2>/dev/null || fail 'invalid name accepted'
     ! (tool_settings .hidden) 2>/dev/null || fail 'leading dot accepted'
@@ -99,7 +99,7 @@ t_tool_name_may_contain_a_dot() {
     setup_shed
     printf "kind=bin\n" > "$repo/tools/dotted.sh.sh"
     tool_settings dotted.sh
-    assert_eq "${tool[name]}|${tool[executable]}|${tool[table]}" 'dotted.sh|dotted.sh|dotted.sh' settings
+    assert_eq "${tool[name]}|${tool[executable]}" 'dotted.sh|dotted.sh' settings
     assert_eq "$(tool_names | grep dotted)" dotted.sh names
 }
 
@@ -116,7 +116,7 @@ t_load_tool_defines_hooks_and_drops_variables() {
 t_complete_versions_need_every_component() {
     echo "# a version counts only with a digest for every component on the platform"
     setup_shed
-    cat > "$repo/metadata/artifacts/multitable.psv" <<'PSV'
+    cat > "$repo/metadata/artifacts/multi.psv" <<'PSV'
 version|artifact|sha256|discovered_at
 1.0.0|/linux-x64/archive/zip|aa|2026-01-01T00:00:00Z
 1.0.0|host/linux-x64/archive/zip|bb|2026-01-02T00:00:00Z
@@ -490,7 +490,7 @@ t_version_recorded_needs_a_complete_platform_entry() {
     setup_shed
     version_recorded demo 1.2.10 || fail '1.2.10 not recorded'
     ! version_recorded demo 9.9.9 || fail 'unknown version recorded'
-    printf 'version|artifact|sha256|discovered_at\n1.0.0|/linux-x64/archive/zip|aa|\n' > "$repo/metadata/artifacts/multitable.psv"
+    printf 'version|artifact|sha256|discovered_at\n1.0.0|/linux-x64/archive/zip|aa|\n' > "$repo/metadata/artifacts/multi.psv"
     ! version_recorded multi 1.0.0 || fail 'incomplete version recorded'
 }
 

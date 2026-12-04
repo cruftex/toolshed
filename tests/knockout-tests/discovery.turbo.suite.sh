@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Unit tests for release-line discovery: node_latest, the Composer descriptor and TOOL@VERSION (lib/update.sh).
+# Unit tests for release-line discovery: node_latest, maven_latest, the Composer descriptor and TOOL@VERSION (lib/update.sh).
 set -euo pipefail
 source <(knockout.sh fn-suite)
 source "$TESTSUITE_DIR/../../lib/update.sh"
@@ -68,6 +68,30 @@ t_node_latest_takes_a_requested_version() {
     [[ $error == *'Node.js 22.23.3 is not in the release index'* ]] || fail "unexpected error: $error"
     error=$( (TOOLSHED_DISCOVER_VERSION=16.20.2 node_latest 22 "$staging") 2>&1) && fail 'other line accepted'
     [[ $error == *'Invalid node22 version: 16.20.2'* ]] || fail "unexpected error: $error"
+}
+
+# Apache's Maven metadata listing 3.9.16, 3.10.0 and 3.10.2, and the 3.10.0 archive with its SHA-512.
+publish_maven() {
+    local base=repo.maven.apache.org/maven2/org/apache/maven/apache-maven sum
+    publish $base/maven-metadata.xml '<metadata><versioning><versions><version>3.9.16</version><version>3.10.0</version><version>3.10.2</version></versions></versioning></metadata>'
+    publish $base/3.10.0/apache-maven-3.10.0-bin.tar.gz 'maven 3.10.0'
+    sum=$(printf 'maven 3.10.0' | sha512sum)
+    publish $base/3.10.0/apache-maven-3.10.0-bin.tar.gz.sha512 "${sum%% *}"
+}
+
+t_maven_latest_takes_a_requested_version() {
+    echo "# a requested version (discover maven310@3.10.0) is used when Apache's metadata lists it"
+    setup_discovery maven310
+    publish_maven
+    TOOLSHED_DISCOVER_VERSION=3.10.0 maven_latest 3.10 "$staging"
+    local expected error
+    expected=$(printf 'maven 3.10.0' | sha256sum)
+    assert_eq "$version" 3.10.0 version
+    assert_eq "${discovered[linux-x64]}" "${expected%% *}" checksum
+    error=$( (TOOLSHED_DISCOVER_VERSION=3.10.1 maven_latest 3.10 "$staging") 2>&1) && fail 'unlisted version accepted'
+    [[ $error == *"Maven 3.10.1 is not in Apache's release metadata"* ]] || fail "unexpected error: $error"
+    error=$( (TOOLSHED_DISCOVER_VERSION=3.9.16 maven_latest 3.10 "$staging") 2>&1) && fail 'other line accepted'
+    [[ $error == *'Invalid maven310 version: 3.9.16'* ]] || fail "unexpected error: $error"
 }
 
 t_node_latest_does_not_go_back() {

@@ -33,7 +33,7 @@ tool_settings() {
     [[ $name =~ ^[a-z0-9][a-z0-9.-]*$ ]] || _installer_fail "Invalid tool name: $name"
     [[ -f $toolshed_root/tools/$name.sh ]] || _installer_fail "Unknown tool: $name"
     descriptor_read "$toolshed_root/tools/$name.sh" settings
-    tool=([name]=$name [executable]=$name [table]=$name [archive]=tar.gz [license_file]=LICENSE
+    tool=([name]=$name [executable]=$name [archive]=tar.gz [license_file]=LICENSE
           [platforms]=linux-x64 [version_args]=--version [version_match]='*{version}*' [detect]=run
           [version_scheme]=semver2)
     tool_keys=("${!settings[@]}")
@@ -56,7 +56,7 @@ has_hook() {
     declare -F "$1" >/dev/null
 }
 
-# Expand {asset} {version} {platform} {repo} {tag} {table} {build} {opt} {nvm} in a descriptor template.
+# Expand {asset} {version} {platform} {repo} {tag} {name} {build} {opt} {nvm} in a descriptor template.
 tool_expand() {
     local value=$1 version=$2 platform=${3:-} mapped pair
     local -a pairs=()
@@ -70,7 +70,7 @@ tool_expand() {
     value=${value//\{platform\}/$mapped}
     value=${value//\{repo\}/${tool[repo]:-}}
     value=${value//\{tag\}/${tool[tag]:-}}
-    value=${value//\{table\}/${tool[table]}}
+    value=${value//\{name\}/${tool[name]}}
     value=${value//\{build\}/${build:-}}
     value=${value//\{opt\}/$TOOLSHED_OPT_DIR}
     value=${value//\{nvm\}/${TOOLSHED_NVM_DIR:-}}
@@ -88,7 +88,7 @@ tool_artifact() {
 # With url=recorded the table must provide it.
 tool_url() {
     local version=$1 platform=$2 recorded default='https://github.com/{repo}/releases/download/{tag}{version}/{asset}'
-    recorded=$(artifact_url "${tool[table]}" "$version" "$(tool_artifact "$platform")") || return 1
+    recorded=$(artifact_url "${tool[name]}" "$version" "$(tool_artifact "$platform")") || return 1
     if [[ $recorded ]]; then
         printf '%s' "$recorded"
     elif [[ ${tool[url]:-} == recorded ]]; then
@@ -100,7 +100,7 @@ tool_url() {
 
 # The recorded artifact for VERSION on PLATFORM, optionally for a COMPONENT of the tool.
 tool_checksum() {
-    artifact_checksum "${tool[table]}" "$1" "$(tool_artifact "$2" "${3:-}")"
+    artifact_checksum "${tool[name]}" "$1" "$(tool_artifact "$2" "${3:-}")"
 }
 
 # Set the variable named ROOT_VARIABLE to the package root inside extracted DIRECTORY: the expanded `root`
@@ -130,7 +130,7 @@ version_max() {
 # on PLATFORM; the time is empty when a row has none.
 complete_versions() {
     local rows
-    rows=$(artifact_rows "${tool[table]}") || return
+    rows=$(artifact_rows "${tool[name]}") || return
     [[ $rows ]] || return 0
     awk -F'|' -v platform="$1" -v prefix="${tool[version_prefix]:-}" -v components="${tool[components]:-}" '
         BEGIN { required[""]; n = split(components, pairs, " ")
@@ -390,7 +390,7 @@ claim_default_link() {
 # path is given when it exists (a checkout or the local metadata), its SHA-256 otherwise.
 print_tool_license() {
     local digest file name
-    digest=$(artifact_checksum "${tool[table]}" "$1" "${tool[component]:-}/license" 2>/dev/null) || return 0
+    digest=$(artifact_checksum "${tool[name]}" "$1" "${tool[component]:-}/license" 2>/dev/null) || return 0
     file=$(license_file "$digest" name.txt) || return 0
     name=$(< "$file")
     if file=$(license_file "$digest" txt); then
@@ -605,7 +605,7 @@ installed_tool_version() {
 # the version check, which is reported on stderr.
 verify_tool() {
     local name=$1 version platform checksum archive binary expected home staging root differences
-    local default='{opt}/{table}/{version}'
+    local default='{opt}/{name}/{version}'
     installed_tool_version "$name" > /dev/null
     version=${tool[installed]}
     platform=$(platform_string)
@@ -652,7 +652,7 @@ ${differences//"$staging/$root"/archive}"
     printf '%s\n' "$version"
 }
 
-# Remove the loaded tool's other version homes in TOOLSHED_OPT_DIR/<table> once VERSION is installed and linked:
+# Remove the loaded tool's other version homes in TOOLSHED_OPT_DIR/<name> once VERSION is installed and linked:
 # only versions of its line (version_prefix), never the pinned one or one a link in TOOLSHED_BIN_DIR still points
 # into (another line's default commands). TOOLSHED_KEEP_VERSIONS=1 keeps them all.
 prune_old_versions() {
@@ -660,7 +660,7 @@ prune_old_versions() {
     [[ ${TOOLSHED_KEEP_VERSIONS:-} != 1 ]] || return 0
     pin=$(pinned_record "${tool[name]}")
     pin=${pin%%|*}
-    for directory in "$TOOLSHED_OPT_DIR/${tool[table]}"/*; do
+    for directory in "$TOOLSHED_OPT_DIR/${tool[name]}"/*; do
         old=${directory##*/}
         [[ -d $directory && ! -L $directory && $old != "$version" && $old != "$pin" ]] || continue
         version_valid "$old" && [[ $old == "${tool[version_prefix]:-}"* ]] || continue
@@ -673,7 +673,7 @@ prune_old_versions() {
 
 # Install a multi-file package into its versioned home; an existing home is validated, never replaced.
 install_opt_tool() {
-    local name=${tool[name]} version platform checksum url archive staging home root default='{opt}/{table}/{version}'
+    local name=${tool[name]} version platform checksum url archive staging home root default='{opt}/{name}/{version}'
     version=$(select_tool_version "$@")
     platform=$(platform_string)
     checksum=$(tool_checksum "$version" "$platform") || _installer_fail "No pinned $name checksum for $version/$platform."

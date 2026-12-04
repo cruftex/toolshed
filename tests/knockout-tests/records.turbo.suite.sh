@@ -11,7 +11,7 @@ t_descriptor_value_unquotes_and_defaults() {
     echo "# descriptor_value reads single-word settings without sourcing"
     setup_repo
     assert_eq "$(descriptor_value "$repo/tools/multi.sh" components '')" host=multi-host components
-    assert_eq "$(descriptor_value "$repo/tools/demo.sh" table demo)" demo default
+    assert_eq "$(descriptor_value "$repo/tools/demo.sh" home none)" none default
 }
 
 t_location_of_tool_platform() {
@@ -27,7 +27,7 @@ t_location_of_component_alias() {
     echo "# a component alias maps to its owner's table, archive kind and component prefix"
     setup_repo
     record_location multi-host 2.0.0/linux_amd64
-    assert_eq "$record_table" "$repo/metadata/artifacts/multitable.psv" table
+    assert_eq "$record_table" "$repo/metadata/artifacts/multi.psv" table
     assert_eq "$record_artifact" host/linux-x64/archive/zip artifact
     record_location multi-host 2.0.0/darwin_arm64
     assert_eq "$record_artifact" host/darwin-aarch64/archive/zip artifact
@@ -84,7 +84,7 @@ t_record_round_trip() {
     record_checksums multi-host 2.0.0/linux-x64 6666666666666666666666666666666666666666666666666666666666666666
     _discovery_timestamp=2027-01-01T00:00:00Z
     record_checksums multi-host 2.0.0/linux-x64 6666666666666666666666666666666666666666666666666666666666666666
-    assert_eq "$(< "$repo/metadata/artifacts/multitable.psv")" \
+    assert_eq "$(< "$repo/metadata/artifacts/multi.psv")" \
         "version|artifact|sha256|discovered_at
 2.0.0|host/linux-x64/archive/zip|6666666666666666666666666666666666666666666666666666666666666666|2026-11-19T10:00:00Z" table
     assert_eq "$(recorded_timestamp multi-host 2.0.0/linux-x64)" 2026-11-19T10:00:00Z timestamp

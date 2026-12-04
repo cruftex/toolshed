@@ -74,7 +74,7 @@ use repository-recorded verification metadata.
   package in `$TOOLSHED_OPT_DIR/<tool>/<version>/` with linked entry points), or `scripted`
   (`tool_install`/`tool_discover` hooks do the work). Other keys: `repo`, `tag`, `url`,
   `asset`, `member`, `archive`, `root`, `home`, `links`, `default_links`, `executable`, `version_args`,
-  `version_env`, `version_match`, `checksum`, `license`, `license_file`, `table`,
+  `version_env`, `version_match`, `checksum`, `license`, `license_file`,
   `components`, `platforms`, `platform_names`, `version_prefix`, `version_scheme`, `detect`, `discover`, `verify`,
   `discover_version`, `release_versions`,
   `category`, `description`, `tags`, `strategy`. Use `strategy` to describe the destination of scripted installs. For bin and opt tools, the catalog derives the scheme from kind, home, and links.
@@ -132,6 +132,21 @@ Commands that several release lines provide (`node`, `mvn`) go in `default_links
 without `--default`, or a tool's own command another installer put in `TOOLSHED_BIN_DIR` (`foreign_command`) without
 `--force-update`.
 
+## Release lines
+
+Each release line that must stay installable is its own tool with its own descriptor, like `java25` and `java8` or
+`maven39` and `maven310` (`version_prefix` selects the line's releases). A tool owns everything it writes: its
+artifact table `metadata/artifacts/<tool>.psv`, its provenance `metadata/provenance/<tool>.json` and its package
+directory `$TOOLSHED_OPT_DIR/<tool>`. Nothing is shared between tools except content-addressed license files, so
+there is no `table` setting. Why:
+
+- Separate discovery: checks of different tools never write the same file, so the discovery workflow
+  (`.github/scripts/discover.sh`) runs them in parallel, each in its own worktree, and merges their commits without
+  conflicts; one slow or failing line does not hold up or undo another.
+- Line retirement: a line that reaches its end of life is retired by deleting its descriptor, table and provenance
+  (and users' `$TOOLSHED_OPT_DIR/<tool>`), without rewriting rows another line still needs. Pruning
+  (`release_versions`, `prune_old_versions`) likewise only ever sees one line's versions.
+
 ## Discovering a specific version
 
 `toolshed discover TOOL@VERSION` records an older or skipped release. Only descriptors with `discover_version=yes`
@@ -146,7 +161,7 @@ Installs repair the installed version but replace a different one only with `--f
 
 Releases ship only what installs need: add a file to `release_patterns` (`scripts/build.sh`) only when installs
 need it. `release_versions=N` counts per tool, not per release line: a line that must stay installable gets its own
-descriptor and table, like `java25` and `java8`, rather than old rows in one tool's table.
+descriptor (see Release lines) rather than old rows in one tool's table.
 
 ## Validation
 
