@@ -1,4 +1,122 @@
 {
+  "2.1.337/linux-aarch64": {
+    "archive": {
+      "url": "https://downloads.claude.ai/claude-code-releases/2.1.337/linux-arm64/claude",
+      "effective_url": "https://downloads.claude.ai/claude-code-releases/2.1.337/linux-arm64/claude",
+      "peer_ip": "35.190.46.17",
+      "tls": {
+        "subject": "CN=downloads.claude.ai",
+        "issuer": "CN=WR3,O=Google Trust Services,C=US",
+        "serial": "b3362b444a6575b512228a9fa37496b8",
+        "not_before": "2026-11-02T12:43:34Z",
+        "not_after": "2027-01-31T13:39:29Z",
+        "sha256": "82de10595fd89ddf2f7b37a65cea979d1264f35584a070dd56b85b6f171e9304",
+        "issuer_sha256": "2fe357db13751ff9160e87354975b3407498f41c9bd16a48657866e6e5a9b4c7"
+      },
+      "headers": {
+        "x-goog-hash": [
+          "crc32c=HveKsw==",
+          "md5=OmZE5FMZMDPTtcvbUQlvDg=="
+        ],
+        "last-modified": [
+          "Fri, 04 Dec 2026 16:57:21 GMT"
+        ],
+        "etag": [
+          "\"3a6644e453193033d3b5cbdb51096f0e\""
+        ],
+        "content-length": [
+          "411100672"
+        ]
+      }
+    },
+    "checksum_url": "https://downloads.claude.ai/claude-code-releases/2.1.337/manifest.json",
+    "discovered_at": "2026-12-04T19:53:34Z",
+    "effective_url": "https://downloads.claude.ai/claude-code-releases/2.1.337/manifest.json",
+    "headers": {
+      "x-goog-hash": [
+        "crc32c=l1HTRA==",
+        "md5=p4a9gBgx1rlVBdpF6TyGdw=="
+      ],
+      "content-length": [
+        "2101"
+      ],
+      "last-modified": [
+        "Fri, 04 Dec 2026 16:57:45 GMT"
+      ],
+      "etag": [
+        "\"a786bd801831d6b95505da45e93c8677\""
+      ]
+    },
+    "peer_ip": "35.190.46.17",
+    "tls": {
+      "subject": "CN=downloads.claude.ai",
+      "issuer": "CN=WR3,O=Google Trust Services,C=US",
+      "serial": "b3362b444a6575b512228a9fa37496b8",
+      "not_before": "2026-11-02T12:43:34Z",
+      "not_after": "2027-01-31T13:39:29Z",
+      "sha256": "82de10595fd89ddf2f7b37a65cea979d1264f35584a070dd56b85b6f171e9304",
+      "issuer_sha256": "2fe357db13751ff9160e87354975b3407498f41c9bd16a48657866e6e5a9b4c7"
+    }
+  },
+  "2.1.337/linux-x64": {
+    "archive": {
+      "url": "https://downloads.claude.ai/claude-code-releases/2.1.337/linux-x64/claude",
+      "effective_url": "https://downloads.claude.ai/claude-code-releases/2.1.337/linux-x64/claude",
+      "peer_ip": "35.190.46.17",
+      "tls": {
+        "subject": "CN=downloads.claude.ai",
+        "issuer": "CN=WR3,O=Google Trust Services,C=US",
+        "serial": "b3362b444a6575b512228a9fa37496b8",
+        "not_before": "2026-11-02T12:43:34Z",
+        "not_after": "2027-01-31T13:39:29Z",
+        "sha256": "82de10595fd89ddf2f7b37a65cea979d1264f35584a070dd56b85b6f171e9304",
+        "issuer_sha256": "2fe357db13751ff9160e87354975b3407498f41c9bd16a48657866e6e5a9b4c7"
+      },
+      "headers": {
+        "x-goog-hash": [
+          "crc32c=4XkUYg==",
+          "md5=mGm5CcyOfOmzN1Ko5ilbuQ=="
+        ],
+        "last-modified": [
+          "Fri, 04 Dec 2026 16:57:25 GMT"
+        ],
+        "etag": [
+          "\"9869b909cc8e7ce9b33752a8e6295bb9\""
+        ],
+        "content-length": [
+          "428306920"
+        ]
+      }
+    },
+    "checksum_url": "https://downloads.claude.ai/claude-code-releases/2.1.337/manifest.json",
+    "discovered_at": "2026-12-04T19:53:34Z",
+    "effective_url": "https://downloads.claude.ai/claude-code-releases/2.1.337/manifest.json",
+    "headers": {
+      "x-goog-hash": [
+        "crc32c=l1HTRA==",
+        "md5=p4a9gBgx1rlVBdpF6TyGdw=="
+      ],
+      "content-length": [
+        "2101"
+      ],
+      "last-modified": [
+        "Fri, 04 Dec 2026 16:57:45 GMT"
+      ],
+      "etag": [
+        "\"a786bd801831d6b95505da45e93c8677\""
+      ]
+    },
+    "peer_ip": "35.190.46.17",
+    "tls": {
+      "subject": "CN=downloads.claude.ai",
+      "issuer": "CN=WR3,O=Google Trust Services,C=US",
+      "serial": "b3362b444a6575b512228a9fa37496b8",
+      "not_before": "2026-11-02T12:43:34Z",
+      "not_after": "2027-01-31T13:39:29Z",
+      "sha256": "82de10595fd89ddf2f7b37a65cea979d1264f35584a070dd56b85b6f171e9304",
+      "issuer_sha256": "2fe357db13751ff9160e87354975b3407498f41c9bd16a48657866e6e5a9b4c7"
+    }
+  },
   "2.1.336/linux-aarch64": {
     "archive": {
       "url": "https://downloads.claude.ai/claude-code-releases/2.1.336/linux-arm64/claude",
