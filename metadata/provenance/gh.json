@@ -32,6 +32,18 @@
     "checksum_url": "https://api.github.com/repos/cli/cli/releases/latest",
     "discovered_at": "2026-12-04T01:07:35Z",
     "effective_url": "https://api.github.com/repos/cli/cli/releases/latest",
+    "headers": {
+      "content-length": [
+        "47917"
+      ],
+      "etag": [
+        "\"6f23646ecee2e3c2189b234f72523f767a8cf45db7e6c08a5d28581079cd30cd\""
+      ],
+      "last-modified": [
+        "Fri, 04 Dec 2026 00:16:17 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:55:46Z",
     "peer_ip": "140.82.114.5",
     "tls": {
       "subject": "CN=*.github.com",
@@ -76,6 +88,18 @@
     "checksum_url": "https://api.github.com/repos/cli/cli/releases/latest",
     "discovered_at": "2026-12-04T01:07:35Z",
     "effective_url": "https://api.github.com/repos/cli/cli/releases/latest",
+    "headers": {
+      "content-length": [
+        "47917"
+      ],
+      "etag": [
+        "\"6f23646ecee2e3c2189b234f72523f767a8cf45db7e6c08a5d28581079cd30cd\""
+      ],
+      "last-modified": [
+        "Fri, 04 Dec 2026 00:16:17 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:55:46Z",
     "peer_ip": "140.82.114.5",
     "tls": {
       "subject": "CN=*.github.com",
