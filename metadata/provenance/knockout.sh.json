@@ -1,4 +1,130 @@
 {
+  "0.2.0/linux-aarch64": {
+    "archive": {
+      "url": "https://github.com/cruftex/knockout.sh/releases/download/v0.2.0/knockout.sh",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/1460901933/241f19f4-ea1b-419c-98aa-3245dda9d660",
+      "peer_ip": "185.199.108.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Fri, 04 Dec 2026 03:22:40 GMT"
+        ],
+        "etag": [
+          "\"0x8DF51B5DAAA5594\""
+        ],
+        "x-ms-creation-time": [
+          "Fri, 04 Dec 2026 03:22:40 GMT"
+        ],
+        "x-ms-blob-content-md5": [
+          "4UPFRT1F2eSlDh1dqD837g=="
+        ],
+        "content-length": [
+          "64244"
+        ]
+      }
+    },
+    "checksum_url": "https://github.com/cruftex/knockout.sh/releases/download/v0.2.0/knockout.sh.sha256",
+    "discovered_at": "2026-12-04T03:55:53Z",
+    "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/1460901933/84a73d52-41eb-425c-a420-e0edeb247a2d",
+    "headers": {
+      "last-modified": [
+        "Fri, 04 Dec 2026 03:22:41 GMT"
+      ],
+      "etag": [
+        "\"0x8DF51B5DAB648A1\""
+      ],
+      "x-ms-creation-time": [
+        "Fri, 04 Dec 2026 03:22:41 GMT"
+      ],
+      "x-ms-blob-content-md5": [
+        "+H1ozuD0JVbhvw7dzCOxdA=="
+      ],
+      "content-length": [
+        "78"
+      ]
+    },
+    "peer_ip": "185.199.109.133",
+    "tls": {
+      "subject": "CN=*.github.io",
+      "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+      "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+      "not_before": "2026-09-30T23:44:46Z",
+      "not_after": "2026-12-29T23:44:45Z",
+      "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+      "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+    }
+  },
+  "0.2.0/linux-x64": {
+    "archive": {
+      "url": "https://github.com/cruftex/knockout.sh/releases/download/v0.2.0/knockout.sh",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/1460901933/241f19f4-ea1b-419c-98aa-3245dda9d660",
+      "peer_ip": "185.199.110.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Fri, 04 Dec 2026 03:22:40 GMT"
+        ],
+        "etag": [
+          "\"0x8DF51B5DAAA5594\""
+        ],
+        "x-ms-creation-time": [
+          "Fri, 04 Dec 2026 03:22:40 GMT"
+        ],
+        "x-ms-blob-content-md5": [
+          "4UPFRT1F2eSlDh1dqD837g=="
+        ],
+        "content-length": [
+          "64244"
+        ]
+      }
+    },
+    "checksum_url": "https://github.com/cruftex/knockout.sh/releases/download/v0.2.0/knockout.sh.sha256",
+    "discovered_at": "2026-12-04T03:55:53Z",
+    "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/1460901933/84a73d52-41eb-425c-a420-e0edeb247a2d",
+    "headers": {
+      "last-modified": [
+        "Fri, 04 Dec 2026 03:22:41 GMT"
+      ],
+      "etag": [
+        "\"0x8DF51B5DAB648A1\""
+      ],
+      "x-ms-creation-time": [
+        "Fri, 04 Dec 2026 03:22:41 GMT"
+      ],
+      "x-ms-blob-content-md5": [
+        "+H1ozuD0JVbhvw7dzCOxdA=="
+      ],
+      "content-length": [
+        "78"
+      ]
+    },
+    "peer_ip": "185.199.109.133",
+    "tls": {
+      "subject": "CN=*.github.io",
+      "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+      "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+      "not_before": "2026-09-30T23:44:46Z",
+      "not_after": "2026-12-29T23:44:45Z",
+      "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+      "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+    }
+  },
   "0.1.0/linux-aarch64": {
     "archive": {
       "url": "https://github.com/cruftex/knockout.sh/releases/download/v0.1.0/knockout.sh",
