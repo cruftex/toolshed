@@ -32,6 +32,15 @@
     "checksum_url": "https://api.adoptium.net/v3/assets/latest/25/hotspot?architecture=x64&image_type=jdk&os=linux&vendor=eclipse",
     "discovered_at": "2026-11-23T02:45:51Z",
     "effective_url": "https://api.adoptium.net/v3/assets/latest/25/hotspot?architecture=x64&image_type=jdk&os=linux&vendor=eclipse",
+    "headers": {
+      "etag": [
+        "\"2ab529de27dccadd45fdbaf2fb5f6f87c38ded80\""
+      ],
+      "last-modified": [
+        "Fri, 4 Dec 2026 02:02:54 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:57:01Z",
     "peer_ip": "104.18.20.66",
     "tls": {
       "subject": "CN=adoptium.net",
