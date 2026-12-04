@@ -1,8 +1,8 @@
 {
   "25.0.5/linux-aarch64": {
     "archive": {
-      "url": "https://download.oracle.com/java/25/archive/jdk-25.0.5_linux-x64_bin.tar.gz",
-      "effective_url": "https://download.oracle.com/java/25/archive/jdk-25.0.5_linux-x64_bin.tar.gz",
+      "url": "https://download.oracle.com/java/25/archive/jdk-25.0.5_linux-aarch64_bin.tar.gz",
+      "effective_url": "https://download.oracle.com/java/25/archive/jdk-25.0.5_linux-aarch64_bin.tar.gz",
       "peer_ip": "23.37.88.121",
       "tls": {
         "subject": "CN=download.oracle.com,O=Oracle Corporation,L=Redwood City,ST=California,C=US",
@@ -15,28 +15,28 @@
       },
       "headers": {
         "last-modified": [
-          "Fri, 11 Sep 2026 17:58:19 GMT"
+          "Fri, 11 Sep 2026 18:09:11 GMT"
         ],
         "etag": [
-          "\"e3613a601bc21148ec5e3f1adee21c58:1792846632.461043\""
+          "\"153fbe2716c5f9e7c0211ecd55ea2225:1792846399.206383\""
         ],
         "content-length": [
-          "217080303"
+          "214816102"
         ]
       }
     },
-    "checksum_url": "https://download.oracle.com/java/25/archive/jdk-25.0.5_linux-x64_bin.tar.gz.sha256",
-    "discovered_at": "2026-12-04T05:01:06Z",
-    "effective_url": "https://download.oracle.com/java/25/archive/jdk-25.0.5_linux-x64_bin.tar.gz.sha256",
+    "checksum_url": "https://download.oracle.com/java/25/archive/jdk-25.0.5_linux-aarch64_bin.tar.gz.sha256",
+    "discovered_at": "2026-12-04T05:53:51Z",
+    "effective_url": "https://download.oracle.com/java/25/archive/jdk-25.0.5_linux-aarch64_bin.tar.gz.sha256",
     "headers": {
       "content-length": [
         "64"
       ],
       "etag": [
-        "\"b6f814b4cd5421eab528dc596b2bbc1f:1792846632.625934\""
+        "\"f35541531f54365bd109ba5f170de079:1792846395.903657\""
       ],
       "last-modified": [
-        "Sat, 24 Oct 2026 12:38:12 GMT"
+        "Sat, 24 Oct 2026 12:37:48 GMT"
       ]
     },
     "peer_ip": "23.37.88.121",

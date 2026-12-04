@@ -364,9 +364,10 @@ node_latest() {
     provenance_peer="$staging/SHASUMS256.txt.peer"
 }
 
-# tool_license for a Node.js line: the LICENSE file at the root of the verified archive (it lists bundled licenses).
+# tool_license for a Node.js line: the LICENSE file at the root of the verified archive of the host platform, the one
+# discover_tool passes (it lists bundled licenses).
 node_license() {
     local version=$1 output=$2 archive=$3 root
-    root=$(tool_expand "${tool[root]}" "$version" linux-x64)
+    root=$(tool_expand "${tool[root]}" "$version" "$(platform_string)")
     tar -xzOf "$archive" "$root/LICENSE" > "$output" || _installer_fail "Cannot read the Node.js $version license."
 }

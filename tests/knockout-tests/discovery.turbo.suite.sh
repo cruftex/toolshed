@@ -124,6 +124,21 @@ t_node_latest_requires_a_valid_checksum() {
     ! (node_latest 16 "$staging") 2>/dev/null || fail 'missing checksum accepted'
 }
 
+t_node_license_reads_the_host_archive() {
+    echo "# node_license reads LICENSE under the host platform's archive root (linux-arm64 on aarch64)"
+    setup_discovery node22
+    local platform root
+    for platform in linux-x64 linux-aarch64; do
+        platform_string() { echo "$platform"; }
+        root=node-v22.23.5-$( [[ $platform == linux-x64 ]] && echo linux-x64 || echo linux-arm64 )
+        mkdir -p -- "$case_dir/$platform/$root"
+        printf 'license %s\n' "$platform" > "$case_dir/$platform/$root/LICENSE"
+        tar -czf "$case_dir/$platform.tar.gz" -C "$case_dir/$platform" "$root"
+        node_license 22.23.5 "$case_dir/$platform.txt" "$case_dir/$platform.tar.gz"
+        assert_eq "$(cat "$case_dir/$platform.txt")" "license $platform" "$platform license"
+    done
+}
+
 t_requested_version_needs_support() {
     echo "# TOOL@VERSION discovery is refused for tools without discover_version=yes"
     setup_repo

@@ -32,7 +32,10 @@ class JavaInstallerTests(unittest.TestCase):
                 tar.addfile(info, io.BytesIO(content))
         digest = hashlib.sha256(self.archive.read_bytes()).hexdigest()
         artifact_table = self.repo / 'metadata/artifacts/oracle-java25.psv'
-        artifact_table.write_text(artifact_table.read_text().replace('8748e3837bbceabfa17548564b6d814d123bd820e947e30dff885202b6f24f2c', digest))
+        rows = artifact_table.read_text()
+        for real in ('8748e3837bbceabfa17548564b6d814d123bd820e947e30dff885202b6f24f2c', '0d126084623e708431eea9aeed09063d830907bdb335b2f1ee563d1523243cfe'):
+            rows = rows.replace(real, digest)
+        artifact_table.write_text(rows)
         artifact_table.write_text(''.join(row for row in artifact_table.read_text().splitlines(True) if '|/license|' not in row))
         shutil.rmtree(self.repo / 'metadata/license')
         commands = self.root / 'commands'
