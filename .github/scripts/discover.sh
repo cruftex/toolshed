@@ -40,6 +40,14 @@ write_summary() {
             echo 'None.'
         fi
         echo
+        if awk -F'|' '$3 == "rate-limited" {found = 1} END {exit !found}' "$results"; then
+            echo '## Rate limited (skipped)'
+            echo
+            echo '| Tool |'
+            echo '| --- |'
+            awk -F'|' '$3 == "rate-limited" {print "| " $2 " |"}' "$results" | sort
+            echo
+        fi
         echo '## Slowest checks'
         echo
         echo '| Tool | Time | Status |'
