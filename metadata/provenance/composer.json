@@ -26,6 +26,15 @@
     "checksum_url": "https://getcomposer.org/download/2.11.3/composer.phar.sha256sum",
     "discovered_at": "2026-12-03T05:32:51Z",
     "effective_url": "https://getcomposer.org/download/2.11.3/composer.phar.sha256sum",
+    "headers": {
+      "content-length": [
+        "80"
+      ],
+      "last-modified": [
+        "Tue, 24 Nov 2026 09:18:03 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:55:59Z",
     "peer_ip": "57.128.19.244",
     "tls": {
       "subject": "CN=getcomposer.org",
