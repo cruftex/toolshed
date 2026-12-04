@@ -35,6 +35,18 @@
     "checksum_url": "https://api.github.com/repos/mvdan/sh/releases/latest",
     "discovered_at": "2026-12-03T10:47:43Z",
     "effective_url": "https://api.github.com/repos/mvdan/sh/releases/latest",
+    "headers": {
+      "content-length": [
+        "21577"
+      ],
+      "etag": [
+        "\"db30ebc843ff56bdfc58360c86d8e2b666bda7f58387d949c175651e43e97b13\""
+      ],
+      "last-modified": [
+        "Tue, 01 Dec 2026 14:26:00 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:56:37Z",
     "peer_ip": "20.205.243.168",
     "tls": {
       "subject": "CN=*.github.com",
