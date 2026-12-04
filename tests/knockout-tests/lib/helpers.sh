@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Shared fixtures for the Bash turbo suites; sourced once per suite, defines functions only.
 # It also unsets exported TOOLSHED_* variables: `lib/env.sh` only supplies defaults, so they would redirect entry points.
+# An empty TOOLSHED_CONFIG keeps `lib/env.sh` from reading the user's ~/.config/toolshed/env.sh.
 unset "${!TOOLSHED_@}"
+export TOOLSHED_CONFIG=
 
 # Fail the current test with a message on stderr.
 fail() {

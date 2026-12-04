@@ -1,5 +1,7 @@
 # TODO
 
+- [ ] Docoument altneratives
+
 ## Linux arm64 (aarch64)
 
 Add `linux-aarch64` to the descriptor-only GitHub-release tools: replace hardcoded `amd64`/`x86_64` asset names with

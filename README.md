@@ -246,8 +246,8 @@ same for scripts); availability depends on the platform.
 ## Default versions and install records
 
 By default `toolshed install` takes the newest version in `metadata/artifacts/` that is complete for the current
-platform. A delay is optional: with `--delay-days DAYS` (on `install` and `update`), or `TOOLSHED_DELAY_DAYS` set in
-`lib/env.sh` for every command, only versions discovered at least that many days ago count, and if none is that old, the
+platform. A delay is optional: with `--delay-days DAYS` (on `install` and `update`), or `TOOLSHED_DELAY_DAYS` set in the
+configuration file (`~/.config/toolshed/env.sh`) for every command, only versions discovered at least that many days ago count, and if none is that old, the
 oldest recorded version is taken. New releases then become the default that many days after discovery records them.
 
 You can select versions in three ways:
@@ -394,7 +394,7 @@ into `TOOLSHED_BIN_DIR`; `jfrconv` needs a `java` on the `PATH`. To load the age
   pull; so does `toolshed update TOOL@VERSION...` when every named version is already recorded. Installs never pull,
   and release tarballs have no checkout to pull. Toolshed itself does not modify the checkout. Options may come
   anywhere among the arguments, and every command but `discover` accepts `--offline`. Use `toolshed update --delay-days DAYS` to take only releases known
-  for that many days (`--delay-days 0` overrides a delay set in `lib/env.sh`). With a delay, the installed version remains
+  for that many days (`--delay-days 0` overrides a delay set in `~/.config/toolshed/env.sh`). With a delay, the installed version remains
   eligible, including for repairs. With `--as-of TIME` (or
   from a release) tools can also move back to an older version.
 - `toolshed version TOOL` prints the installed version of a tool. `toolshed version --verify TOOL` first checks that
@@ -454,7 +454,9 @@ without committing; its result is marked `-dirty`.
 
 ## Configuration and updates
 
-Edit `lib/env.sh` to configure the download cache (default `~/.cache/toolshed/downloads`), the command directory on
+Configure Toolshed in `~/.config/toolshed/env.sh` (`$XDG_CONFIG_HOME/toolshed/env.sh`; `TOOLSHED_CONFIG` names
+another file, and set but empty none is read), which `lib/env.sh` sources before its defaults, with plain assignments
+such as `TOOLSHED_HOME=/data/toolshed`. It sets the download cache (default `~/.cache/toolshed/downloads`), the command directory on
 your `PATH` (`TOOLSHED_BIN_DIR`, `~/.local/bin`), Toolshed's own directory (`TOOLSHED_HOME`, `~/.toolshed`) with
 its executables (`TOOLSHED_EXEC_DIR`, `~/.toolshed/bin`) and packages (`TOOLSHED_OPT_DIR`, `~/.toolshed/opt`),
 install records (`~/.local/state/toolshed`), NVM directory, NVM Git cache, Claude settings file, and the optional
@@ -471,9 +473,10 @@ not Toolshed's, and `toolshed install --force-update TOOL...` replaces it with a
 `toolshed update` moves packages from `~/opt` into `~/.toolshed` (from the verified download cache, downloading only
 what is not cached); the old package directories are left for you to delete, as a running JDK or Node may still use
 them. If moving fails, the old install keeps working.
-The values in `lib/env.sh` are defaults: an exported, non-empty `TOOLSHED_*` variable overrides them, for example
-`TOOLSHED_BIN_DIR=/tmp/bin toolshed install yq`. Child installers started by `toolshed update` inherit the same overrides.
-The tests drop exported `TOOLSHED_*` variables so they never touch the configured directories.
+The values in `lib/env.sh` and the configuration file are defaults: an exported, non-empty `TOOLSHED_*` variable
+overrides them, for example `TOOLSHED_BIN_DIR=/tmp/bin toolshed install yq`. Child installers started by `toolshed update` inherit the same overrides.
+The tests drop exported `TOOLSHED_*` variables and set `TOOLSHED_CONFIG` empty so they never touch the configured
+directories.
 
 Release metadata lives in `metadata/artifacts/<tool>.psv`: one row per version and artifact with its SHA-256,
 discovery time and, where it cannot be derived from the version, its download URL. Recorded digests and URLs never

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Unit tests for the PATH warning (lib/install.sh) and the root defaults in lib/env.sh.
+# Unit tests for the PATH warning (lib/install.sh), the root defaults in lib/env.sh and its configuration file.
 set -euo pipefail
 source <(knockout.sh fn-suite)
 source "$TESTSUITE_DIR/../../lib/install.sh"
@@ -117,6 +117,56 @@ $case_dir/home/.toolshed/opt
 $case_dir/home/opt" 'user defaults'
     assert_eq "$(HOME="$case_dir/home" TOOLSHED_OPT_DIR="$case_dir/home/opt" bash -c 'source "$1/lib/env.sh"
         printf "[%s]\n" "$TOOLSHED_LEGACY_OPT_DIR"' _ "$repository")" '[]' 'no legacy when packages stay in ~/opt'
+}
+
+
+# Print TOOLSHED_BIN_DIR, TOOLSHED_HOME and TOOLSHED_EXEC_DIR after sourcing lib/env.sh with HOME in $case_dir/home,
+# no XDG_CONFIG_HOME or TOOLSHED_CONFIG unless given as NAME=value arguments, inside a function as toolshed_init does.
+config_env() {
+    env -u TOOLSHED_CONFIG -u XDG_CONFIG_HOME HOME="$case_dir/home" "$@" bash -c 'load() { source "$1/lib/env.sh"; }
+        load "$1"
+        printf "%s\n" "$TOOLSHED_BIN_DIR" "$TOOLSHED_HOME" "$TOOLSHED_EXEC_DIR"' _ "$repository"
+}
+
+t_config_file_sets_directories() {
+    echo "# ~/.config/toolshed/env.sh sets directories, and the derived defaults follow it"
+    setup_home
+    (( EUID != 0 )) || { echo '# SKIP: running as root'; return 0; }
+    mkdir -p -- "$case_dir/home/.config/toolshed"
+    printf 'TOOLSHED_HOME="%s/my home"\n' "$case_dir" > "$case_dir/home/.config/toolshed/env.sh"
+    assert_eq "$(config_env)" "$case_dir/home/.local/bin
+$case_dir/my home
+$case_dir/my home/bin" 'configured home'
+}
+
+t_exported_variable_wins_over_config_file() {
+    echo "# an exported TOOLSHED_* variable wins over the configuration file, also when sourced in a function"
+    setup_home
+    (( EUID != 0 )) || { echo '# SKIP: running as root'; return 0; }
+    mkdir -p -- "$case_dir/home/.config/toolshed"
+    printf 'TOOLSHED_BIN_DIR=/config/bin\nTOOLSHED_HOME=/config/home\n' > "$case_dir/home/.config/toolshed/env.sh"
+    local output
+    output=$(config_env TOOLSHED_BIN_DIR="$case_dir/it's bin")
+    assert_eq "$output" "$case_dir/it's bin
+/config/home
+/config/home/bin" 'exported bin dir'
+    output=$(env -u TOOLSHED_CONFIG -u XDG_CONFIG_HOME HOME="$case_dir/home" TOOLSHED_HOME=/env/home bash -c '
+        source "$1/lib/env.sh"; bash -c "printf %s \"\$TOOLSHED_HOME\""' _ "$repository")
+    assert_eq "$output" /env/home 'still exported to children'
+}
+
+t_config_file_location_and_disabling() {
+    echo "# XDG_CONFIG_HOME and TOOLSHED_CONFIG choose the file (paths with spaces); empty TOOLSHED_CONFIG reads none"
+    setup_home
+    (( EUID != 0 )) || { echo '# SKIP: running as root'; return 0; }
+    mkdir -p -- "$case_dir/xdg dir/toolshed" "$case_dir/home/.config/toolshed"
+    printf 'TOOLSHED_BIN_DIR=/xdg/bin\n' > "$case_dir/xdg dir/toolshed/env.sh"
+    printf 'TOOLSHED_BIN_DIR=/other/bin\n' > "$case_dir/other config.sh"
+    printf 'TOOLSHED_BIN_DIR=/home/bin\n' > "$case_dir/home/.config/toolshed/env.sh"
+    assert_eq "$(config_env XDG_CONFIG_HOME="$case_dir/xdg dir" | head -1)" /xdg/bin XDG_CONFIG_HOME
+    assert_eq "$(config_env TOOLSHED_CONFIG="$case_dir/other config.sh" | head -1)" /other/bin TOOLSHED_CONFIG
+    assert_eq "$(config_env TOOLSHED_CONFIG= | head -1)" "$case_dir/home/.local/bin" 'empty TOOLSHED_CONFIG'
+    assert_eq "$(config_env TOOLSHED_CONFIG="$case_dir/missing.sh" | head -1)" "$case_dir/home/.local/bin" 'missing file'
 }
 
 testsuite_main "$@"

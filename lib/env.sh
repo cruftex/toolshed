@@ -4,6 +4,22 @@
 # TOOLSHED_OPT_DIR/<tool>/<version>. TOOLSHED_BIN_DIR, the directory on PATH, only gets links to them, so a command
 # there is Toolshed's exactly when it links into TOOLSHED_HOME.
 
+# User configuration: plain assignments such as TOOLSHED_HOME=/data/toolshed in ~/.config/toolshed/env.sh
+# ($XDG_CONFIG_HOME/toolshed/env.sh). TOOLSHED_CONFIG names another file; set but empty, none is read.
+# Exported, non-empty TOOLSHED_* variables still win over the file; its values replace the defaults below.
+_toolshed_config=${TOOLSHED_CONFIG-${XDG_CONFIG_HOME:-$HOME/.config}/toolshed/env.sh}
+if [[ -n $_toolshed_config && -f $_toolshed_config ]]; then
+    _toolshed_exported=
+    for _toolshed_name in "${!TOOLSHED_@}"; do
+        if [[ ${!_toolshed_name@a} == *x* && -n ${!_toolshed_name} ]]; then
+            _toolshed_exported+="export $_toolshed_name=${!_toolshed_name@Q}"$'\n'
+        fi
+    done
+    source "$_toolshed_config"
+    eval "$_toolshed_exported"
+fi
+unset _toolshed_config _toolshed_exported _toolshed_name
+
 if [[ ${EUID:-$(id -u)} == 0 ]]; then
     TOOLSHED_DOWNLOAD_DIR=${TOOLSHED_DOWNLOAD_DIR:-/var/cache/toolshed/downloads}
     TOOLSHED_BIN_DIR=${TOOLSHED_BIN_DIR:-/usr/local/bin}
