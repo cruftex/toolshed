@@ -32,6 +32,18 @@
     "checksum_url": "https://api.github.com/repos/astral-sh/uv/releases/latest",
     "discovered_at": "2026-12-03T10:47:57Z",
     "effective_url": "https://api.github.com/repos/astral-sh/uv/releases/latest",
+    "headers": {
+      "content-length": [
+        "94691"
+      ],
+      "etag": [
+        "\"b2effa2c672f279bca939b1a746b11b62c33c86301d83811f6c06c7b3d06804f\""
+      ],
+      "last-modified": [
+        "Tue, 01 Dec 2026 22:25:48 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:56:47Z",
     "peer_ip": "20.205.243.168",
     "tls": {
       "subject": "CN=*.github.com",
