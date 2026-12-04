@@ -26,6 +26,15 @@
     "checksum_url": "https://dl.k8s.io/release/v1.37.3/bin/linux/amd64/kubectl.sha256",
     "discovered_at": "2026-11-26T12:55:09Z",
     "effective_url": "https://dl.k8s.io/release/v1.37.3/bin/linux/amd64/kubectl.sha256",
+    "headers": {
+      "last-modified": [
+        "Wed, 25 Nov 2026 14:54:54 GMT"
+      ],
+      "content-length": [
+        "64"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:56:17Z",
     "peer_ip": "151.101.193.91",
     "tls": {
       "subject": "CN=dl.k8s.io",
