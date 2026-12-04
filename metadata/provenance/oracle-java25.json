@@ -29,6 +29,18 @@
     "checksum_url": "https://download.oracle.com/java/25/archive/jdk-25.0.5_linux-x64_bin.tar.gz.sha256",
     "discovered_at": "2026-11-16T11:53:28Z",
     "effective_url": "https://download.oracle.com/java/25/archive/jdk-25.0.5_linux-x64_bin.tar.gz.sha256",
+    "headers": {
+      "content-length": [
+        "64"
+      ],
+      "etag": [
+        "\"b6f814b4cd5421eab528dc596b2bbc1f:1792846632.625934\""
+      ],
+      "last-modified": [
+        "Sat, 24 Oct 2026 12:38:12 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:57:02Z",
     "peer_ip": "23.0.192.118"
   }
 }
