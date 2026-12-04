@@ -32,6 +32,18 @@
     "checksum_url": "https://api.github.com/repos/denoland/deno/releases/latest",
     "discovered_at": "2026-12-03T10:47:46Z",
     "effective_url": "https://api.github.com/repos/denoland/deno/releases/latest",
+    "headers": {
+      "content-length": [
+        "114918"
+      ],
+      "etag": [
+        "\"8bc69416f5b0c9b822d4a2830f86af3edc3b953f8a803df3e8c70f8435c6b348\""
+      ],
+      "last-modified": [
+        "Wed, 21 Oct 2026 15:28:53 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:56:57Z",
     "peer_ip": "20.205.243.168",
     "tls": {
       "subject": "CN=*.github.com",
