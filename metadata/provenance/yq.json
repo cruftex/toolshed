@@ -32,6 +32,18 @@
     "checksum_url": "https://api.github.com/repos/mikefarah/yq/releases/latest",
     "discovered_at": "2026-11-16T11:53:40Z",
     "effective_url": "https://api.github.com/repos/mikefarah/yq/releases/latest",
+    "headers": {
+      "content-length": [
+        "117801"
+      ],
+      "etag": [
+        "\"45ade057db27153e2e39df793f5bcad4677a0bca6e27e532446eb45dec88a420\""
+      ],
+      "last-modified": [
+        "Mon, 09 Nov 2026 04:51:53 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:55:37Z",
     "peer_ip": "20.29.134.17"
   }
 }
