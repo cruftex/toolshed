@@ -36,6 +36,18 @@
     "checksum_url": "https://api.github.com/repos/tsenart/vegeta/releases/latest",
     "discovered_at": "2026-11-14T04:46:36Z",
     "effective_url": "https://api.github.com/repos/tsenart/vegeta/releases/latest",
+    "headers": {
+      "content-length": [
+        "36148"
+      ],
+      "etag": [
+        "\"3efb0c5f0f710fd16cad7b1643ad44f9668037beefc19218f99980fda1997a41\""
+      ],
+      "last-modified": [
+        "Fri, 31 Oct 2025 11:34:10 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:55:49Z",
     "peer_ip": "20.29.134.17",
     "timestamp_source": "cache_mtime"
   },
@@ -76,6 +88,18 @@
     "checksum_url": "https://api.github.com/repos/tsenart/vegeta/releases/latest",
     "discovered_at": "2026-11-14T04:46:33Z",
     "effective_url": "https://api.github.com/repos/tsenart/vegeta/releases/latest",
+    "headers": {
+      "content-length": [
+        "36148"
+      ],
+      "etag": [
+        "\"3efb0c5f0f710fd16cad7b1643ad44f9668037beefc19218f99980fda1997a41\""
+      ],
+      "last-modified": [
+        "Fri, 31 Oct 2025 11:34:10 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:55:49Z",
     "peer_ip": "20.29.134.17",
     "timestamp_source": "cache_mtime"
   },
@@ -116,6 +140,18 @@
     "checksum_url": "https://api.github.com/repos/tsenart/vegeta/releases/latest",
     "discovered_at": "2026-11-14T04:46:26Z",
     "effective_url": "https://api.github.com/repos/tsenart/vegeta/releases/latest",
+    "headers": {
+      "content-length": [
+        "36148"
+      ],
+      "etag": [
+        "\"3efb0c5f0f710fd16cad7b1643ad44f9668037beefc19218f99980fda1997a41\""
+      ],
+      "last-modified": [
+        "Fri, 31 Oct 2025 11:34:10 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:55:49Z",
     "peer_ip": "20.29.134.17",
     "timestamp_source": "cache_mtime"
   },
@@ -156,6 +192,18 @@
     "checksum_url": "https://api.github.com/repos/tsenart/vegeta/releases/latest",
     "discovered_at": "2026-11-14T04:46:22Z",
     "effective_url": "https://api.github.com/repos/tsenart/vegeta/releases/latest",
+    "headers": {
+      "content-length": [
+        "36148"
+      ],
+      "etag": [
+        "\"3efb0c5f0f710fd16cad7b1643ad44f9668037beefc19218f99980fda1997a41\""
+      ],
+      "last-modified": [
+        "Fri, 31 Oct 2025 11:34:10 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:55:49Z",
     "peer_ip": "20.29.134.17",
     "timestamp_source": "cache_mtime"
   }
