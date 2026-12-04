@@ -35,6 +35,18 @@
     "checksum_url": "https://api.github.com/repos/jqlang/jq/releases/latest",
     "discovered_at": "2026-12-03T10:47:35Z",
     "effective_url": "https://api.github.com/repos/jqlang/jq/releases/latest",
+    "headers": {
+      "content-length": [
+        "64503"
+      ],
+      "etag": [
+        "\"3496c8d1ac96e50517a59a2a9d1bf4aaa290b4e754b45956376ba4415dbefa07\""
+      ],
+      "last-modified": [
+        "Sat, 20 Jun 2026 14:18:52 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:55:37Z",
     "peer_ip": "20.205.243.168",
     "tls": {
       "subject": "CN=*.github.com",
