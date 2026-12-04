@@ -35,6 +35,18 @@
     "checksum_url": "https://api.github.com/repos/nghttp2/nghttp2/releases/latest",
     "discovered_at": "2026-11-27T10:43:46Z",
     "effective_url": "https://api.github.com/repos/nghttp2/nghttp2/releases/latest",
+    "headers": {
+      "content-length": [
+        "21492"
+      ],
+      "etag": [
+        "\"988852e2df51d95eef7e57fdfda53ebde15b03d727a758d448cfe530dd6e831b\""
+      ],
+      "last-modified": [
+        "Mon, 02 Nov 2026 13:05:27 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:55:58Z",
     "peer_ip": "20.205.243.168",
     "tls": {
       "subject": "CN=*.github.com",
