@@ -149,12 +149,18 @@ t_canonical_order_handles_four_part_versions() {
         '["25.0.6/linux-x64","25.0.5.1/linux-x64","25.0.5/linux-x64","25.0.0/linux-x64"]' order
 }
 
-t_repository_provenance_is_canonical() {
-    echo "# every checked-in provenance file is in canonical order"
+# One case per checked-in provenance file.
+d_repository_provenance_is_canonical() {
     local file
     for file in "$TESTSUITE_DIR"/../../metadata/provenance/*.json; do
-        cmp -s -- "$file" <(provenance_canonical < "$file") || fail "not canonical: ${file##*/}"
+        printf '%s\n' "${file##*/}"
     done
+}
+
+t_repository_provenance_is_canonical() {
+    echo "# metadata/provenance/$1 is in canonical order"
+    local file="$TESTSUITE_DIR/../../metadata/provenance/$1"
+    cmp -s -- "$file" <(provenance_canonical < "$file") || fail "not canonical: $1"
 }
 
 # Write PREFIX.peer (IP, URL and the fixture's certificates) and PREFIX.headers with LAST_MODIFIED and a cookie.

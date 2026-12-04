@@ -5,37 +5,57 @@ source <(knockout.sh fn-suite)
 source "$TESTSUITE_DIR/../../lib/install.sh"
 source "$TESTSUITE_DIR/lib/helpers.sh"
 
-t_semver2_accepts_three_parts_only() {
-    echo "# semver2: the SemVer 2.0.0 version core MAJOR.MINOR.PATCH, without pre-release or build parts"
-    local version
-    for version in 1.2.3 0.0.0 25.0.5 1.27.10; do
-        version_valid "$version" semver2 || fail "$version rejected"
-    done
-    for version in 25 1.2 1.2.3.4 1.2.3-rc1 1.2.3+4 v1.2.3 '' ' 1.2.3' 1..3; do
-        ! version_valid "$version" semver2 || fail "$version accepted"
-    done
+# SCHEME VERSION accepted|rejected. semver2: the SemVer 2.0.0 version core MAJOR.MINOR.PATCH, without pre-release or
+# build parts; jdk-jep322: recorded JEP 322 versions have three to five numeric parts; major-minor: MAJOR.MINOR with an
+# optional PATCH.
+d_version_valid() {
+    cat <<'ROWS'
+semver2 1.2.3 accepted
+semver2 0.0.0 accepted
+semver2 25.0.5 accepted
+semver2 1.27.10 accepted
+semver2 25 rejected
+semver2 1.2 rejected
+semver2 1.2.3.4 rejected
+semver2 1.2.3-rc1 rejected
+semver2 1.2.3+4 rejected
+semver2 v1.2.3 rejected
+semver2 '' rejected
+semver2 ' 1.2.3' rejected
+semver2 1..3 rejected
+jdk-jep322 25.0.0 accepted
+jdk-jep322 25.0.5 accepted
+jdk-jep322 25.0.5.1 accepted
+jdk-jep322 25.0.5.1.2 accepted
+jdk-jep322 25 rejected
+jdk-jep322 25.0 rejected
+jdk-jep322 25.0.5.1.2.3 rejected
+jdk-jep322 25.0.5+8 rejected
+jdk-jep322 25.0.5-ea rejected
+jdk-jep322 25.0.5. rejected
+major-minor 4.6 accepted
+major-minor 4.2.1 accepted
+major-minor 0.0 accepted
+major-minor 10.20.30 accepted
+major-minor 4 rejected
+major-minor 4.2.1.1 rejected
+major-minor 4.6-rc1 rejected
+major-minor v4.6 rejected
+major-minor 4.6. rejected
+major-minor '' rejected
+major-minor 4..6 rejected
+ROWS
 }
 
-t_jdk_jep322_accepts_three_to_five_parts() {
-    echo "# jdk-jep322: recorded JEP 322 versions have three to five numeric parts"
-    local version
-    for version in 25.0.0 25.0.5 25.0.5.1 25.0.5.1.2; do
-        version_valid "$version" jdk-jep322 || fail "$version rejected"
-    done
-    for version in 25 25.0 25.0.5.1.2.3 25.0.5+8 25.0.5-ea 25.0.5.; do
-        ! version_valid "$version" jdk-jep322 || fail "$version accepted"
-    done
+t_version_valid() {
+    echo "# $1: [$2] is $3"
+    local actual=rejected
+    if version_valid "$2" "$1"; then actual=accepted; fi
+    assert_eq "$actual" "$3" "$1 [$2]"
 }
 
-t_major_minor_accepts_two_or_three_parts() {
-    echo "# major-minor: MAJOR.MINOR with an optional PATCH, recorded as given"
-    local version
-    for version in 4.6 4.2.1 0.0 10.20.30; do
-        version_valid "$version" major-minor || fail "$version rejected"
-    done
-    for version in 4 4.2.1.1 4.6-rc1 v4.6 4.6. '' 4..6; do
-        ! version_valid "$version" major-minor || fail "$version accepted"
-    done
+t_major_minor_versions_sort_numerically() {
+    echo "# major-minor versions are recorded as given and sort numerically"
     assert_eq "$(printf '%s\n' 4.6 4.2.1 4.10 4.2 | sort -V | paste -sd, -)" 4.2,4.2.1,4.6,4.10 order
 }
 
@@ -62,16 +82,23 @@ t_unknown_scheme_fails() {
     ! (version_valid 1.2.3) 2>/dev/null || fail 'descriptor with old scheme name accepted'
 }
 
-t_jdk_display_and_recorded_forms() {
-    echo "# JEP 322 prints versions without trailing zero parts; records pad them to three parts"
-    assert_eq "$(jdk_display_version 25.0.0)" 25 GA
-    assert_eq "$(jdk_display_version 25.0.5)" 25.0.5 update
-    assert_eq "$(jdk_display_version 25.0.5.1)" 25.0.5.1 patch
-    assert_eq "$(jdk_display_version 25.0.5.0)" 25.0.5 'zero patch'
-    assert_eq "$(jdk_display_version 25.0.10)" 25.0.10 'zero inside a part'
-    assert_eq "$(jdk_recorded_version 25)" 25.0.0 'GA recorded'
-    assert_eq "$(jdk_recorded_version 25.1)" 25.1.0 'interim recorded'
-    assert_eq "$(jdk_recorded_version 25.0.5.1)" 25.0.5.1 'patch recorded'
+# FUNCTION INPUT EXPECTED: JEP 322 prints versions without trailing zero parts; records pad them to three parts.
+d_jdk_version_forms() {
+    cat <<'ROWS'
+jdk_display_version 25.0.0 25
+jdk_display_version 25.0.5 25.0.5
+jdk_display_version 25.0.5.1 25.0.5.1
+jdk_display_version 25.0.5.0 25.0.5
+jdk_display_version 25.0.10 25.0.10
+jdk_recorded_version 25 25.0.0
+jdk_recorded_version 25.1 25.1.0
+jdk_recorded_version 25.0.5.1 25.0.5.1
+ROWS
+}
+
+t_jdk_version_forms() {
+    echo "# $1 $2 is $3"
+    assert_eq "$("$1" "$2")" "$3" "$1 $2"
 }
 
 t_java_is_installed_compares_the_printed_form() {

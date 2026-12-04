@@ -15,13 +15,22 @@ setup_case() {
     chmod +x -- "$case_dir/shim/jq"
 }
 
-t_json_string_escapes_and_rejects_control_characters() {
-    echo "# quotes and backslashes are escaped; control characters are refused"
-    assert_eq "$(json_string 'DISABLE_UPDATES')" '"DISABLE_UPDATES"' plain
-    assert_eq "$(json_string 'a"b\c')" '"a\"b\\c"' escaped
-    assert_eq "$(json_string '')" '""' empty
-    ! json_string $'a\nb' > /dev/null || fail 'newline accepted'
-    ! json_string $'a\tb' > /dev/null || fail 'tab accepted'
+# INPUT EXPECTED: quotes and backslashes are escaped; control characters are refused.
+d_json_string() {
+    cat <<'ROWS'
+DISABLE_UPDATES '"DISABLE_UPDATES"'
+'a"b\c' '"a\"b\\c"'
+'' '""'
+$'a\nb' refused
+$'a\tb' refused
+ROWS
+}
+
+t_json_string() {
+    echo "# json_string ${1@Q}: $2"
+    local actual
+    actual=$(json_string "$1") || actual=refused
+    assert_eq "$actual" "$2" "${1@Q}"
 }
 
 t_new_settings_file_is_written_without_jq() {

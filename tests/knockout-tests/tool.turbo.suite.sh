@@ -45,16 +45,26 @@ t_root_star_finds_the_single_top_level_directory() {
     assert_eq "$root" 'jdk 8u514-b01' root
 }
 
-t_root_star_rejects_other_layouts() {
-    echo "# root='*' fails for an empty archive, two entries, a single file or a symbolic link"
+# LAYOUT of the extracted archive that root='*' rejects: nothing, two directories, a single file, a symbolic link, a
+# directory next to a hidden file.
+d_root_star_rejects() {
+    printf '%s\n' empty two file link dot
+}
+
+t_root_star_rejects() {
+    echo "# root='*' fails for the $1 layout"
     setup_tool "root='*'"
-    local root
-    mkdir -p -- "$case_dir/empty" "$case_dir/two/a" "$case_dir/two/b" "$case_dir/file" "$case_dir/link" "$case_dir/dot/a"
-    touch -- "$case_dir/file/a" "$case_dir/dot/.hidden"
-    ln -s -- /tmp "$case_dir/link/a"
-    for layout in empty two file link dot; do
-        ! (tool_root "$case_dir/$layout" 1.0.0 linux-x64 root) 2>/dev/null || fail "$layout layout accepted"
-    done
+    local root x="$case_dir/x"
+    mkdir -p -- "$x"
+    case $1 in
+        empty) ;;
+        two) mkdir -p -- "$x/a" "$x/b" ;;
+        file) touch -- "$x/a" ;;
+        link) ln -s -- /tmp "$x/a" ;;
+        dot) mkdir -p -- "$x/a"; touch -- "$x/.hidden" ;;
+        *) fail "unknown layout: $*" ;;
+    esac
+    ! (tool_root "$x" 1.0.0 linux-x64 root) 2>/dev/null || fail "$1 layout accepted"
 }
 
 t_root_template_is_expanded_and_checked() {

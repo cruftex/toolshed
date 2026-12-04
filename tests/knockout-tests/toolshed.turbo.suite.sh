@@ -45,42 +45,60 @@ plain_file() {
     chmod +x -- "$1"
 }
 
-t_version_in_finds_standalone_versions() {
-    echo "# version_in takes the first x.y.z that is not part of a longer dotted number"
-    assert_eq "$(version_in 'go version go1.27.4 linux/amd64')" 1.27.4 go
-    assert_eq "$(version_in 'v24.1.0')" 24.1.0 node
-    assert_eq "$(version_in 'build 1.2.3.4, release 5.6.7')" 5.6.7 dotted
-    assert_eq "$(version_in 'none 1.2')" '' none
-    assert_eq "$(version_in 'openjdk 25.0.5.1 2026-11-18 LTS')" '' 'four parts are not semver2'
+# TEXT SCHEME EXPECTED (SCHEME - for none): the first version of the scheme that is not part of a longer dotted
+# number; semver2 by default, major-minor as printed, jdk-jep322 up to five parts with the short GA form padded.
+d_version_in() {
+    cat <<'ROWS'
+'go version go1.27.4 linux/amd64' - 1.27.4
+v24.1.0 - 24.1.0
+'build 1.2.3.4, release 5.6.7' - 5.6.7
+'none 1.2' - ''
+'openjdk 25.0.5.1 2026-11-18 LTS' - ''
+'Async-profiler 4.6 built on Oct 12 2026' - ''
+'Async-profiler 4.6 built on Oct 12 2026' major-minor 4.6
+'Async-profiler 4.2.1 built on Nov 21 2025' major-minor 4.2.1
+'openjdk 25.0.5.1 2026-11-18 LTS' jdk-jep322 25.0.5.1
+'openjdk 25.0.5 2026-10-20 LTS' jdk-jep322 25.0.5
+'openjdk 25 2025-09-16 LTS' jdk-jep322 25.0.0
+ROWS
 }
 
-t_version_in_reads_major_minor_versions() {
-    echo "# major-minor: two or three parts, as printed"
-    assert_eq "$(version_in 'Async-profiler 4.6 built on Oct 12 2026' major-minor)" 4.6 two
-    assert_eq "$(version_in 'Async-profiler 4.2.1 built on Nov 21 2025' major-minor)" 4.2.1 three
-    assert_eq "$(version_in 'Async-profiler 4.6 built on Oct 12 2026')" '' 'two parts are not semver2'
+t_version_in() {
+    echo "# version_in [$1] ${2/#-/semver2}: [$3]"
+    local -a scheme=()
+    [[ $2 == - ]] || scheme=("$2")
+    assert_eq "$(version_in "$1" "${scheme[@]}")" "$3" "$1"
+}
+
+t_version_in_follows_the_loaded_tool() {
+    echo "# without a scheme argument, version_in reads the loaded tool's version_scheme"
     tool_settings async-profiler
-    assert_eq "$(version_in 'Async-profiler 4.6 built on Oct 12 2026')" 4.6 'loaded tool'
+    assert_eq "$(version_in 'Async-profiler 4.6 built on Oct 12 2026')" 4.6 major-minor
+    tool_settings java25
+    assert_eq "$(version_in 'openjdk 25.0.5.1 2026-11-18 LTS')" 25.0.5.1 jdk-jep322
 }
 
-t_version_in_reads_jep322_versions() {
-    echo "# jdk-jep322: up to five parts, and the short GA form is padded to the recorded form"
-    assert_eq "$(version_in 'openjdk 25.0.5.1 2026-11-18 LTS' jdk-jep322)" 25.0.5.1 patch
-    assert_eq "$(version_in 'openjdk 25.0.5 2026-10-20 LTS' jdk-jep322)" 25.0.5 update
-    assert_eq "$(version_in 'openjdk 25 2025-09-16 LTS' jdk-jep322)" 25.0.0 GA
+t_version_max_orders_patch_releases() {
+    echo "# version_max compares numerically; a patch release is newer than its update"
     tool_settings java25
-    assert_eq "$(version_in 'openjdk 25.0.5.1 2026-11-18 LTS')" 25.0.5.1 'loaded tool'
     assert_eq "$(printf '%s\n' 25.0.5 25.0.5.1 25.0.10 | version_max)" 25.0.10 max
     assert_eq "$(printf '%s\n' 25.0.5 25.0.5.1 | version_max)" 25.0.5.1 'patch is newer'
 }
 
-t_version_status_compares_numerically() {
-    echo "# update status: yes when the versions differ in either direction, no, or unknown"
-    assert_eq "$(version_status 1.9.0 1.10.0)" yes older
-    assert_eq "$(version_status 1.10.0 1.9.0)" yes newer
-    assert_eq "$(version_status 2.0.0 2.0.0)" no same
-    assert_eq "$(version_status '?' 2.0.0)" unknown unreadable
-    assert_eq "$(version_status 2.0.0 '')" unknown unavailable
+# INSTALLED AVAILABLE EXPECTED: yes when the versions differ in either direction, no, or unknown.
+d_version_status() {
+    cat <<'ROWS'
+1.9.0 1.10.0 yes
+1.10.0 1.9.0 yes
+2.0.0 2.0.0 no
+'?' 2.0.0 unknown
+2.0.0 '' unknown
+ROWS
+}
+
+t_version_status() {
+    echo "# update status of [$1] against [$2]: $3"
+    assert_eq "$(version_status "$1" "$2")" "$3" status
 }
 
 t_tool_settings_reads_without_sourcing() {
@@ -360,40 +378,43 @@ t_readme_opt_install_schemes() {
     grep -F '[node24](tools/node24.sh)' <<< "$catalog" | grep -Fq 'entry points linked in bin (source' || fail 'profile'
 }
 
-t_repository_descriptors_are_complete() {
-    echo "# every descriptor parses and carries the settings its kind needs"
-    local file name text
-    for file in "$repository"/tools/*.sh; do
-        name=${file##*/}
-        name=${name%.sh}
-        toolshed_root=$repository tool_settings "$name"
-        [[ ${tool[description]:-} && ${tool[category]:-} && ${tool[tags]:-} ]] || fail "$name: missing catalog settings"
-        text=$(< "$file")
-        bash -n "$file" || fail "$name: syntax"
-        case ${tool[kind]:-} in
-            bin) [[ ${tool[url]:-}${tool[asset]:-} ]] || fail "$name: bin tools need url or asset"
-                 [[ ${tool[archive]} == binary || ${tool[member]:-} ]] || fail "$name: archived executables need a member" ;;
-            opt) [[ ${tool[url]:-}${tool[asset]:-} && ${tool[root]:-} && $text == *'tool_validate()'* ]] || fail "$name: opt needs url or asset, root, tool_validate" ;;
-            scripted) [[ $text == *'tool_install()'* && ${tool[strategy]:-} ]] || fail "$name: scripted needs tool_install and strategy" ;;
-            *) fail "$name: invalid kind ${tool[kind]:-}" ;;
-        esac
-        [[ ${tool[archive]} =~ ^(binary|tar\.gz|zip)$ ]] || fail "$name: archive ${tool[archive]}"
-        if [[ ${tool[discover]:-} != none && ${tool[kind]} != scripted ]]; then
-            [[ ${tool[license]:-} ]] || fail "$name: discoverable tools record a license"
-            [[ ${tool[repo]:-} || $text == *'tool_license()'* ]] || fail "$name: no license source"
-        fi
-    done
+# One case per descriptor of the repository.
+d_repository_descriptor_is_complete() {
+    toolshed_root=$repository tool_names
 }
 
-t_repository_tools_have_a_default() {
-    echo "# every versioned descriptor has a recorded default version for linux-x64"
-    local name
+t_repository_descriptor_is_complete() {
+    echo "# descriptor $1 parses and carries the settings its kind needs"
+    local name=$1 file="$repository/tools/$1.sh" text
+    toolshed_root=$repository tool_settings "$name"
+    [[ ${tool[description]:-} && ${tool[category]:-} && ${tool[tags]:-} ]] || fail "$name: missing catalog settings"
+    text=$(< "$file")
+    bash -n "$file" || fail "$name: syntax"
+    case ${tool[kind]:-} in
+        bin) [[ ${tool[url]:-}${tool[asset]:-} ]] || fail "$name: bin tools need url or asset"
+             [[ ${tool[archive]} == binary || ${tool[member]:-} ]] || fail "$name: archived executables need a member" ;;
+        opt) [[ ${tool[url]:-}${tool[asset]:-} && ${tool[root]:-} && $text == *'tool_validate()'* ]] || fail "$name: opt needs url or asset, root, tool_validate" ;;
+        scripted) [[ $text == *'tool_install()'* && ${tool[strategy]:-} ]] || fail "$name: scripted needs tool_install and strategy" ;;
+        *) fail "$name: invalid kind ${tool[kind]:-}" ;;
+    esac
+    [[ ${tool[archive]} =~ ^(binary|tar\.gz|zip)$ ]] || fail "$name: archive ${tool[archive]}"
+    if [[ ${tool[discover]:-} != none && ${tool[kind]} != scripted ]]; then
+        [[ ${tool[license]:-} ]] || fail "$name: discoverable tools record a license"
+        [[ ${tool[repo]:-} || $text == *'tool_license()'* ]] || fail "$name: no license source"
+    fi
+}
+
+# One case per versioned descriptor of the repository.
+d_repository_tool_has_a_default() {
+    toolshed_root=$repository versioned_tool_names
+}
+
+t_repository_tool_has_a_default() {
+    echo "# $1 has a recorded default version for linux-x64"
     toolshed_root=$repository
     platform_string() { echo linux-x64; }
-    while IFS= read -r name; do
-        tool_settings "$name"
-        [[ $(default_version "$(delay_days)") ]] || fail "$name: no recorded default"
-    done < <(versioned_tool_names)
+    tool_settings "$1"
+    [[ $(default_version "$(delay_days)") ]] || fail "$1: no recorded default"
 }
 
 t_repository_component_alias() {
