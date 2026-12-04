@@ -1,4 +1,58 @@
 {
+  "8.0.514/linux-aarch64": {
+    "archive": {
+      "url": "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u514-b01/OpenJDK8U-jdk_aarch64_linux_hotspot_8u514b01.tar.gz",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/372924428/ff69ea0e-e214-44b0-9128-1495726e2916",
+      "peer_ip": "185.199.111.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Tue, 24 Nov 2026 16:53:18 GMT"
+        ],
+        "etag": [
+          "\"0x8DF4A4B70950935\""
+        ],
+        "x-ms-creation-time": [
+          "Tue, 24 Nov 2026 16:53:18 GMT"
+        ],
+        "content-length": [
+          "102672241"
+        ]
+      }
+    },
+    "checksum_url": "https://api.adoptium.net/v3/assets/latest/8/hotspot?architecture=aarch64&image_type=jdk&os=linux&vendor=eclipse",
+    "discovered_at": "2026-12-04T04:59:31Z",
+    "effective_url": "https://api.adoptium.net/v3/assets/latest/8/hotspot?architecture=aarch64&image_type=jdk&os=linux&vendor=eclipse",
+    "headers": {
+      "content-length": [
+        "1720"
+      ],
+      "etag": [
+        "\"9490550882a9237aa08b4c5a2ad05ac6333d3419\""
+      ],
+      "last-modified": [
+        "Fri, 4 Dec 2026 02:02:54 GMT"
+      ]
+    },
+    "peer_ip": "104.18.21.66",
+    "tls": {
+      "subject": "CN=adoptium.net",
+      "issuer": "CN=WE1,O=Google Trust Services,C=US",
+      "serial": "725b9d3948345c7b0e7d32084721dce7",
+      "not_before": "2026-11-11T21:28:47Z",
+      "not_after": "2027-02-09T22:28:44Z",
+      "sha256": "27c6e9ab873a333310a1aacee13d8f714e61906417c222fdf017365527f750f9",
+      "issuer_sha256": "1dfc1605fbad358d8bc844f76d15203fac9ca5c1a79fd4857ffaf2864fbebf96"
+    }
+  },
   "8.0.514/linux-x64": {
     "archive": {
       "url": "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u514-b01/OpenJDK8U-jdk_x64_linux_hotspot_8u514b01.tar.gz",

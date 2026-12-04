@@ -1,4 +1,61 @@
 {
+  "1.8.2/linux-aarch64": {
+    "archive": {
+      "url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-arm64",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/5101141/bc90b8cc-1830-497a-99b0-4cd67ac89460",
+      "peer_ip": "185.199.108.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Sat, 20 Jun 2026 14:10:27 GMT"
+        ],
+        "etag": [
+          "\"0x8DECED5ADD724D5\""
+        ],
+        "x-ms-creation-time": [
+          "Sat, 20 Jun 2026 14:10:27 GMT"
+        ],
+        "x-ms-blob-content-md5": [
+          "QgxYrmCJxwwt72UAtXKkfQ=="
+        ],
+        "content-length": [
+          "1797688"
+        ]
+      }
+    },
+    "checksum_url": "https://api.github.com/repos/jqlang/jq/releases/latest",
+    "discovered_at": "2026-12-04T05:00:04Z",
+    "effective_url": "https://api.github.com/repos/jqlang/jq/releases/latest",
+    "headers": {
+      "content-length": [
+        "64503"
+      ],
+      "etag": [
+        "\"dafbe5e14b36f007c6865ca22f23b6c09abf6454d9e3255fb2ad0acb7490e69b\""
+      ],
+      "last-modified": [
+        "Sat, 20 Jun 2026 14:18:52 GMT"
+      ]
+    },
+    "peer_ip": "20.205.243.168",
+    "tls": {
+      "subject": "CN=*.github.com",
+      "issuer": "CN=Sectigo Public Server Authentication CA DV E36,O=Sectigo Limited,C=GB",
+      "serial": "73105b5e1c8d47dcc513d992659061e1",
+      "not_before": "2026-10-28T00:00:00Z",
+      "not_after": "2027-01-25T23:59:59Z",
+      "sha256": "30988ded7e78994b5c3fc151977c0205cb15ee1eb247639751c5334f2b630e32",
+      "issuer_sha256": "873f0ba80e3ac222656dfd04158cc15c2927d42d5d05f01dee4a47eb43a916df"
+    }
+  },
   "1.8.2/linux-x64": {
     "archive": {
       "url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-amd64",

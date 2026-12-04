@@ -530,6 +530,24 @@ t_shed_run_update_only_named_tools() {
     [[ ! -e $case_dir/installs ]] || fail 'installed an uninstalled tool'
 }
 
+t_shed_discoverable_host_filters_platforms() {
+    echo "# toolshed discoverable lists tools with a discovery; --host only those built for this host's platform"
+    setup_shed
+    printf 'kind=scripted\ndiscover=none\n' > "$repo/tools/manual.sh"
+    printf "kind=bin\nplatforms='linux-x64 linux-aarch64'\n" > "$repo/tools/both.sh"
+    assert_eq "$(shed_discoverable)" "both
+demo
+multi" all
+    assert_eq "$(shed_discoverable host)" "both
+demo
+multi" x64
+    platform_string() { echo linux-aarch64; }
+    assert_eq "$(shed_discoverable host)" both aarch64
+    assert_eq "$(shed_discoverable)" "both
+demo
+multi" 'all on aarch64'
+}
+
 t_shed_run_discover_all_includes_uninstalled_tools() {
     echo "# toolshed discover checks installed tools; --all every tool with a release discovery, installed or not"
     setup_shed

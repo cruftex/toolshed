@@ -4,7 +4,9 @@ description='Install JavaScript dependencies quickly and disk-efficiently with p
 tags='javascript package-manager'
 repo=pnpm/pnpm
 tag=v
-asset=pnpm-linux-x64.tar.gz
+asset='pnpm-{platform}.tar.gz'
+platforms='linux-x64 linux-aarch64'
+platform_names='linux-aarch64=linux-arm64'
 # The standalone pnpm executable (with Node.js built in) needs the dist/ directory next to it.
 root=.
 links=pnpm

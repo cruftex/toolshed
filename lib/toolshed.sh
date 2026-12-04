@@ -213,11 +213,15 @@ shed_available() {
     } | print_columns
 }
 
+# Print the tools that have a release discovery; with HOST=host only those whose platforms include this host's.
 shed_discoverable() {
-    local name
+    local name host=''
+    [[ ${1:-} != host ]] || host=$(platform_string)
     while IFS= read -r name; do
         tool_settings "$name"
-        [[ ${tool[discover]:-} == none ]] || printf '%s\n' "$name"
+        [[ ${tool[discover]:-} != none ]] || continue
+        [[ -z $host || " ${tool[platforms]} " == *" $host "* ]] || continue
+        printf '%s\n' "$name"
     done < <(tool_names)
 }
 

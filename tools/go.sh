@@ -4,7 +4,9 @@ description='Build, test, and format Go programs with the Go toolchain.'
 tags='go compiler'
 repo=golang/go
 tag=go
-url='https://go.dev/dl/go{version}.linux-amd64.tar.gz'
+url='https://go.dev/dl/go{version}.{platform}.tar.gz'
+platforms='linux-x64 linux-aarch64'
+platform_names='linux-x64=linux-amd64 linux-aarch64=linux-arm64'
 root=go
 links='bin/go bin/gofmt'
 version_args=version
@@ -28,13 +30,20 @@ tool_validate() {
 }
 
 tool_latest() {
-    local staging=$1
+    local staging=$1 platform file
     _installer_download 'https://go.dev/dl/?mode=json' "$staging/releases.json"
     _installer_require jq
-    read -r version 'discovered[linux-x64]' < <(jq -r 'first(.[] | select(.stable and (.version | test("^go[0-9]+\\.[0-9]+\\.[0-9]+$"))))
-        | (.version | ltrimstr("go")) as $v | [.files[] | select(.filename == "go\($v).linux-amd64.tar.gz" and .kind == "archive")]
-        | if length == 1 then "\($v) \(.[0].sha256)" else "" end' "$staging/releases.json") || true
-    [[ ${version:-} =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && ${discovered[linux-x64]:-} =~ ^[0-9a-f]{64}$ ]] || _installer_fail 'Invalid Go release metadata.'
+    version=$(jq -r 'first(.[] | select(.stable and (.version | test("^go[0-9]+\\.[0-9]+\\.[0-9]+$")))) | .version | ltrimstr("go")' \
+        "$staging/releases.json") || true
+    [[ ${version:-} =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || _installer_fail 'Invalid Go release metadata.'
+    for platform in ${tool[platforms]}; do
+        file=$(tool_url "$version" "$platform")
+        file=${file##*/}
+        discovered[$platform]=$(jq -r --arg v "go$version" --arg file "$file" '[.[] | select(.version == $v) | .files[]
+            | select(.filename == $file and .kind == "archive") | .sha256] | if length == 1 then .[0] else "" end' \
+            "$staging/releases.json") || true
+        [[ ${discovered[$platform]} =~ ^[0-9a-f]{64}$ ]] || _installer_fail "Invalid Go release metadata for $file."
+    done
     provenance_url='https://go.dev/dl/?mode=json'
     provenance_peer="$staging/releases.json.peer"
 }

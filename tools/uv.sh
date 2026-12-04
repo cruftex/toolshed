@@ -4,8 +4,10 @@ description='Manage Python versions, virtual environments and packages with Astr
 tags='python package-manager'
 repo=astral-sh/uv
 tag=''
-asset=uv-x86_64-unknown-linux-gnu.tar.gz
-root=uv-x86_64-unknown-linux-gnu
+asset='uv-{platform}.tar.gz'
+platforms='linux-x64 linux-aarch64'
+platform_names='linux-x64=x86_64-unknown-linux-gnu linux-aarch64=aarch64-unknown-linux-gnu'
+root='uv-{platform}'
 links='uv uvx'
 license=apache-2.0-or-mit
 

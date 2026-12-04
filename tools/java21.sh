@@ -4,6 +4,7 @@ description='Compile and run Java 21 LTS applications with the Eclipse Temurin J
 tags='jvm compiler'
 repo=adoptium/temurin21-binaries
 url=recorded
+platforms='linux-x64 linux-aarch64'
 root='*'
 # The line's own command; java, javac and the other JDK commands belong to the first Java line installed
 # (`toolshed install --default java21` moves them).

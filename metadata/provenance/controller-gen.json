@@ -1,4 +1,58 @@
 {
+  "0.23.0/linux-aarch64": {
+    "archive": {
+      "url": "https://github.com/kubernetes-sigs/controller-tools/releases/download/v0.23.0/controller-gen-linux-arm64",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/137424839/a51ca87a-d37c-459c-825b-37af35cae313",
+      "peer_ip": "185.199.111.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Thu, 15 Oct 2026 16:50:12 GMT"
+        ],
+        "etag": [
+          "\"0x8DF2ADC618CB170\""
+        ],
+        "x-ms-creation-time": [
+          "Thu, 15 Oct 2026 16:50:12 GMT"
+        ],
+        "content-length": [
+          "32609016"
+        ]
+      }
+    },
+    "checksum_url": "https://api.github.com/repos/kubernetes-sigs/controller-tools/releases/latest",
+    "discovered_at": "2026-12-04T04:57:40Z",
+    "effective_url": "https://api.github.com/repos/kubernetes-sigs/controller-tools/releases/latest",
+    "headers": {
+      "content-length": [
+        "20202"
+      ],
+      "etag": [
+        "\"7caa23679eeba3ed814dc14bd214ef3a5ff2673a82ed6571dcba41ab4ef44388\""
+      ],
+      "last-modified": [
+        "Thu, 15 Oct 2026 16:50:15 GMT"
+      ]
+    },
+    "peer_ip": "20.205.243.168",
+    "tls": {
+      "subject": "CN=*.github.com",
+      "issuer": "CN=Sectigo Public Server Authentication CA DV E36,O=Sectigo Limited,C=GB",
+      "serial": "73105b5e1c8d47dcc513d992659061e1",
+      "not_before": "2026-10-28T00:00:00Z",
+      "not_after": "2027-01-25T23:59:59Z",
+      "sha256": "30988ded7e78994b5c3fc151977c0205cb15ee1eb247639751c5334f2b630e32",
+      "issuer_sha256": "873f0ba80e3ac222656dfd04158cc15c2927d42d5d05f01dee4a47eb43a916df"
+    }
+  },
   "0.23.0/linux-x64": {
     "archive": {
       "url": "https://github.com/kubernetes-sigs/controller-tools/releases/download/v0.23.0/controller-gen-linux-amd64",

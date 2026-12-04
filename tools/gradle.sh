@@ -4,6 +4,7 @@ description='Build JVM projects with Gradle (needs a Java installation to run).'
 tags='jvm build'
 repo=gradle/gradle
 url='https://services.gradle.org/distributions/gradle-{version}-bin.zip'
+platforms='linux-x64 linux-aarch64'
 checksum=suffix:.sha256
 archive=zip
 root='gradle-{version}'

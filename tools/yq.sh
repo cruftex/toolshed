@@ -4,6 +4,8 @@ description='Query and edit YAML and other structured data from the command line
 tags='yaml data-processing'
 repo=mikefarah/yq
 tag=v
-asset=yq_linux_amd64
+asset='yq_{platform}'
+platforms='linux-x64 linux-aarch64'
+platform_names='linux-x64=linux_amd64 linux-aarch64=linux_arm64'
 archive=binary
 license=mit

@@ -214,14 +214,14 @@ class InstallerTests(unittest.TestCase):
 
     def test_unpinned_bun_platform_fails_before_download(self):
         uname = self.commands / "uname"
-        uname.write_text('#!/bin/sh\ncase "$1" in -s) echo Linux;; -m) echo aarch64;; esac\n')
+        uname.write_text('#!/bin/sh\ncase "$1" in -s) echo Darwin;; -m) echo arm64;; esac\n')
         uname.chmod(0o755)
         result = subprocess.run(
             [self.repo / "lib/install-tool.sh", "bun"], cwd=self.root,
             env=self.env, capture_output=True, text=True, timeout=30,
         )
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("No recorded bun version for linux-aarch64", result.stderr)
+        self.assertIn("No recorded bun version for darwin-aarch64", result.stderr)
         self.assertFalse(self.calls.exists())
         self.assertFalse(self.bin.exists())
 

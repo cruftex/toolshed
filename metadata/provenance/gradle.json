@@ -1,4 +1,61 @@
 {
+  "9.9.3/linux-aarch64": {
+    "archive": {
+      "url": "https://services.gradle.org/distributions/gradle-9.9.3-bin.zip",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/696192900/8575ce53-cd91-45f4-b073-ad007ee298cd",
+      "peer_ip": "185.199.110.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Fri, 27 Nov 2026 14:22:39 GMT"
+        ],
+        "etag": [
+          "\"0x8DF4C91E42B1A58\""
+        ],
+        "x-ms-creation-time": [
+          "Fri, 27 Nov 2026 14:22:39 GMT"
+        ],
+        "content-length": [
+          "134970743"
+        ]
+      }
+    },
+    "checksum_url": "https://services.gradle.org/distributions/gradle-9.9.3-bin.zip.sha256",
+    "discovered_at": "2026-12-04T04:59:07Z",
+    "effective_url": "https://downloads.gradle.org/distributions/gradle-9.9.3-bin.zip.sha256",
+    "headers": {
+      "content-length": [
+        "64"
+      ],
+      "last-modified": [
+        "Fri, 27 Nov 2026 14:22:21 GMT"
+      ],
+      "etag": [
+        "\"2c8812c8e6ed8427238e4bcd6a4bd298\""
+      ],
+      "x-amz-meta-md5-hash": [
+        "2c8812c8e6ed8427238e4bcd6a4bd298"
+      ]
+    },
+    "peer_ip": "104.16.73.101",
+    "tls": {
+      "subject": "CN=gradle.org",
+      "issuer": "CN=WE1,O=Google Trust Services,C=US",
+      "serial": "0aa117ca108467c30e219eb9dd308698",
+      "not_before": "2026-11-09T04:41:30Z",
+      "not_after": "2027-02-07T05:38:59Z",
+      "sha256": "691db9871b184e582e59e0d7cdd6deb92a410d14f3fd17d0dfdf11dcc81a76e0",
+      "issuer_sha256": "1dfc1605fbad358d8bc844f76d15203fac9ca5c1a79fd4857ffaf2864fbebf96"
+    }
+  },
   "9.9.3/linux-x64": {
     "archive": {
       "url": "https://services.gradle.org/distributions/gradle-9.9.3-bin.zip",

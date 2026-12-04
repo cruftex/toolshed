@@ -1,4 +1,58 @@
 {
+  "0.12.0/linux-aarch64": {
+    "archive": {
+      "url": "https://github.com/kubernetes-sigs/cloud-provider-kind/releases/download/v0.12.0/cloud-provider-kind_0.12.0_linux_arm64.tar.gz",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/609171582/10a62e09-a92b-4938-bb25-b3a81ef0ca0d",
+      "peer_ip": "185.199.111.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Fri, 02 Oct 2026 20:45:35 GMT"
+        ],
+        "etag": [
+          "\"0x8DF20C61BED622E\""
+        ],
+        "x-ms-creation-time": [
+          "Fri, 02 Oct 2026 20:45:35 GMT"
+        ],
+        "content-length": [
+          "18474587"
+        ]
+      }
+    },
+    "checksum_url": "https://api.github.com/repos/kubernetes-sigs/cloud-provider-kind/releases/latest",
+    "discovered_at": "2026-12-04T04:57:13Z",
+    "effective_url": "https://api.github.com/repos/kubernetes-sigs/cloud-provider-kind/releases/latest",
+    "headers": {
+      "content-length": [
+        "18912"
+      ],
+      "etag": [
+        "\"2924d5f61ed4a21af93667f38b988b00edabda5d0900475d114e3e3b6ff35525\""
+      ],
+      "last-modified": [
+        "Fri, 02 Oct 2026 20:45:36 GMT"
+      ]
+    },
+    "peer_ip": "20.205.243.168",
+    "tls": {
+      "subject": "CN=*.github.com",
+      "issuer": "CN=Sectigo Public Server Authentication CA DV E36,O=Sectigo Limited,C=GB",
+      "serial": "73105b5e1c8d47dcc513d992659061e1",
+      "not_before": "2026-10-28T00:00:00Z",
+      "not_after": "2027-01-25T23:59:59Z",
+      "sha256": "30988ded7e78994b5c3fc151977c0205cb15ee1eb247639751c5334f2b630e32",
+      "issuer_sha256": "873f0ba80e3ac222656dfd04158cc15c2927d42d5d05f01dee4a47eb43a916df"
+    }
+  },
   "0.12.0/linux-x64": {
     "archive": {
       "url": "https://github.com/kubernetes-sigs/cloud-provider-kind/releases/download/v0.12.0/cloud-provider-kind_0.12.0_linux_amd64.tar.gz",

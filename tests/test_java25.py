@@ -31,19 +31,23 @@ def jdk_archive(path, short, build):
 
 
 def adoptium_release(short, build, digest, security, patch=0, semver=None, **override):
-    """One Adoptium API v3 asset as the latest-release endpoint returns it."""
-    package = f'OpenJDK25U-jdk_x64_linux_hotspot_{short}_{build}.tar.gz'
-    release = {
-        'release_name': f'jdk-{short}+{build}',
-        'version': {'major': 25, 'minor': 0, 'security': security, 'patch': patch, 'build': build,
-                    'openjdk_version': f'{short}+{build}-LTS', 'optional': 'LTS',
-                    'semver': semver or f'25.0.{security}+{build}.0.LTS'},
-        'binary': {'image_type': 'jdk', 'os': 'linux', 'architecture': 'x64', 'heap_size': 'normal',
-                   'package': {'name': package, 'link': f'{RELEASES}/jdk-{short}%2B{build}/{package}', 'checksum': digest}}}
-    for key, value in override.items():
-        target = release['binary']['package'] if key in ('link', 'name') else release['version']
-        target[key] = value
-    return [release]
+    """The x64 and aarch64 assets as the latest-release endpoint returns them (the curl stub serves one answer for
+    both architectures and one archive for both platforms)."""
+    assets = []
+    for arch in ('x64', 'aarch64'):
+        package = f'OpenJDK25U-jdk_{arch}_linux_hotspot_{short}_{build}.tar.gz'
+        release = {
+            'release_name': f'jdk-{short}+{build}',
+            'version': {'major': 25, 'minor': 0, 'security': security, 'patch': patch, 'build': build,
+                        'openjdk_version': f'{short}+{build}-LTS', 'optional': 'LTS',
+                        'semver': semver or f'25.0.{security}+{build}.0.LTS'},
+            'binary': {'image_type': 'jdk', 'os': 'linux', 'architecture': arch, 'heap_size': 'normal',
+                       'package': {'name': package, 'link': f'{RELEASES}/jdk-{short}%2B{build}/{package}', 'checksum': digest}}}
+        for key, value in override.items():
+            target = release['binary']['package'] if key in ('link', 'name') else release['version']
+            target[key] = value
+        assets.append(release)
+    return assets
 
 
 class JavaInstallerTests(unittest.TestCase):
@@ -136,8 +140,10 @@ esac
         url = f'{RELEASES}/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_x64_linux_hotspot_25.0.5.1_2.tar.gz'
         self.assertIn(f'25.0.5.1|/linux-x64/archive/tar.gz|{digest}|', self.table.read_text())
         self.assertIn(f'|{url}\n', self.table.read_text())
-        self.assertEqual(list(json.loads((self.repo / 'metadata/provenance/java25.json').read_text()))[0],
-                         '25.0.5.1/linux-x64')
+        self.assertEqual(list(json.loads((self.repo / 'metadata/provenance/java25.json').read_text()))[:2],
+                         ['25.0.5.1/linux-aarch64', '25.0.5.1/linux-x64'])
+        self.assertIn(f'|{RELEASES}/jdk-25.0.5.1%2B2/OpenJDK25U-jdk_aarch64_linux_hotspot_25.0.5.1_2.tar.gz\n',
+                      self.table.read_text())
         # The recorded release installs by override and validates against `openjdk 25.0.5.1`.
         result = self.run_tool('install', 'java25', TOOLSHED_OVERRIDE_TOOL_VERSION='25.0.5.1')
         self.assertEqual(result.returncode, 0, result.stderr)

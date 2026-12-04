@@ -4,7 +4,9 @@ description='Inspect cluster resources, apply manifests, and troubleshoot worklo
 tags='kubernetes cluster-management'
 repo=kubernetes/kubernetes
 tag=v
-url='https://dl.k8s.io/release/v{version}/bin/linux/amd64/kubectl'
+url='https://dl.k8s.io/release/v{version}/bin/{platform}/kubectl'
+platforms='linux-x64 linux-aarch64'
+platform_names='linux-x64=linux/amd64 linux-aarch64=linux/arm64'
 archive=binary
 checksum=suffix:.sha256
 version_args='version --client'

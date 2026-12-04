@@ -5,6 +5,7 @@ tags='jvm build'
 repo=apache/maven
 tag=maven-
 url='https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/{version}/apache-maven-{version}-bin.tar.gz'
+platforms='linux-x64 linux-aarch64'
 root='apache-maven-{version}'
 version_prefix=3.9.
 discover_version=yes

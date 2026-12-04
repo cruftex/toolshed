@@ -68,9 +68,11 @@ case $command in
         pull_for_reading "$command" "${arguments[@]}"
         if [[ $command == available ]]; then shed_available; else shed_installed; fi
         ;;
-    discoverable) # For automation: the tools that have a release discovery.
+    discoverable) # For automation: the tools that have a release discovery (--host: on this host's platform).
+        parse_options host "$@"
+        (( ! ${#option_args[@]} )) || command_usage
         require_discovery
-        shed_discoverable
+        shed_discoverable ${option_host:+host}
         ;;
     install)
         install_options "$@"

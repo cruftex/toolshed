@@ -421,14 +421,15 @@ check_install_allowed() {
 # Read the options in ALLOWED (space-separated names without dashes) from ARGS, anywhere among them, and leave the
 # other words in `option_args`. Options go into the environment, so commands and installs started from here see
 # them: --force-update, --default, --as-of TIME, --delay-days DAYS (also --NAME=VALUE), --offline
-# (TOOLSHED_OFFLINE), --into-checkout (TOOLSHED_METADATA_DIR), --all (`option_all`) and --verify (`option_verify`). An unknown or disallowed
-# option prints `options_usage` and exits 2.
+# (TOOLSHED_OFFLINE), --into-checkout (TOOLSHED_METADATA_DIR), --all (`option_all`), --verify (`option_verify`) and
+# --host (`option_host`). An unknown or disallowed option prints `options_usage` and exits 2.
 parse_options() {
     local allowed=" $1 " word name value
     shift
     option_args=()
     option_all=
     option_verify=
+    option_host=
     while (( $# )); do
         word=$1
         shift
@@ -461,6 +462,7 @@ parse_options() {
             into-checkout) export TOOLSHED_METADATA_DIR=$toolshed_root/metadata ;;
             all) option_all=1 ;;
             verify) option_verify=1 ;;
+            host) option_host=1 ;;
         esac
     done
 }

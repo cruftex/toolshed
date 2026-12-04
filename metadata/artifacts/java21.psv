@@ -1,3 +1,4 @@
 version|artifact|sha256|discovered_at|url
 21.0.13.1|/license|4b9abebc4338048a7c2dc184e9f800deb349366bdf28eb23c2677a77b4c87726|2026-12-03T10:48:17Z|
+21.0.13.1|/linux-aarch64/archive/tar.gz|8c72816a6b308842d5ed1f13e5826b69c567da4784f7238d7e800efa71fe54b1|2026-12-04T04:59:23Z|https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_aarch64_linux_hotspot_21.0.13.1_2.tar.gz
 21.0.13.1|/linux-x64/archive/tar.gz|bb8a93f9ae6e7a693b2b721e85dbeff26ae1a77447985a8d7afcdd9c7cf6222e|2026-12-03T10:48:17Z|https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_linux_hotspot_21.0.13.1_2.tar.gz

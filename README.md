@@ -34,8 +34,8 @@ without root.
 ## Alternatives
 
 Toolshed is not a distribution: it builds and repackages nothing. It records the publisher's own releases (version,
-download URL, SHA-256 and provenance) and installs exactly those. That keeps it current: the daily discovery
-workflow records new releases within a day, Claude Code included, and you still decide when to take them (pins,
+download URL, SHA-256 and provenance) and installs exactly those. That keeps it current: the hourly discovery
+workflow records new releases within an hour, Claude Code included, and you still decide when to take them (pins,
 `--delay-days`, `--as-of`; see [Default versions and install records](#default-versions-and-install-records)).
 Distributions rebuild and curate, which takes days to months and often leaves fast-moving tools out or outdated.
 Version managers and direct downloads fetch the publisher's releases too, but usually resolve versions and
@@ -45,7 +45,7 @@ checksums at install time instead of from a reviewed record in Git.
 
 | | New releases | Downloads | Verification | One SHA-256 verifies all | Docker builds | Offline | Root | Per-project versions |
 |---|---|---|---|---|---|---|---|---|
-| **Toolshed** | Recorded within a day; taken when you update, optionally after a delay | Publisher's originals | Recorded in Git with provenance; checked before unpacking or running | Yes: pin the release's SHA-256 (`ADD --checksum`); it carries every tool's checksum, and releases build reproducibly from their commit | One verified `ADD` and `RUN toolshed install tool@version …`; cache mount; unrecorded versions fail the build | Yes, from the verified cache | No (system-wide when run as root) | No; release lines side by side, `profile.d` scripts |
+| **Toolshed** | Recorded within an hour; taken when you update, optionally after a delay | Publisher's originals | Recorded in Git with provenance; checked before unpacking or running | Yes: pin the release's SHA-256 (`ADD --checksum`); it carries every tool's checksum, and releases build reproducibly from their commit | One verified `ADD` and `RUN toolshed install tool@version …`; cache mount; unrecorded versions fail the build | Yes, from the verified cache | No (system-wide when run as root) | No; release lines side by side, `profile.d` scripts |
 | **Distro packages** (apt, dnf) | After packaging; often months, many tools missing | Rebuilt by the distribution | Signed repositories | Via the distribution's signing keys | `apt-get install`; easy, but versions lag | With a local mirror | Yes | No |
 | **Homebrew** | Usually days | Rebuilt bottles | Checksums in formulae; usually latest only | No; formulae fetched at install time | Heavy; not meant for images | Limited; updates itself by default | Not after setup (default Linux prefix needs it once) | No |
 | **Nix, Devbox** | After a nixpkgs update; days to weeks | Built or patched by Nix; binary cache | Fully pinned derivations | Yes, via a pinned nixpkgs revision (`flake.lock`) | Needs Nix in the image, or Nix-built images | Yes, with a populated store | Multi-user setup needs it | Yes |
@@ -54,7 +54,7 @@ checksums at install time instead of from a reviewed record in Git.
 
 | | New releases | Downloads | Verification | One SHA-256 verifies all | Docker builds | Offline | Root | Per-project versions |
 |---|---|---|---|---|---|---|---|---|
-| **Toolshed** | Recorded within a day; taken when you update, optionally after a delay | Publisher's originals | Recorded in Git with provenance; checked before unpacking or running | Yes: pin the release's SHA-256 (`ADD --checksum`); it carries every tool's checksum, and releases build reproducibly from their commit | One verified `ADD` and `RUN toolshed install tool@version …`; cache mount; unrecorded versions fail the build | Yes, from the verified cache | No (system-wide when run as root) | No; release lines side by side, `profile.d` scripts |
+| **Toolshed** | Recorded within an hour; taken when you update, optionally after a delay | Publisher's originals | Recorded in Git with provenance; checked before unpacking or running | Yes: pin the release's SHA-256 (`ADD --checksum`); it carries every tool's checksum, and releases build reproducibly from their commit | One verified `ADD` and `RUN toolshed install tool@version …`; cache mount; unrecorded versions fail the build | Yes, from the verified cache | No (system-wide when run as root) | No; release lines side by side, `profile.d` scripts |
 | **SDKMAN!** | When the vendor publishes to SDKMAN | Vendor downloads through SDKMAN's broker | Checksums where its API provides them | No | Installed by `curl \| bash`; needs shell init in the image | Installed versions only (`sdk offline`) | No; edits the shell profile | Yes (`.sdkmanrc`) |
 | **asdf** | Immediately, as latest at install time | Publisher's, through plugin scripts | Depends on each plugin; many don't verify | No | Plugins and shims in the image | No | No | Yes (`.tool-versions`) |
 | **mise** | Immediately, as latest at install time | Mostly publisher's | Depends on the backend; the aqua backend and the lockfile verify | Per project, with a lockfile | Single binary; shims or `mise exec` | Partly, with lockfile and cache | No | Yes |
@@ -64,7 +64,7 @@ checksums at install time instead of from a reviewed record in Git.
 
 | | New releases | Downloads | Verification | One SHA-256 verifies all | Docker builds | Offline | Root | Per-project versions |
 |---|---|---|---|---|---|---|---|---|
-| **Toolshed** | Recorded within a day; taken when you update, optionally after a delay | Publisher's originals | Recorded in Git with provenance; checked before unpacking or running | Yes: pin the release's SHA-256 (`ADD --checksum`); it carries every tool's checksum, and releases build reproducibly from their commit | One verified `ADD` and `RUN toolshed install tool@version …`; cache mount; unrecorded versions fail the build | Yes, from the verified cache | No (system-wide when run as root) | No; release lines side by side, `profile.d` scripts |
+| **Toolshed** | Recorded within an hour; taken when you update, optionally after a delay | Publisher's originals | Recorded in Git with provenance; checked before unpacking or running | Yes: pin the release's SHA-256 (`ADD --checksum`); it carries every tool's checksum, and releases build reproducibly from their commit | One verified `ADD` and `RUN toolshed install tool@version …`; cache mount; unrecorded versions fail the build | Yes, from the verified cache | No (system-wide when run as root) | No; release lines side by side, `profile.d` scripts |
 | **`curl … \| sh`** install scripts | Immediately, latest | Publisher's, chosen by the script | None | No | One line per tool; unverified, runs remote code | No | Often | No |
 | **eget, ubi** | Immediately, latest by default | Publisher's GitHub release assets | Optional, per call | No; one hash per tool, maintained by hand | One line per tool | No | No | No |
 | **Hand-written `curl` and `sha256sum`** | When you edit the Dockerfile | Publisher's | Yes, per tool | No; one hash per tool and platform | Several lines per tool, each with its own URL scheme | No | Depends | No |
@@ -80,7 +80,7 @@ RUN /opt/toolshed/bin/toolshed install claude kubectl helm   # after: the releas
 
 | | Catalog | Focus | AI coding assistants (Claude Code, Codex) | Kubernetes tools | JVM (JDKs, Maven, Gradle) | Platforms |
 |---|---|---|---|---|---|---|
-| **Toolshed** | About 45 tools ([Available tools](#available-tools)) | Developer and CI tools: AI assistants, Kubernetes, JVM, Node.js, Go, supply chain | Both, recorded within a day of release | Focused: 10 tools for clusters and operator development ([list](#kubernetes-development-and-operations): kubectl, Helm, kind, kustomize, clusterctl, kubebuilder, controller-gen, setup-envtest …); no k9s, Argo CD or Flux yet | Temurin 8, 21, 25; Oracle JDK 25; Maven 3.9, 3.10; mvnd; Gradle | Linux x86_64 with glibc for most; some arm64 and macOS |
+| **Toolshed** | About 45 tools ([Available tools](#available-tools)) | Developer and CI tools: AI assistants, Kubernetes, JVM, Node.js, Go, supply chain | Both, recorded within an hour of release | Focused: 10 tools for clusters and operator development ([list](#kubernetes-development-and-operations): kubectl, Helm, kind, kustomize, clusterctl, kubebuilder, controller-gen, setup-envtest …); no k9s, Argo CD or Flux yet | Temurin 8, 21, 25; Oracle JDK 25; Maven 3.9, 3.10; mvnd; Gradle | Linux x86_64 and arm64 with glibc; some macOS |
 | **Distro packages** | Tens of thousands | The whole operating system | No | Few, often outdated; kubectl usually from the upstream repository | One or two OpenJDK versions, the distribution's Maven and Gradle | Each distribution's |
 | **Homebrew** | Thousands of formulae | General CLI tools and libraries, macOS first | Casks, macOS only | Broad: hundreds of formulae, including k9s, kubectx, stern, krew, Flux | Several OpenJDKs, Maven, Gradle | macOS, Linux |
 | **Nix** | The largest (nixpkgs) | Everything; reproducible environments | Claude Code not in nixpkgs (proprietary); community flakes download the publisher's binary, verified only as far as each flake pins it | Broad: hundreds of packages, similar to Homebrew | Many JDKs | Linux, macOS |
@@ -314,9 +314,9 @@ toolshed install maven39@3.9.16
 toolshed install --as-of 2026-11-20 kubectl
 ```
 
-Java, Maven, Gradle, Maven Daemon, Bun, Deno, pnpm, uv, Codex, Node, NVM, Composer, Go, jq, shellcheck, shfmt, kubectl,
-Helm, kind, clusterctl, and the controller and release tools currently support Linux x86_64 with glibc. Claude also supports Linux arm64 with glibc; Vegeta supports
-Linux and macOS on x86_64 and arm64. Installers reject unsupported platforms.
+Tools support Linux x86_64 and arm64 with glibc; Vegeta also supports macOS on both. Maven Daemon supports Linux
+x86_64 only. Releases recorded before a tool gained arm64 support have x86_64 records only, so on arm64 the default
+is the newest release recorded for it. Installers reject unsupported platforms.
 Use `TOOL@VERSION` to select a recorded version other than the default (`TOOLSHED_OVERRIDE_TOOL_VERSION` does the
 same for scripts); availability depends on the platform.
 
@@ -571,8 +571,10 @@ verified before use. Checksums and download URLs are recorded in `metadata/artif
 (checksum URL, peer address, TLS certificate) in `metadata/provenance/`, and smoke-test results in the commit
 messages that add or update a tool.
 
-The GitHub Actions discovery workflow runs daily and can also be started manually.
-It runs discovery on Linux x86_64 for every tool with discovery, scanning every tool and commits each tool's verified metadata separately to `main`.
+The GitHub Actions discovery workflow runs hourly and can also be started manually.
+It runs discovery on Linux x86_64 and then on Linux arm64, each for every tool with discovery built for that
+platform, and commits each tool's verified metadata separately to `main`. Every leg verifies all platforms' downloads
+but extracts and smoke-tests only its own, so the arm64 leg tests the arm64 archives the x86_64 leg recorded.
 If a discovery fails, the workflow continues scanning other tools and reports a
 failure after pushing successful commits. Repository settings must permit the
 workflow token to push to `main`, including any applicable branch protection rules.

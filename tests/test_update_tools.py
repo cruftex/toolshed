@@ -26,7 +26,9 @@ class UpdateTests(unittest.TestCase):
             archive = root / 'bun-linux-x64.zip'
             with zipfile.ZipFile(archive, 'w') as z:
                 z.writestr('bun-linux-x64/bun', binary)
-            release = {'tag_name':'bun-v1.5.0', 'draft':False, 'prerelease':False, 'assets':[{'name':archive.name, 'digest':'sha256:' + hashlib.sha256(archive.read_bytes()).hexdigest()}]}
+            digest = 'sha256:' + hashlib.sha256(archive.read_bytes()).hexdigest()
+            # The curl stub serves the one archive for every platform; only the host's is extracted.
+            release = {'tag_name':'bun-v1.5.0', 'draft':False, 'prerelease':False, 'assets':[{'name':archive.name, 'digest':digest}, {'name':'bun-linux-aarch64.zip', 'digest':digest}]}
             (root / 'release.json').write_text(json.dumps(release))
             commands = root / 'commands'
             commands.mkdir()
@@ -56,7 +58,8 @@ tail -n +3 "$CERTS"
             metadata = (repo / 'metadata/artifacts/bun.psv').read_text()
             self.assertEqual(metadata.count('1.5.0|/linux-x64/archive/zip|'), 1)
             after = (repo / 'metadata/provenance/bun.json').read_text()
-            self.assertTrue(after.startswith('{\n  "1.5.0/linux-x64": {'), after)
+            self.assertTrue(after.startswith('{\n  "1.5.0/linux-aarch64": {'), after)
+            self.assertIn('1.5.0|/linux-aarch64/archive/zip|', metadata)
             self.assertTrue(after.endswith(before[1:]), 'existing provenance lines changed')
             provenance = json.loads(after)['1.5.0/linux-x64']
             self.assertEqual(provenance['peer_ip'], '192.0.2.10')
@@ -96,10 +99,15 @@ if [[ $url == */latest ]]; then cp "$FIXTURE/release.json" "$out"; else cp "$FIX
                     else:
                         asset = f'helm-v{version}-linux-amd64.tar.gz'
                         binary = f"#!/bin/sh\nprintf 'v{version}+test\\n'\n".encode()
-                        with tarfile.open(root / asset, 'w:gz') as tar:
-                            member = tarfile.TarInfo('linux-amd64/helm')
-                            member.size = len(binary)
-                            tar.addfile(member, io.BytesIO(binary))
+                        for arch in ('amd64', 'arm64'):
+                            name = f'helm-v{version}-linux-{arch}.tar.gz'
+                            with tarfile.open(root / name, 'w:gz') as tar:
+                                member = tarfile.TarInfo(f'linux-{arch}/helm')
+                                member.size = len(binary)
+                                tar.addfile(member, io.BytesIO(binary))
+                            digest = hashlib.sha256((root / name).read_bytes()).hexdigest()
+                            (root / (name + '.sha256sum')).write_text(f'{digest}  {name}\n')
+                    # kubectl's URL ends in kubectl for both platforms, so the stub serves one file for both.
                     digest = hashlib.sha256((root / asset).read_bytes()).hexdigest()
                     checksum_name = asset + ('.sha256' if tool == 'kubectl' else '.sha256sum')
                     (root / checksum_name).write_text(digest + ('' if tool == 'kubectl' else '  ' + asset) + '\n')
@@ -110,6 +118,7 @@ if [[ $url == */latest ]]; then cp "$FIXTURE/release.json" "$out"; else cp "$FIX
                     self.assertFalse((root / 'state/installed' / tool).exists())
                     metadata = (repo / 'metadata/artifacts' / f'{tool}.psv').read_text()
                     self.assertEqual(metadata.count(f'{version}|/linux-x64/'), 1)
+                    self.assertEqual(metadata.count(f'{version}|/linux-aarch64/'), 1)
                     env['TOOLSHED_OVERRIDE_TOOL_VERSION'] = version
                     curl.rename(commands / 'curl.disabled')
                     result = subprocess.run([repo / 'lib/install-tool.sh', tool], env=env, capture_output=True, text=True)
@@ -148,8 +157,10 @@ if [[ $url == */latest ]]; then cp "$FIXTURE/release.json" "$out"; else cp "$FIX
                     asset = f'{tool}-linux-amd64'
                     output = f'kind v{version} go1.24 linux/amd64' if tool == 'kind' else f'v{version}'
                     (root / asset).write_bytes(f"#!/bin/sh\nprintf '{output}\\n'\n".encode())
+                    (root / f'{tool}-linux-arm64').write_bytes(b'arm64 executable\n')
                     digest = hashlib.sha256((root / asset).read_bytes()).hexdigest()
-                    release = {'tag_name': 'v' + version, 'draft': False, 'prerelease': False, 'assets': [{'name': asset, 'digest': 'sha256:' + digest}]}
+                    arm_digest = hashlib.sha256(b'arm64 executable\n').hexdigest()
+                    release = {'tag_name': 'v' + version, 'draft': False, 'prerelease': False, 'assets': [{'name': asset, 'digest': 'sha256:' + digest}, {'name': f'{tool}-linux-arm64', 'digest': 'sha256:' + arm_digest}]}
                     (root / 'release.json').write_text(json.dumps(release))
                     for _ in range(2):
                         result = subprocess.run([repo / 'lib/discover-tool.sh', tool], env=env, capture_output=True, text=True)
@@ -157,6 +168,7 @@ if [[ $url == */latest ]]; then cp "$FIXTURE/release.json" "$out"; else cp "$FIX
                         self.assertEqual(result.stdout.strip(), version)
                     self.assertFalse((root / 'state/installed' / tool).exists())
                     self.assertEqual((repo / 'metadata/artifacts' / f'{tool}.psv').read_text().count(f'{version}|/linux-x64/'), 1)
+                    self.assertIn(f'{version}|/linux-aarch64/binary|{arm_digest}|', (repo / 'metadata/artifacts' / f'{tool}.psv').read_text())
                     env['TOOLSHED_OVERRIDE_TOOL_VERSION'] = version
                     curl.rename(commands / 'curl.disabled')
                     result = subprocess.run([repo / 'lib/install-tool.sh', tool], env=env, capture_output=True, text=True)
@@ -193,8 +205,10 @@ if [[ $url == */latest ]]; then cp "$FIXTURE/release.json" "$out"; else cp "$FIX
             version = '0.24.0'
             asset = 'controller-gen-linux-amd64'
             (root / asset).write_bytes(b"#!/bin/sh\nprintf 'Version: v0.24.0\\n'\n")
+            (root / 'controller-gen-linux-arm64').write_bytes(b'arm64 executable\n')
             digest = hashlib.sha256((root / asset).read_bytes()).hexdigest()
-            release = {'tag_name': 'v' + version, 'draft': False, 'prerelease': False, 'assets': [{'name': asset, 'digest': 'sha256:' + digest}]}
+            arm_digest = hashlib.sha256(b'arm64 executable\n').hexdigest()
+            release = {'tag_name': 'v' + version, 'draft': False, 'prerelease': False, 'assets': [{'name': asset, 'digest': 'sha256:' + digest}, {'name': 'controller-gen-linux-arm64', 'digest': 'sha256:' + arm_digest}]}
             (root / 'release.json').write_text(json.dumps(release))
             for _ in range(2):
                 result = subprocess.run([repo / 'lib/discover-tool.sh', 'controller-gen'], env=env, capture_output=True, text=True)
@@ -314,6 +328,7 @@ if [[ $url == */latest ]]; then cp "$FIXTURE/release.json" "$out"; else cp "$FIX
             self.assertEqual(result.stdout.strip(), '9.9.0')
             table = (repo / 'metadata/artifacts/h2load.psv').read_text()
             self.assertIn(f'9.9.0|/linux-x64/archive/tar.gz|{assets[0]["digest"][7:]}|', table)
+            self.assertIn(f'9.9.0|/linux-aarch64/archive/tar.gz|{assets[0]["digest"][7:]}|', table)
             self.assertIn('9.9.0|/license|', table)
             self.assertFalse((root / 'bin/h2load').exists())
             install = [repo / 'lib/install-tool.sh', 'h2load']
@@ -334,8 +349,8 @@ if [[ $url == */latest ]]; then cp "$FIXTURE/release.json" "$out"; else cp "$FIX
             output = subprocess.run([root / 'bin/h2load', '--version'], capture_output=True, text=True).stdout
             self.assertEqual(output.strip(), 'h2load nghttp2/9.9.0')
             shutil.rmtree(home)
-            cached = next((root / 'cache').rglob('nghttp2-9.9.0.tar.gz'))
-            cached.write_bytes(cached.read_bytes() + b'x')
+            for cached in (root / 'cache').rglob('nghttp2-9.9.0.tar.gz'):
+                cached.write_bytes(cached.read_bytes() + b'x')
             result = subprocess.run(install, cwd=repo, env=env, capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertFalse(home.exists())

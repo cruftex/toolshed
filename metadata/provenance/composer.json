@@ -1,4 +1,49 @@
 {
+  "2.11.3/linux-aarch64": {
+    "archive": {
+      "url": "https://getcomposer.org/download/2.11.3/composer.phar",
+      "effective_url": "https://getcomposer.org/download/2.11.3/composer.phar",
+      "peer_ip": "57.128.19.244",
+      "tls": {
+        "subject": "CN=getcomposer.org",
+        "issuer": "CN=YE2,O=Let's Encrypt,C=US",
+        "serial": "05b8536367966830a1a5c0eac420cfd41f32",
+        "not_before": "2026-11-08T07:47:40Z",
+        "not_after": "2027-02-06T07:47:39Z",
+        "sha256": "1949524f56f29a133ae61462cee31308ec7654a79d57ad79437b508095bb0a02",
+        "issuer_sha256": "97658de8c68dfa98ace1e5028a63d54a1aae911b3e21471076c6850cd08cbab4"
+      },
+      "headers": {
+        "content-length": [
+          "3820169"
+        ],
+        "last-modified": [
+          "Tue, 24 Nov 2026 09:14:18 GMT"
+        ]
+      }
+    },
+    "checksum_url": "https://getcomposer.org/download/2.11.3/composer.phar.sha256sum",
+    "discovered_at": "2026-12-04T04:57:30Z",
+    "effective_url": "https://getcomposer.org/download/2.11.3/composer.phar.sha256sum",
+    "headers": {
+      "content-length": [
+        "80"
+      ],
+      "last-modified": [
+        "Tue, 24 Nov 2026 09:18:03 GMT"
+      ]
+    },
+    "peer_ip": "57.128.19.244",
+    "tls": {
+      "subject": "CN=getcomposer.org",
+      "issuer": "CN=YE2,O=Let's Encrypt,C=US",
+      "serial": "05b8536367966830a1a5c0eac420cfd41f32",
+      "not_before": "2026-11-08T07:47:40Z",
+      "not_after": "2027-02-06T07:47:39Z",
+      "sha256": "1949524f56f29a133ae61462cee31308ec7654a79d57ad79437b508095bb0a02",
+      "issuer_sha256": "97658de8c68dfa98ace1e5028a63d54a1aae911b3e21471076c6850cd08cbab4"
+    }
+  },
   "2.11.3/linux-x64": {
     "archive": {
       "url": "https://getcomposer.org/download/2.11.3/composer.phar",

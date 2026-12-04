@@ -1,4 +1,58 @@
 {
+  "2.9.8/linux-aarch64": {
+    "archive": {
+      "url": "https://github.com/denoland/deno/releases/download/v2.9.8/deno-aarch64-unknown-linux-gnu.zip",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/133442384/67194013-a297-4453-9960-3f5cf9fba5b8",
+      "peer_ip": "185.199.111.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Wed, 21 Oct 2026 13:13:23 GMT"
+        ],
+        "etag": [
+          "\"0x8DF2F751624324F\""
+        ],
+        "x-ms-creation-time": [
+          "Wed, 21 Oct 2026 13:13:23 GMT"
+        ],
+        "content-length": [
+          "40120596"
+        ]
+      }
+    },
+    "checksum_url": "https://api.github.com/repos/denoland/deno/releases/latest",
+    "discovered_at": "2026-12-04T04:58:23Z",
+    "effective_url": "https://api.github.com/repos/denoland/deno/releases/latest",
+    "headers": {
+      "content-length": [
+        "114918"
+      ],
+      "etag": [
+        "\"8006b5ff1a38aef6ef1b7bfdbf04073cfa3f0b53363c715731d42daa3bc5fa31\""
+      ],
+      "last-modified": [
+        "Wed, 21 Oct 2026 15:28:53 GMT"
+      ]
+    },
+    "peer_ip": "20.205.243.168",
+    "tls": {
+      "subject": "CN=*.github.com",
+      "issuer": "CN=Sectigo Public Server Authentication CA DV E36,O=Sectigo Limited,C=GB",
+      "serial": "73105b5e1c8d47dcc513d992659061e1",
+      "not_before": "2026-10-28T00:00:00Z",
+      "not_after": "2027-01-25T23:59:59Z",
+      "sha256": "30988ded7e78994b5c3fc151977c0205cb15ee1eb247639751c5334f2b630e32",
+      "issuer_sha256": "873f0ba80e3ac222656dfd04158cc15c2927d42d5d05f01dee4a47eb43a916df"
+    }
+  },
   "2.9.8/linux-x64": {
     "archive": {
       "url": "https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-unknown-linux-gnu.zip",

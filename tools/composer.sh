@@ -5,6 +5,7 @@ tags='php dependencies'
 repo=composer/composer
 tag=''
 url='https://getcomposer.org/download/{version}/composer.phar'
+platforms='linux-x64 linux-aarch64'
 archive=binary
 checksum=sha256sum:.sha256sum
 discover_version=yes
@@ -33,7 +34,7 @@ tool_latest() {
     publisher_checksum "$url" "$staging"
     actual=$(sha256sum < "$staging/composer.phar")
     [[ ${actual%% *} == "$checksum" ]] || _installer_fail 'The signed Composer phar does not match its published SHA-256.'
-    discovered[linux-x64]=$checksum
+    discovered_everywhere "$checksum"
 }
 
 # Run the phar with PHP when it is available; otherwise (a discovery host without PHP) check its PHP entry point and

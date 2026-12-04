@@ -4,7 +4,8 @@
 # that pull (rebase) before trying again, printing one line per push. Every check runs in its own git worktree, so a
 # failure never touches another check's records (each tool has its own artifact table). Prints one line per check;
 # failed checks' logs follow in collapsed groups. Writes updated releases and the slowest checks to
-# GITHUB_STEP_SUMMARY when set. DISCOVER_TOOLS overrides the tool list (for testing).
+# GITHUB_STEP_SUMMARY when set, headed with the host platform: only tools built for it are checked, so a run on each
+# platform smoke-tests that platform's downloads. DISCOVER_TOOLS overrides the tool list (for testing).
 set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 
@@ -13,6 +14,7 @@ jobs=${DISCOVER_JOBS:-3}
 git config user.name 'github-actions[bot]'
 git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 base=$(git rev-parse HEAD)
+platform=$(lib/platform.sh)
 work=$(mktemp -d)
 results=$work/results     # SECONDS|TOOL|STATUS|VERSION per finished check
 : > "$results"
@@ -30,7 +32,7 @@ kill_tree() {
 write_summary() {
     [[ ${GITHUB_STEP_SUMMARY:-} ]] || return 0
     {
-        echo '## Updated releases'
+        echo "## Updated releases ($platform)"
         echo
         if awk -F'|' '$3 == "updated" {found = 1} END {exit !found}' "$results"; then
             echo '| Tool | Version |'
@@ -41,14 +43,14 @@ write_summary() {
         fi
         echo
         if awk -F'|' '$3 == "rate-limited" {found = 1} END {exit !found}' "$results"; then
-            echo '## Rate limited (skipped)'
+            echo "## Rate limited (skipped) ($platform)"
             echo
             echo '| Tool |'
             echo '| --- |'
             awk -F'|' '$3 == "rate-limited" {print "| " $2 " |"}' "$results" | sort
             echo
         fi
-        echo '## Slowest checks'
+        echo "## Slowest checks ($platform)"
         echo
         echo '| Tool | Time | Status |'
         echo '| --- | --- | --- |'
@@ -177,7 +179,7 @@ pusher &
 pusher_pid=$!
 
 # Random order, so rate limits do not always hit the same tools.
-for tool in $(printf '%s\n' ${DISCOVER_TOOLS:-$(bin/toolshed discoverable)} | shuf); do
+for tool in $(printf '%s\n' ${DISCOVER_TOOLS:-$(bin/toolshed discoverable --host)} | shuf); do
     while (( ${#check_pid[@]} >= jobs )); do collect; done
     run_check "$tool" &
     check_pid[$tool]=$!

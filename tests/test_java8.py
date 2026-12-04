@@ -44,8 +44,9 @@ class Java8InstallerTests(unittest.TestCase):
         self.archive = self.root / 'java8.tar.gz'
         self.digest = java8_archive(self.archive)
         self.table = self.repo / 'metadata/artifacts/java8.psv'
+        # Keep the x64 rows only, with the fake archive's digest; discovery records aarch64 again.
         self.table.write_text(''.join(row.replace(DIGEST, self.digest) for row in self.table.read_text().splitlines(True)
-                                      if '|/license|' not in row))
+                                      if '|/license|' not in row and '|/linux-aarch64/' not in row))
         shutil.rmtree(self.repo / 'metadata/license')
         self.home = self.opt / 'java8/8.0.514'
         self.cached = self.cache / 'linux-x64' / URL.removeprefix('https://')
@@ -59,7 +60,7 @@ while (($#)); do
 done
 echo "$url" >> "$TEST_LOG"
 case $url in
- https://api.adoptium.net/*) printf '[{"version":{"semver":"8.0.514+1"},"binary":{"image_type":"jdk","os":"linux","architecture":"x64","heap_size":"normal","package":{"name":"OpenJDK8U-jdk_x64_linux_hotspot_8u514b01.tar.gz","link":"%s","checksum":"%s"}}}]' "$TEST_LINK" "$TEST_DIGEST" > "$out" ;;
+ https://api.adoptium.net/*) printf '[{"version":{"semver":"8.0.514+1"},"binary":{"image_type":"jdk","os":"linux","architecture":"x64","heap_size":"normal","package":{"name":"OpenJDK8U-jdk_x64_linux_hotspot_8u514b01.tar.gz","link":"%s","checksum":"%s"}}},{"version":{"semver":"8.0.514+1"},"binary":{"image_type":"jdk","os":"linux","architecture":"aarch64","heap_size":"normal","package":{"name":"OpenJDK8U-jdk_aarch64_linux_hotspot_8u514b01.tar.gz","link":"%s","checksum":"%s"}}}]' "$TEST_LINK" "$TEST_DIGEST" "${TEST_LINK//_x64_/_aarch64_}" "$TEST_DIGEST" > "$out" ;;
  *) cp "$TEST_ARCHIVE" "$out" ;;
 esac
 ''')
@@ -135,7 +136,8 @@ esac
         self.assertIn('8.0.514|/license|' + licenses[0].name.split('.')[0], rows)
         self.assertIn(f'|{self.digest}|', rows)
         self.assertTrue(rows.endswith(f'|{URL}\n'), rows)
-        self.assertEqual(self.downloads()[1:], [URL])
+        self.assertEqual(self.downloads()[2:], [URL, URL.replace('_x64_', '_aarch64_')])
+        self.assertIn(f"8.0.514|/linux-aarch64/archive/tar.gz|{self.digest}|", rows)
         self.assertFalse(self.bin.exists())
 
     def test_discovery_rejects_unexpected_download_link(self):

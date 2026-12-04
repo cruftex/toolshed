@@ -4,6 +4,8 @@ description='Generate Kubernetes resource definitions, RBAC manifests, and Go co
 tags='kubernetes code-generation'
 repo=kubernetes-sigs/controller-tools
 tag=v
-asset=controller-gen-linux-amd64
+asset='controller-gen-{platform}'
+platforms='linux-x64 linux-aarch64'
+platform_names='linux-x64=linux-amd64 linux-aarch64=linux-arm64'
 archive=binary
 license=apache-2.0

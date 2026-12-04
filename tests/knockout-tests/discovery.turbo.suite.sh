@@ -33,7 +33,7 @@ setup_discovery() {
     cp -- "$sources/tools/$1.sh" "$repo/tools/"
     TOOLSHED_OPT_DIR="$case_dir/opt"
     load_tool "$1"
-    declare -gA discovered=() discovered_url=()
+    declare -gA discovered=() discovered_url=() discovered_checksum_url=() discovered_checksum_peer=()
     stage_directory staging
     version='' checksum='' provenance_url='' provenance_peer=''
 }
@@ -46,8 +46,10 @@ publish_node() {
 $(printf 'd%.0s' {1..64})  node-v22.23.5-linux-arm64.tar.gz
 "
     publish nodejs.org/dist/v22.23.4/SHASUMS256.txt "$sum22old  node-v22.23.4-linux-x64.tar.gz
+$(printf 'e%.0s' {1..64})  node-v22.23.4-linux-arm64.tar.gz
 "
     publish nodejs.org/dist/v16.20.2/SHASUMS256.txt "$sum16  node-v16.20.2-linux-x64.tar.gz
+$(printf 'f%.0s' {1..64})  node-v16.20.2-linux-arm64.tar.gz
 "
 }
 
@@ -180,21 +182,26 @@ t_composer_validation_without_php() {
     ! tool_validate "$case_dir/other" 2.11.3 || fail 'non-PHP entry point accepted'
 }
 
-# Publish Adoptium's answer for Temurin 21 with PATCH (0 for none) and the package NAME.
+# Publish Adoptium's answer for Temurin 21 with PATCH (0 for none) for each architecture: the package NAME (for x64; its
+# aarch64 name replaces the architecture), the aarch64 checksum $sum16 and optionally another aarch64 BUILD.
 publish_adoptium() {
-    local patch=$1 short=$2 name=$3
-    publish 'api.adoptium.net/v3/assets/latest/21/hotspot?architecture=x64&image_type=jdk&os=linux&vendor=eclipse' "[
-      {\"binary\": {\"image_type\": \"jdk\", \"os\": \"linux\", \"architecture\": \"x64\", \"heap_size\": \"normal\",
-        \"package\": {\"name\": \"$name\", \"checksum\": \"$sum22\",
-          \"link\": \"https://github.com/adoptium/temurin21-binaries/releases/download/jdk-$short%2B7/$name\"}},
-       \"release_name\": \"jdk-$short+7\",
-       \"version\": {\"major\": 21, \"minor\": 0, \"security\": 13, \"patch\": $patch, \"build\": 7,
-         \"openjdk_version\": \"$short+7-LTS\"}},
-      {\"binary\": {\"image_type\": \"jre\", \"os\": \"linux\", \"architecture\": \"x64\", \"heap_size\": \"normal\"}}]"
+    local patch=$1 short=$2 name=$3 arch build sum
+    for arch in x64 aarch64; do
+        build=7 sum=$sum22
+        [[ $arch == x64 ]] || build=${4:-7} sum=$sum16 name=${name/_x64_/_aarch64_} name=${name/_7.tar/_$build.tar}
+        publish "api.adoptium.net/v3/assets/latest/21/hotspot?architecture=$arch&image_type=jdk&os=linux&vendor=eclipse" "[
+          {\"binary\": {\"image_type\": \"jdk\", \"os\": \"linux\", \"architecture\": \"$arch\", \"heap_size\": \"normal\",
+            \"package\": {\"name\": \"$name\", \"checksum\": \"$sum\",
+              \"link\": \"https://github.com/adoptium/temurin21-binaries/releases/download/jdk-$short%2B$build/$name\"}},
+           \"release_name\": \"jdk-$short+$build\",
+           \"version\": {\"major\": 21, \"minor\": 0, \"security\": 13, \"patch\": $patch, \"build\": $build,
+             \"openjdk_version\": \"$short+$build-LTS\"}},
+          {\"binary\": {\"image_type\": \"jre\", \"os\": \"linux\", \"architecture\": \"$arch\", \"heap_size\": \"normal\"}}]"
+    done
 }
 
 t_adoptium_latest_reads_a_temurin_line() {
-    echo "# adoptium_latest takes the JDK's JEP 322 version, checksum and recorded URL; a mismatch fails"
+    echo "# adoptium_latest takes each platform's JEP 322 version, checksum and recorded URL; a mismatch fails"
     setup_discovery java21
     publish_adoptium 1 21.0.13.1 OpenJDK21U-jdk_x64_linux_hotspot_21.0.13.1_7.tar.gz
     adoptium_latest 21 "$staging"
@@ -202,9 +209,19 @@ t_adoptium_latest_reads_a_temurin_line() {
     assert_eq "${discovered[linux-x64]}" "$sum22" checksum
     assert_eq "${discovered_url[linux-x64]}" \
         https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B7/OpenJDK21U-jdk_x64_linux_hotspot_21.0.13.1_7.tar.gz url
+    assert_eq "${discovered[linux-aarch64]}" "$sum16" 'aarch64 checksum'
+    assert_eq "${discovered_url[linux-aarch64]}" \
+        https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B7/OpenJDK21U-jdk_aarch64_linux_hotspot_21.0.13.1_7.tar.gz 'aarch64 url'
+    assert_eq "${discovered_checksum_url[linux-aarch64]}" \
+        'https://api.adoptium.net/v3/assets/latest/21/hotspot?architecture=aarch64&image_type=jdk&os=linux&vendor=eclipse' \
+        'aarch64 checksum source'
     publish_adoptium 0 21.0.13 OpenJDK21U-jdk_x64_linux_hotspot_21.0.13_7.tar.gz
     adoptium_latest 21 "$staging"
     assert_eq "$version" 21.0.13 'no patch part'
+    publish_adoptium 0 21.0.13 OpenJDK21U-jdk_x64_linux_hotspot_21.0.13_7.tar.gz 8
+    local error
+    error=$( (adoptium_latest 21 "$staging") 2>&1) && fail 'different builds accepted'
+    [[ $error == *'releases differ between platforms'* ]] || fail "unexpected error: $error"
     publish_adoptium 0 21.0.13 OpenJDK25U-jdk_x64_linux_hotspot_21.0.13_7.tar.gz
     ! (adoptium_latest 21 "$staging") 2> /dev/null || fail 'wrong package accepted'
     ! (adoptium_latest 25 "$staging") 2> /dev/null || fail 'other feature accepted'

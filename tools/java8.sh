@@ -4,6 +4,7 @@ description='Build and run applications targeting Java 8 with the Eclipse Temuri
 tags='jvm compiler'
 repo=adoptium/temurin8-binaries
 url=recorded
+platforms='linux-x64 linux-aarch64'
 root='*'
 detect=dirs
 version_prefix=8.0.
@@ -17,21 +18,27 @@ tool_validate() {
 }
 
 tool_latest() {
-    local staging=$1 semver package link build api='https://api.adoptium.net/v3/assets/latest/8/hotspot?architecture=x64&image_type=jdk&os=linux&vendor=eclipse'
-    _installer_download "$api" "$staging/release.json"
+    local staging=$1 platform semver package link checksum update build first=''
     _installer_require jq
-    read -r semver package link 'discovered[linux-x64]' < <(jq -r '[.[] | .binary as $b | select($b.image_type == "jdk" and $b.os == "linux"
-        and $b.architecture == "x64" and $b.heap_size == "normal")] | if length == 1 then .[0] else error("ambiguous") end
-        | "\(.version.semver) \(.binary.package.name) \(.binary.package.link) \(.binary.package.checksum)"' "$staging/release.json") || true
-    [[ ${semver:-} =~ ^(8\.0\.([0-9]+))\+([0-9]+)(\.[0-9]+)*(\.LTS)?$ ]] || _installer_fail 'Cannot identify Temurin Java 8 release.'
-    version=${BASH_REMATCH[1]}
-    printf -v build '%02d' "$((10#${BASH_REMATCH[3]}))"
-    [[ $package == "OpenJDK8U-jdk_x64_linux_hotspot_8u${version##*.}b$build.tar.gz" &&
-        $link == "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u${version##*.}-b$build/$package" &&
-        ${discovered[linux-x64]} =~ ^[0-9a-f]{64}$ ]] || _installer_fail 'Invalid Temurin release metadata.'
-    discovered_url[linux-x64]=$link
-    provenance_url=$api
-    provenance_peer="$staging/release.json.peer"
+    for platform in ${tool[platforms]}; do
+        adoptium_release 8 "$platform" "$staging"
+        read -r semver package link checksum < <(jq -r --arg arch "$adoptium_arch" '[.[] | .binary as $b
+            | select($b.image_type == "jdk" and $b.os == "linux" and $b.architecture == $arch and $b.heap_size == "normal")]
+            | if length == 1 then .[0] else error("ambiguous") end
+            | "\(.version.semver) \(.binary.package.name) \(.binary.package.link) \(.binary.package.checksum)"' "$adoptium_json") || true
+        [[ ${semver:-} =~ ^(8\.0\.([0-9]+))\+([0-9]+)(\.[0-9]+)*(\.LTS)?$ ]] || _installer_fail 'Cannot identify Temurin Java 8 release.'
+        version=${BASH_REMATCH[1]}
+        update=${BASH_REMATCH[2]}
+        printf -v build '%02d' "$((10#${BASH_REMATCH[3]}))"
+        [[ $package == "OpenJDK8U-jdk_${adoptium_arch}_linux_hotspot_8u${update}b$build.tar.gz" &&
+            $link == "https://github.com/adoptium/temurin8-binaries/releases/download/jdk8u$update-b$build/$package" &&
+            $checksum =~ ^[0-9a-f]{64}$ ]] || _installer_fail 'Invalid Temurin release metadata.'
+        [[ -z $first || $first == "$version+$build" ]] ||
+            _installer_fail "Temurin Java 8 releases differ between platforms: $first and $version+$build."
+        first=$version+$build
+        discovered[$platform]=$checksum
+        discovered_url[$platform]=$link
+    done
 }
 
 tool_license() {

@@ -5,6 +5,7 @@ tags='http load-testing'
 repo=nghttp2/nghttp2
 tag=v
 url='https://github.com/nghttp2/nghttp2/releases/download/v{version}/nghttp2-{version}.tar.gz'
+platforms='linux-x64 linux-aarch64'
 root='nghttp2-{version}'
 links=bin/h2load
 # Built from source: the package cannot be compared with the archive, only its version checked.

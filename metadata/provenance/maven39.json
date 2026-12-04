@@ -1,4 +1,67 @@
 {
+  "3.9.16/linux-aarch64": {
+    "archive": {
+      "url": "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.16/apache-maven-3.9.16-bin.tar.gz",
+      "effective_url": "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.16/apache-maven-3.9.16-bin.tar.gz",
+      "peer_ip": "104.18.19.12",
+      "tls": {
+        "subject": "CN=repo.maven.apache.org",
+        "issuer": "CN=YE1,O=Let's Encrypt,C=US",
+        "serial": "066f7880bbe69e9ebbb89cd4eeb82d975b35",
+        "not_before": "2026-11-27T20:14:02Z",
+        "not_after": "2027-02-25T20:14:01Z",
+        "sha256": "eb17c6d401ff19364b0354dc32cf192e14556e8a86d0dbb02433d99aa2e8b8e1",
+        "issuer_sha256": "a2372d06431e9716365eeed47ec020351497d182fcc038e457e58168a03cac07"
+      },
+      "headers": {
+        "content-length": [
+          "9278065"
+        ],
+        "etag": [
+          "\"d739269fc561aefc7d7ee1b508263579\""
+        ],
+        "last-modified": [
+          "Wed, 13 May 2026 21:39:03 GMT"
+        ],
+        "x-checksum-md5": [
+          "d739269fc561aefc7d7ee1b508263579"
+        ],
+        "x-checksum-sha1": [
+          "a55820cac786c44c329462c7b5591d0a663d53bb"
+        ]
+      }
+    },
+    "checksum_url": "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.16/apache-maven-3.9.16-bin.tar.gz.sha512",
+    "discovered_at": "2026-12-04T05:00:41Z",
+    "effective_url": "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.16/apache-maven-3.9.16-bin.tar.gz.sha512",
+    "headers": {
+      "content-length": [
+        "128"
+      ],
+      "etag": [
+        "\"4d4f9db5827c157a108d80c7233a9d84\""
+      ],
+      "last-modified": [
+        "Wed, 13 May 2026 21:39:05 GMT"
+      ],
+      "x-checksum-md5": [
+        "4d4f9db5827c157a108d80c7233a9d84"
+      ],
+      "x-checksum-sha1": [
+        "be0b5f280e299144fec2eef9a6c89a8934c1cc9c"
+      ]
+    },
+    "peer_ip": "104.18.18.12",
+    "tls": {
+      "subject": "CN=repo.maven.apache.org",
+      "issuer": "CN=YE1,O=Let's Encrypt,C=US",
+      "serial": "066f7880bbe69e9ebbb89cd4eeb82d975b35",
+      "not_before": "2026-11-27T20:14:02Z",
+      "not_after": "2027-02-25T20:14:01Z",
+      "sha256": "eb17c6d401ff19364b0354dc32cf192e14556e8a86d0dbb02433d99aa2e8b8e1",
+      "issuer_sha256": "a2372d06431e9716365eeed47ec020351497d182fcc038e457e58168a03cac07"
+    }
+  },
   "3.9.16/linux-x64": {
     "archive": {
       "url": "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.9.16/apache-maven-3.9.16-bin.tar.gz",

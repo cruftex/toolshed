@@ -128,6 +128,13 @@ requested_discovery_version() {
     printf '%s\n' "$version"
 }
 
+# For a tool_latest hook of a platform-independent download (the same URL on every platform): record CHECKSUM as the
+# publisher's digest of each platform's download.
+discovered_everywhere() {
+    local platform
+    for platform in ${tool[platforms]}; do discovered[$platform]=$1; done
+}
+
 # Find the latest release, verify and cache its downloads, and record checksums, license and provenance.
 discover_tool() {
     local name=$1 host platform url archive host_archive='' staging version checksum provenance_url provenance_peer
@@ -145,8 +152,9 @@ discover_tool() {
     [[ " ${platforms[*]} " == *" $host "* ]] || _installer_fail "$name discovery supports ${platforms[*]} only."
     _installer_require python3 jq sha256sum tar
     stage_directory staging
-    # A tool_latest hook may set the publisher's digest and download URL per platform; a URL set here is recorded.
-    declare -gA discovered=() discovered_url=()
+    # A tool_latest hook may set the publisher's digest and download URL per platform; a URL set here is recorded. It
+    # may also set a platform's own checksum source (discovered_checksum_url and _peer) for its provenance.
+    declare -gA discovered=() discovered_url=() discovered_checksum_url=() discovered_checksum_peer=()
     if has_hook tool_latest; then
         tool_latest "$staging"
     else
@@ -178,8 +186,8 @@ discover_tool() {
     record_tool_license "$name" "$version" "$host_archive"
     ! has_hook tool_after_discovery || tool_after_discovery "$version"
     for platform in "${platforms[@]}"; do
-        record_provenance "$name" "$version/$platform" "$provenance_url" "$provenance_peer" \
-            "${archive_url[$platform]}" "$staging/archive-$platform"
+        record_provenance "$name" "$version/$platform" "${discovered_checksum_url[$platform]:-$provenance_url}" \
+            "${discovered_checksum_peer[$platform]:-$provenance_peer}" "${archive_url[$platform]}" "$staging/archive-$platform"
     done
     printf '%s\n' "$version"
 }
@@ -229,32 +237,56 @@ backfill_provenance() {
     done
 }
 
-# tool_latest for a Temurin JDK line FEATURE (java21, java25): the newest Linux x64 JDK from Adoptium's API. Adoptium's
-# `semver` cannot hold a fourth part (25.0.5.1+2 is 25.0.5+100000002), so the version comes from the numeric fields
-# and must agree with `openjdk_version`, the release name, the package name and the download link. Archive names carry
-# a build number, so the download URL is recorded with the checksum (`discovered_url`).
+# Download Adoptium's answer for the latest Temurin FEATURE JDK on PLATFORM into STAGING, and record it as PLATFORM's
+# checksum source (`discovered_checksum_url`). Sets `adoptium_arch` (Adoptium's architecture name) and
+# `adoptium_json` (the downloaded answer).
+adoptium_release() {
+    local feature=$1 platform=$2 staging=$3 api
+    case $platform in
+        linux-x64) adoptium_arch=x64 ;;
+        linux-aarch64) adoptium_arch=aarch64 ;;
+        *) _installer_fail "No Temurin architecture for $platform." ;;
+    esac
+    api="https://api.adoptium.net/v3/assets/latest/$feature/hotspot?architecture=$adoptium_arch&image_type=jdk&os=linux&vendor=eclipse"
+    adoptium_json="$staging/release-$adoptium_arch.json"
+    _installer_download "$api" "$adoptium_json"
+    discovered_checksum_url[$platform]=$api
+    discovered_checksum_peer[$platform]="$adoptium_json.peer"
+    provenance_url=${provenance_url:-$api}
+    provenance_peer=${provenance_peer:-$adoptium_json.peer}
+}
+
+# tool_latest for a Temurin JDK line FEATURE (java21, java25): the newest Linux JDK of each platform from Adoptium's
+# API, one query per architecture; all platforms must agree on the release. Adoptium's `semver` cannot hold a fourth
+# part (25.0.5.1+2 is 25.0.5+100000002), so the version comes from the numeric fields and must agree with
+# `openjdk_version`, the release name, the package name and the download link. Archive names carry a build number, so
+# the download URL is recorded with the checksum (`discovered_url`).
 adoptium_latest() {
-    local feature=$1 staging=$2 major minor security patch build openjdk release package link short
-    local api="https://api.adoptium.net/v3/assets/latest/$feature/hotspot?architecture=x64&image_type=jdk&os=linux&vendor=eclipse"
-    _installer_download "$api" "$staging/release.json"
+    local feature=$1 staging=$2 platform major minor security patch build openjdk release package link short checksum
+    local first=''
     _installer_require jq
-    read -r major minor security patch build openjdk release package link 'discovered[linux-x64]' < <(jq -r '
-        [.[] | .binary as $b | select($b.image_type == "jdk" and $b.os == "linux" and $b.architecture == "x64"
-        and $b.heap_size == "normal")] | if length == 1 then .[0] else error("ambiguous") end
-        | [.version.major, .version.minor, .version.security, (.version.patch // 0), .version.build,
-           .version.openjdk_version, .release_name, .binary.package.name, .binary.package.link, .binary.package.checksum]
-        | map(tostring) | join(" ")' "$staging/release.json") || true
-    [[ ${major:-} == "$feature" && ${minor:-} =~ ^[0-9]+$ && ${security:-} =~ ^[0-9]+$ && ${patch:-} =~ ^[0-9]+$ &&
-        ${build:-} =~ ^[0-9]+$ ]] || _installer_fail "Cannot identify Temurin Java $feature release."
-    short=$(jdk_display_version "$major.$minor.$security.$patch")
-    version=$(jdk_recorded_version "$short")
-    [[ ($openjdk == "$short+$build" || $openjdk == "$short+$build-"*) && $release == "jdk-$short+$build" &&
-        $package == "OpenJDK${feature}U-jdk_x64_linux_hotspot_${short}_$build.tar.gz" &&
-        $link == "https://github.com/adoptium/temurin$feature-binaries/releases/download/jdk-$short%2B$build/$package" &&
-        ${discovered[linux-x64]} =~ ^[0-9a-f]{64}$ ]] || _installer_fail 'Invalid Temurin release metadata.'
-    discovered_url[linux-x64]=$link
-    provenance_url=$api
-    provenance_peer="$staging/release.json.peer"
+    for platform in ${tool[platforms]}; do
+        adoptium_release "$feature" "$platform" "$staging"
+        read -r major minor security patch build openjdk release package link checksum < <(jq -r --arg arch "$adoptium_arch" '
+            [.[] | .binary as $b | select($b.image_type == "jdk" and $b.os == "linux" and $b.architecture == $arch
+            and $b.heap_size == "normal")] | if length == 1 then .[0] else error("ambiguous") end
+            | [.version.major, .version.minor, .version.security, (.version.patch // 0), .version.build,
+               .version.openjdk_version, .release_name, .binary.package.name, .binary.package.link, .binary.package.checksum]
+            | map(tostring) | join(" ")' "$adoptium_json") || true
+        [[ ${major:-} == "$feature" && ${minor:-} =~ ^[0-9]+$ && ${security:-} =~ ^[0-9]+$ && ${patch:-} =~ ^[0-9]+$ &&
+            ${build:-} =~ ^[0-9]+$ ]] || _installer_fail "Cannot identify Temurin Java $feature release."
+        short=$(jdk_display_version "$major.$minor.$security.$patch")
+        version=$(jdk_recorded_version "$short")
+        [[ ($openjdk == "$short+$build" || $openjdk == "$short+$build-"*) && $release == "jdk-$short+$build" &&
+            $package == "OpenJDK${feature}U-jdk_${adoptium_arch}_linux_hotspot_${short}_$build.tar.gz" &&
+            $link == "https://github.com/adoptium/temurin$feature-binaries/releases/download/jdk-$short%2B$build/$package" &&
+            $checksum =~ ^[0-9a-f]{64}$ ]] || _installer_fail 'Invalid Temurin release metadata.'
+        [[ -z $first || $first == "$release" ]] ||
+            _installer_fail "Temurin Java $feature releases differ between platforms: $first and $release."
+        first=$release
+        discovered[$platform]=$checksum
+        discovered_url[$platform]=$link
+    done
 }
 
 # tool_license for a Temurin JDK line FEATURE: write java.base's license from the verified ARCHIVE to OUTPUT.
@@ -295,7 +327,7 @@ maven_latest() {
     actual=$(sha512sum < "$staging/archive")
     [[ ${actual%% *} == "$published" ]] || _installer_fail 'Apache SHA-512 verification failed.'
     actual=$(sha256sum < "$staging/archive")
-    discovered[linux-x64]=${actual%% *}
+    discovered_everywhere "${actual%% *}"
     provenance_url="$url.sha512"
     provenance_peer="$staging/checksum.peer"
 }

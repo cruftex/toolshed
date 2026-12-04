@@ -2,8 +2,10 @@ kind=opt
 category='Languages and runtimes'
 description='Run server-side JavaScript and command-line tools with the Node.js 22 LTS line.'
 tags='javascript runtime'
-url='https://nodejs.org/dist/v{version}/node-v{version}-linux-x64.tar.gz'
-root='node-v{version}-linux-x64'
+url='https://nodejs.org/dist/v{version}/node-v{version}-{platform}.tar.gz'
+platforms='linux-x64 linux-aarch64'
+platform_names='linux-aarch64=linux-arm64'
+root='node-v{version}-{platform}'
 version_prefix=22.
 discover_version=yes
 links=bin/node=node22
