@@ -33,6 +33,22 @@
     "checksum_url": "https://downloads.claude.ai/claude-code-releases/2.1.336/manifest.json",
     "discovered_at": "2026-12-04T01:06:52Z",
     "effective_url": "https://downloads.claude.ai/claude-code-releases/2.1.336/manifest.json",
+    "headers": {
+      "x-goog-hash": [
+        "crc32c=6GgrLQ==",
+        "md5=BYn6A9JtvLbHUJLbzpIeyg=="
+      ],
+      "content-length": [
+        "2101"
+      ],
+      "last-modified": [
+        "Thu, 03 Dec 2026 17:59:05 GMT"
+      ],
+      "etag": [
+        "\"0589fa03d26dbcb6c75092dbce921eca\""
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:56:42Z",
     "peer_ip": "35.190.46.17",
     "tls": {
       "subject": "CN=downloads.claude.ai",
@@ -78,6 +94,22 @@
     "checksum_url": "https://downloads.claude.ai/claude-code-releases/2.1.336/manifest.json",
     "discovered_at": "2026-12-04T01:06:52Z",
     "effective_url": "https://downloads.claude.ai/claude-code-releases/2.1.336/manifest.json",
+    "headers": {
+      "x-goog-hash": [
+        "crc32c=6GgrLQ==",
+        "md5=BYn6A9JtvLbHUJLbzpIeyg=="
+      ],
+      "content-length": [
+        "2101"
+      ],
+      "last-modified": [
+        "Thu, 03 Dec 2026 17:59:05 GMT"
+      ],
+      "etag": [
+        "\"0589fa03d26dbcb6c75092dbce921eca\""
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:56:42Z",
     "peer_ip": "35.190.46.17",
     "tls": {
       "subject": "CN=downloads.claude.ai",
