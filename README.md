@@ -31,6 +31,83 @@ without root.
 - **Release lines side by side.** For example Node.js 16, 22 and 24, with one of them providing `node`.
 - **Small.** Bash and standard utilities; no daemon, no package database.
 
+## Alternatives
+
+Toolshed is not a distribution: it builds and repackages nothing. It records the publisher's own releases (version,
+download URL, SHA-256 and provenance) and installs exactly those. That keeps it current: the daily discovery
+workflow records new releases within a day, Claude Code included, and you still decide when to take them (pins,
+`--delay-days`, `--as-of`; see [Default versions and install records](#default-versions-and-install-records)).
+Distributions rebuild and curate, which takes days to months and often leaves fast-moving tools out or outdated.
+Version managers and direct downloads fetch the publisher's releases too, but usually resolve versions and
+checksums at install time instead of from a reviewed record in Git.
+
+**Distributions** build and curate packages:
+
+| | New releases | Downloads | Verification | One SHA-256 verifies all | Docker builds | Offline | Root | Per-project versions |
+|---|---|---|---|---|---|---|---|---|
+| **Toolshed** | Recorded within a day; taken when you update, optionally after a delay | Publisher's originals | Recorded in Git with provenance; checked before unpacking or running | Yes: pin the release's SHA-256 (`ADD --checksum`); it carries every tool's checksum, and releases build reproducibly from their commit | One verified `ADD` and `RUN toolshed install tool@version …`; cache mount; unrecorded versions fail the build | Yes, from the verified cache | No (system-wide when run as root) | No; release lines side by side, `profile.d` scripts |
+| **Distro packages** (apt, dnf) | After packaging; often months, many tools missing | Rebuilt by the distribution | Signed repositories | Via the distribution's signing keys | `apt-get install`; easy, but versions lag | With a local mirror | Yes | No |
+| **Homebrew** | Usually days | Rebuilt bottles | Checksums in formulae; usually latest only | No; formulae fetched at install time | Heavy; not meant for images | Limited; updates itself by default | Not after setup (default Linux prefix needs it once) | No |
+| **Nix, Devbox** | After a nixpkgs update; days to weeks | Built or patched by Nix; binary cache | Fully pinned derivations | Yes, via a pinned nixpkgs revision (`flake.lock`) | Needs Nix in the image, or Nix-built images | Yes, with a populated store | Multi-user setup needs it | Yes |
+
+**Version managers** fetch publisher releases, resolving versions at install time:
+
+| | New releases | Downloads | Verification | One SHA-256 verifies all | Docker builds | Offline | Root | Per-project versions |
+|---|---|---|---|---|---|---|---|---|
+| **Toolshed** | Recorded within a day; taken when you update, optionally after a delay | Publisher's originals | Recorded in Git with provenance; checked before unpacking or running | Yes: pin the release's SHA-256 (`ADD --checksum`); it carries every tool's checksum, and releases build reproducibly from their commit | One verified `ADD` and `RUN toolshed install tool@version …`; cache mount; unrecorded versions fail the build | Yes, from the verified cache | No (system-wide when run as root) | No; release lines side by side, `profile.d` scripts |
+| **SDKMAN!** | When the vendor publishes to SDKMAN | Vendor downloads through SDKMAN's broker | Checksums where its API provides them | No | Installed by `curl \| bash`; needs shell init in the image | Installed versions only (`sdk offline`) | No; edits the shell profile | Yes (`.sdkmanrc`) |
+| **asdf** | Immediately, as latest at install time | Publisher's, through plugin scripts | Depends on each plugin; many don't verify | No | Plugins and shims in the image | No | No | Yes (`.tool-versions`) |
+| **mise** | Immediately, as latest at install time | Mostly publisher's | Depends on the backend; the aqua backend and the lockfile verify | Per project, with a lockfile | Single binary; shims or `mise exec` | Partly, with lockfile and cache | No | Yes |
+| **aqua** | After its registry is updated | Publisher's originals | Registry, checksum file per project, Cosign and SLSA checks | Per project, through its checksum file | Works; configuration and checksum file per image | Partly, with its cache | No | Yes |
+
+**Direct downloads** install one tool at a time:
+
+| | New releases | Downloads | Verification | One SHA-256 verifies all | Docker builds | Offline | Root | Per-project versions |
+|---|---|---|---|---|---|---|---|---|
+| **Toolshed** | Recorded within a day; taken when you update, optionally after a delay | Publisher's originals | Recorded in Git with provenance; checked before unpacking or running | Yes: pin the release's SHA-256 (`ADD --checksum`); it carries every tool's checksum, and releases build reproducibly from their commit | One verified `ADD` and `RUN toolshed install tool@version …`; cache mount; unrecorded versions fail the build | Yes, from the verified cache | No (system-wide when run as root) | No; release lines side by side, `profile.d` scripts |
+| **`curl … \| sh`** install scripts | Immediately, latest | Publisher's, chosen by the script | None | No | One line per tool; unverified, runs remote code | No | Often | No |
+| **eget, ubi** | Immediately, latest by default | Publisher's GitHub release assets | Optional, per call | No; one hash per tool, maintained by hand | One line per tool | No | No | No |
+| **Hand-written `curl` and `sha256sum`** | When you edit the Dockerfile | Publisher's | Yes, per tool | No; one hash per tool and platform | Several lines per tool, each with its own URL scheme | No | Depends | No |
+
+In a Dockerfile (full example in [In Docker image builds](#in-docker-image-builds)):
+
+```dockerfile
+RUN curl -fsSL https://claude.ai/install.sh | bash          # before: unverified, whatever is latest
+RUN /opt/toolshed/bin/toolshed install claude kubectl helm   # after: the release's recorded, verified versions
+```
+
+**Content and coverage:**
+
+| | Catalog | Focus | AI coding assistants (Claude Code, Codex) | Kubernetes tools | JVM (JDKs, Maven, Gradle) | Platforms |
+|---|---|---|---|---|---|---|
+| **Toolshed** | About 45 tools ([Available tools](#available-tools)) | Developer and CI tools: AI assistants, Kubernetes, JVM, Node.js, Go, supply chain | Both, recorded within a day of release | Focused: 10 tools for clusters and operator development ([list](#kubernetes-development-and-operations): kubectl, Helm, kind, kustomize, clusterctl, kubebuilder, controller-gen, setup-envtest …); no k9s, Argo CD or Flux yet | Temurin 8, 21, 25; Oracle JDK 25; Maven 3.9, 3.10; mvnd; Gradle | Linux x86_64 with glibc for most; some arm64 and macOS |
+| **Distro packages** | Tens of thousands | The whole operating system | No | Few, often outdated; kubectl usually from the upstream repository | One or two OpenJDK versions, the distribution's Maven and Gradle | Each distribution's |
+| **Homebrew** | Thousands of formulae | General CLI tools and libraries, macOS first | Casks, macOS only | Broad: hundreds of formulae, including k9s, kubectx, stern, krew, Flux | Several OpenJDKs, Maven, Gradle | macOS, Linux |
+| **Nix** | The largest (nixpkgs) | Everything; reproducible environments | Claude Code not in nixpkgs (proprietary); community flakes download the publisher's binary, verified only as far as each flake pins it | Broad: hundreds of packages, similar to Homebrew | Many JDKs | Linux, macOS |
+| **SDKMAN!** | Dozens of candidates | The JVM ecosystem | No | None | Many vendors and versions; Kotlin, Scala, GraalVM … | Linux, macOS, WSL |
+| **asdf, mise** | Hundreds of plugins (mise also uses the aqua registry) | Language runtimes per project | Through community plugins or mise's npm backend | Broad, through community plugins or the aqua registry | Through plugins | Linux, macOS |
+| **aqua** | Thousands of registry entries | CLI tools from GitHub releases | Codex; Claude Code is not published as GitHub release assets | Broad: most Kubernetes CLIs published as GitHub releases | Little | Linux, macOS, Windows |
+| **eget, ubi, `curl \| sh`** | Anything with a release asset or install script | Single tools | Yes, through the publishers' own install scripts, unpinned | Any with a release asset or install script, one at a time, unpinned | By hand | Any |
+
+Proprietary tools such as Claude Code and Oracle JDK cannot be redistributed, so a distribution can at best ship a
+downloader for them, which then has to verify the publisher's download itself. Toolshed is that downloader for every
+tool: each download is checked against the SHA-256 recorded in Git before it is unpacked or run.
+
+When something else fits better:
+
+- Tool versions switched per project directory: mise, asdf or aqua.
+- Many JVM SDKs and vendors (Kotlin, Scala, GraalVM, Zulu, Corretto …) switched per shell: SDKMAN!. Toolshed covers
+  Temurin, Oracle JDK, Maven, mvnd and Gradle, verified like every other tool, with `profile.d/java*.sh` for
+  per-shell selection (see [Activation](#activation)).
+- A very large catalog, or a macOS-first workflow: Homebrew or Nix.
+- Bit-for-bit reproducible builds of whole environments: Nix.
+
+Toolshed fits when a team wants current publisher releases (Claude Code, Codex, kubectl …) without waiting for a
+distribution, a verified replacement for `curl … | sh` in Dockerfiles and CI, the same versions everywhere, offline
+builds, and every download traceable to its publisher in Git history.
+
+The comparison describes typical setups as of December 2026; most of these tools can be configured more strictly.
+
 ## Usage
 
 Toolshed runs from a Git checkout, from a release tarball, or inside a Docker image build. Every way installs the

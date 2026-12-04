@@ -16,3 +16,21 @@ Later:
   platform.
 - An `ubuntu-24.04-arm` CI job that installs every arm64-recorded tool and runs `toolshed version --verify`;
   discovery on x86_64 verifies arm64 files by checksum but never runs them.
+
+## Kubernetes tools
+
+The README comparison lists these as covered by Homebrew, Nix and aqua but not by Toolshed. All publish GitHub
+release binaries or archives, so most fit a descriptor-only `kind=bin` tool; check each publisher's checksums and
+signatures during discovery.
+
+- [ ] k9s: terminal UI for clusters
+- [ ] kubectx, kubens: switch context and namespace
+- [ ] stern: tail logs of several pods
+- [ ] krew: kubectl plugin manager
+- [ ] argocd: Argo CD CLI
+- [ ] flux: Flux CD CLI
+- [ ] istioctl: Istio CLI
+- [ ] cilium: Cilium CLI
+- [ ] kubeseal: Sealed Secrets CLI
+- [ ] kyverno: Kyverno policy CLI
+- [ ] kube-linter, kubescape: manifest and cluster checks
