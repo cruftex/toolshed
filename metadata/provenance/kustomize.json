@@ -35,6 +35,18 @@
     "checksum_url": "https://api.github.com/repos/kubernetes-sigs/kustomize/releases/latest",
     "discovered_at": "2026-11-16T11:48:08Z",
     "effective_url": "https://api.github.com/repos/kubernetes-sigs/kustomize/releases/latest",
+    "headers": {
+      "content-length": [
+        "20636"
+      ],
+      "etag": [
+        "\"b33a6ffe50cfa185c6715fd1c3677a42f124e38412ea6ebea03d3e766e681ae8\""
+      ],
+      "last-modified": [
+        "Thu, 08 Oct 2026 11:49:11 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:56:13Z",
     "peer_ip": "20.29.134.17"
   }
 }
