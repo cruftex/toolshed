@@ -32,6 +32,18 @@
     "checksum_url": "https://api.github.com/repos/kubernetes-sigs/controller-tools/releases/latest",
     "discovered_at": "2026-11-16T11:47:52Z",
     "effective_url": "https://api.github.com/repos/kubernetes-sigs/controller-tools/releases/latest",
+    "headers": {
+      "content-length": [
+        "20202"
+      ],
+      "etag": [
+        "\"6744f5b7693030282683c7def43f42f83fc31e6dfa9a9ac379668dca1e0bb688\""
+      ],
+      "last-modified": [
+        "Thu, 15 Oct 2026 16:50:15 GMT"
+      ]
+    },
+    "headers_observed_at": "2026-12-04T03:56:18Z",
     "peer_ip": "20.29.134.17"
   }
 }
