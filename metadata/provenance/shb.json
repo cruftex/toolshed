@@ -1,4 +1,118 @@
 {
+  "0.7.0/linux-aarch64": {
+    "archive": {
+      "url": "https://github.com/hatoo/shb/releases/download/v0.7.0/shb-linux-arm64",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/1349368369/b9b0f52c-1ebb-49a0-bf98-cad7e43aae42",
+      "peer_ip": "185.199.110.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Sat, 05 Dec 2026 06:34:56 GMT"
+        ],
+        "etag": [
+          "\"0x8DF5299E0A30D75\""
+        ],
+        "x-ms-creation-time": [
+          "Sat, 05 Dec 2026 06:34:56 GMT"
+        ],
+        "x-ms-blob-content-md5": [
+          "DwF8ForBksyJ19ES+0W3dw=="
+        ],
+        "content-length": [
+          "2243168"
+        ]
+      }
+    },
+    "checksum_url": "https://api.github.com/repos/hatoo/shb/releases/latest",
+    "discovered_at": "2026-12-05T12:34:40Z",
+    "effective_url": "https://api.github.com/repos/hatoo/shb/releases/latest",
+    "headers": {
+      "content-length": [
+        "16060"
+      ],
+      "etag": [
+        "\"23647600b3630eb93b532f3e8f4e07dfad2fd9f50fff7f78c23943d0b286a1e3\""
+      ],
+      "last-modified": [
+        "Sat, 05 Dec 2026 06:34:56 GMT"
+      ]
+    },
+    "peer_ip": "20.29.134.17",
+    "tls": {
+      "subject": "CN=*.github.com",
+      "issuer": "CN=Sectigo Public Server Authentication CA DV E36,O=Sectigo Limited,C=GB",
+      "serial": "73105b5e1c8d47dcc513d992659061e1",
+      "not_before": "2026-10-28T00:00:00Z",
+      "not_after": "2027-01-25T23:59:59Z",
+      "sha256": "30988ded7e78994b5c3fc151977c0205cb15ee1eb247639751c5334f2b630e32",
+      "issuer_sha256": "873f0ba80e3ac222656dfd04158cc15c2927d42d5d05f01dee4a47eb43a916df"
+    }
+  },
+  "0.7.0/linux-x64": {
+    "archive": {
+      "url": "https://github.com/hatoo/shb/releases/download/v0.7.0/shb-linux-amd64",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/1349368369/e5100c0e-25d9-4e25-8dbc-ed3777d1471d",
+      "peer_ip": "185.199.111.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR1,O=Let's Encrypt,C=US",
+        "serial": "06a65e5d3279ba564a4de74eb5d64478dbb8",
+        "not_before": "2026-09-30T23:44:46Z",
+        "not_after": "2026-12-29T23:44:45Z",
+        "sha256": "f2f9a159ce50a0a168b3eaeaf2fced5addd49ba38e2bf63248f057a139fc7856",
+        "issuer_sha256": "13949634d99cd6fd6aa80bc034fefacceb1969feef986586713ecdbb05758d3f"
+      },
+      "headers": {
+        "last-modified": [
+          "Sat, 05 Dec 2026 06:30:29 GMT"
+        ],
+        "etag": [
+          "\"0x8DF529941648819\""
+        ],
+        "x-ms-creation-time": [
+          "Sat, 05 Dec 2026 06:30:29 GMT"
+        ],
+        "x-ms-blob-content-md5": [
+          "zqGjbJh9aIu1keYTOTM33g=="
+        ],
+        "content-length": [
+          "2722992"
+        ]
+      }
+    },
+    "checksum_url": "https://api.github.com/repos/hatoo/shb/releases/latest",
+    "discovered_at": "2026-12-05T12:34:40Z",
+    "effective_url": "https://api.github.com/repos/hatoo/shb/releases/latest",
+    "headers": {
+      "content-length": [
+        "16060"
+      ],
+      "etag": [
+        "\"23647600b3630eb93b532f3e8f4e07dfad2fd9f50fff7f78c23943d0b286a1e3\""
+      ],
+      "last-modified": [
+        "Sat, 05 Dec 2026 06:34:56 GMT"
+      ]
+    },
+    "peer_ip": "20.29.134.17",
+    "tls": {
+      "subject": "CN=*.github.com",
+      "issuer": "CN=Sectigo Public Server Authentication CA DV E36,O=Sectigo Limited,C=GB",
+      "serial": "73105b5e1c8d47dcc513d992659061e1",
+      "not_before": "2026-10-28T00:00:00Z",
+      "not_after": "2027-01-25T23:59:59Z",
+      "sha256": "30988ded7e78994b5c3fc151977c0205cb15ee1eb247639751c5334f2b630e32",
+      "issuer_sha256": "873f0ba80e3ac222656dfd04158cc15c2927d42d5d05f01dee4a47eb43a916df"
+    }
+  },
   "0.6.0/linux-aarch64": {
     "archive": {
       "url": "https://github.com/hatoo/shb/releases/download/v0.6.0/shb-linux-arm64",
