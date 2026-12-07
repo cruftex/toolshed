@@ -1,4 +1,106 @@
 {
+  "4.3.3/linux-aarch64": {
+    "archive": {
+      "url": "https://get.helm.sh/helm-v4.3.3-linux-arm64.tar.gz",
+      "effective_url": "https://get.helm.sh/helm-v4.3.3-linux-arm64.tar.gz",
+      "peer_ip": "150.171.110.195",
+      "tls": {
+        "subject": "CN=get.helm.sh",
+        "issuer": "CN=GeoTrust TLS RSA CA G1,OU=www.digicert.com,O=DigiCert Inc,C=US",
+        "serial": "0a5dcedf6e5eee7ace4550fba169ad5e",
+        "not_before": "2026-10-30T00:00:00Z",
+        "not_after": "2027-04-30T23:59:59Z",
+        "sha256": "53acda9e3c4a6e246bca3346e5c88f29de73529a73addcbf7afe2e88d61f47a6",
+        "issuer_sha256": "c06e307f7cfc1d32fa72a4c033c87b90019af216f0775d64978a2eca6c8a230e"
+      },
+      "headers": {
+        "content-length": [
+          "17923148"
+        ],
+        "last-modified": [
+          "Sun, 06 Dec 2026 22:15:53 GMT"
+        ],
+        "etag": [
+          "0x8DF53E67E0BBFC5"
+        ]
+      }
+    },
+    "checksum_url": "https://get.helm.sh/helm-v4.3.3-linux-arm64.tar.gz.sha256sum",
+    "discovered_at": "2026-12-07T14:09:29Z",
+    "effective_url": "https://get.helm.sh/helm-v4.3.3-linux-arm64.tar.gz.sha256sum",
+    "headers": {
+      "content-length": [
+        "97"
+      ],
+      "last-modified": [
+        "Sun, 06 Dec 2026 22:15:48 GMT"
+      ],
+      "etag": [
+        "0x8DF53E67AF1211D"
+      ]
+    },
+    "peer_ip": "150.171.110.195",
+    "tls": {
+      "subject": "CN=get.helm.sh",
+      "issuer": "CN=GeoTrust TLS RSA CA G1,OU=www.digicert.com,O=DigiCert Inc,C=US",
+      "serial": "0a5dcedf6e5eee7ace4550fba169ad5e",
+      "not_before": "2026-10-30T00:00:00Z",
+      "not_after": "2027-04-30T23:59:59Z",
+      "sha256": "53acda9e3c4a6e246bca3346e5c88f29de73529a73addcbf7afe2e88d61f47a6",
+      "issuer_sha256": "c06e307f7cfc1d32fa72a4c033c87b90019af216f0775d64978a2eca6c8a230e"
+    }
+  },
+  "4.3.3/linux-x64": {
+    "archive": {
+      "url": "https://get.helm.sh/helm-v4.3.3-linux-amd64.tar.gz",
+      "effective_url": "https://get.helm.sh/helm-v4.3.3-linux-amd64.tar.gz",
+      "peer_ip": "150.171.110.195",
+      "tls": {
+        "subject": "CN=get.helm.sh",
+        "issuer": "CN=GeoTrust TLS RSA CA G1,OU=www.digicert.com,O=DigiCert Inc,C=US",
+        "serial": "0a5dcedf6e5eee7ace4550fba169ad5e",
+        "not_before": "2026-10-30T00:00:00Z",
+        "not_after": "2027-04-30T23:59:59Z",
+        "sha256": "53acda9e3c4a6e246bca3346e5c88f29de73529a73addcbf7afe2e88d61f47a6",
+        "issuer_sha256": "c06e307f7cfc1d32fa72a4c033c87b90019af216f0775d64978a2eca6c8a230e"
+      },
+      "headers": {
+        "content-length": [
+          "20379432"
+        ],
+        "last-modified": [
+          "Sun, 06 Dec 2026 22:15:58 GMT"
+        ],
+        "etag": [
+          "0x8DF53E6811D6B2C"
+        ]
+      }
+    },
+    "checksum_url": "https://get.helm.sh/helm-v4.3.3-linux-arm64.tar.gz.sha256sum",
+    "discovered_at": "2026-12-07T14:09:29Z",
+    "effective_url": "https://get.helm.sh/helm-v4.3.3-linux-arm64.tar.gz.sha256sum",
+    "headers": {
+      "content-length": [
+        "97"
+      ],
+      "last-modified": [
+        "Sun, 06 Dec 2026 22:15:48 GMT"
+      ],
+      "etag": [
+        "0x8DF53E67AF1211D"
+      ]
+    },
+    "peer_ip": "150.171.110.195",
+    "tls": {
+      "subject": "CN=get.helm.sh",
+      "issuer": "CN=GeoTrust TLS RSA CA G1,OU=www.digicert.com,O=DigiCert Inc,C=US",
+      "serial": "0a5dcedf6e5eee7ace4550fba169ad5e",
+      "not_before": "2026-10-30T00:00:00Z",
+      "not_after": "2027-04-30T23:59:59Z",
+      "sha256": "53acda9e3c4a6e246bca3346e5c88f29de73529a73addcbf7afe2e88d61f47a6",
+      "issuer_sha256": "c06e307f7cfc1d32fa72a4c033c87b90019af216f0775d64978a2eca6c8a230e"
+    }
+  },
   "4.3.2/linux-aarch64": {
     "archive": {
       "url": "https://get.helm.sh/helm-v4.3.2-linux-arm64.tar.gz",
