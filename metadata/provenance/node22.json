@@ -1,4 +1,106 @@
 {
+  "22.24.0/linux-aarch64": {
+    "archive": {
+      "url": "https://nodejs.org/dist/v22.24.0/node-v22.24.0-linux-arm64.tar.gz",
+      "effective_url": "https://nodejs.org/dist/v22.24.0/node-v22.24.0-linux-arm64.tar.gz",
+      "peer_ip": "104.16.213.131",
+      "tls": {
+        "subject": "CN=nodejs.org",
+        "issuer": "CN=WE1,O=Google Trust Services,C=US",
+        "serial": "edce58ace15095b50e8dc34cf5d39d33",
+        "not_before": "2026-12-08T15:05:27Z",
+        "not_after": "2027-03-08T16:04:51Z",
+        "sha256": "5c2bfb50052f8878ea717772f6bdaac5ade9f681a06201c1cac55b406a724586",
+        "issuer_sha256": "1dfc1605fbad358d8bc844f76d15203fac9ca5c1a79fd4857ffaf2864fbebf96"
+      },
+      "headers": {
+        "content-length": [
+          "56725471"
+        ],
+        "etag": [
+          "\"35a806d81179241b6146e4f533393310\""
+        ],
+        "last-modified": [
+          "Wed, 09 Dec 2026 00:04:59 GMT"
+        ]
+      }
+    },
+    "checksum_url": "https://nodejs.org/dist/v22.24.0/SHASUMS256.txt",
+    "discovered_at": "2026-12-09T15:26:45Z",
+    "effective_url": "https://nodejs.org/dist/v22.24.0/SHASUMS256.txt",
+    "headers": {
+      "content-length": [
+        "3981"
+      ],
+      "etag": [
+        "\"fad4d7695ff8690746c5ffa8c50cda25\""
+      ],
+      "last-modified": [
+        "Wed, 09 Dec 2026 08:22:25 GMT"
+      ]
+    },
+    "peer_ip": "104.16.212.131",
+    "tls": {
+      "subject": "CN=nodejs.org",
+      "issuer": "CN=WE1,O=Google Trust Services,C=US",
+      "serial": "edce58ace15095b50e8dc34cf5d39d33",
+      "not_before": "2026-12-08T15:05:27Z",
+      "not_after": "2027-03-08T16:04:51Z",
+      "sha256": "5c2bfb50052f8878ea717772f6bdaac5ade9f681a06201c1cac55b406a724586",
+      "issuer_sha256": "1dfc1605fbad358d8bc844f76d15203fac9ca5c1a79fd4857ffaf2864fbebf96"
+    }
+  },
+  "22.24.0/linux-x64": {
+    "archive": {
+      "url": "https://nodejs.org/dist/v22.24.0/node-v22.24.0-linux-x64.tar.gz",
+      "effective_url": "https://nodejs.org/dist/v22.24.0/node-v22.24.0-linux-x64.tar.gz",
+      "peer_ip": "104.16.212.131",
+      "tls": {
+        "subject": "CN=nodejs.org",
+        "issuer": "CN=WE1,O=Google Trust Services,C=US",
+        "serial": "edce58ace15095b50e8dc34cf5d39d33",
+        "not_before": "2026-12-08T15:05:27Z",
+        "not_after": "2027-03-08T16:04:51Z",
+        "sha256": "5c2bfb50052f8878ea717772f6bdaac5ade9f681a06201c1cac55b406a724586",
+        "issuer_sha256": "1dfc1605fbad358d8bc844f76d15203fac9ca5c1a79fd4857ffaf2864fbebf96"
+      },
+      "headers": {
+        "content-length": [
+          "56917695"
+        ],
+        "etag": [
+          "\"70dbf0c1945e8a473972e3a00d5e141c\""
+        ],
+        "last-modified": [
+          "Wed, 09 Dec 2026 00:05:56 GMT"
+        ]
+      }
+    },
+    "checksum_url": "https://nodejs.org/dist/v22.24.0/SHASUMS256.txt",
+    "discovered_at": "2026-12-09T15:26:45Z",
+    "effective_url": "https://nodejs.org/dist/v22.24.0/SHASUMS256.txt",
+    "headers": {
+      "content-length": [
+        "3981"
+      ],
+      "etag": [
+        "\"fad4d7695ff8690746c5ffa8c50cda25\""
+      ],
+      "last-modified": [
+        "Wed, 09 Dec 2026 08:22:25 GMT"
+      ]
+    },
+    "peer_ip": "104.16.212.131",
+    "tls": {
+      "subject": "CN=nodejs.org",
+      "issuer": "CN=WE1,O=Google Trust Services,C=US",
+      "serial": "edce58ace15095b50e8dc34cf5d39d33",
+      "not_before": "2026-12-08T15:05:27Z",
+      "not_after": "2027-03-08T16:04:51Z",
+      "sha256": "5c2bfb50052f8878ea717772f6bdaac5ade9f681a06201c1cac55b406a724586",
+      "issuer_sha256": "1dfc1605fbad358d8bc844f76d15203fac9ca5c1a79fd4857ffaf2864fbebf96"
+    }
+  },
   "22.23.5/linux-aarch64": {
     "archive": {
       "url": "https://nodejs.org/dist/v22.23.5/node-v22.23.5-linux-arm64.tar.gz",
