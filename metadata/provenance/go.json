@@ -1,4 +1,94 @@
 {
+  "1.27.5/linux-aarch64": {
+    "archive": {
+      "url": "https://go.dev/dl/go1.27.5.linux-arm64.tar.gz",
+      "effective_url": "https://dl.google.com/go/go1.27.5.linux-arm64.tar.gz",
+      "peer_ip": "192.178.142.91",
+      "tls": {
+        "subject": "CN=*.google.com",
+        "issuer": "CN=WE2,O=Google Trust Services,C=US",
+        "serial": "53101251087ffc4309f27d0b33c202aa",
+        "not_before": "2026-11-03T08:26:50Z",
+        "not_after": "2027-01-26T08:26:49Z",
+        "sha256": "2b1e9fec6eadf7a870af643f924fbb952f8cc675a93f33926c5e9b392ec574f2",
+        "issuer_sha256": "9c3f2fd11c57d7c649ad5a0932c0f0d29756f6a0a1c74c43e1e89a62d64cd320"
+      },
+      "headers": {
+        "last-modified": [
+          "Tue, 08 Dec 2026 16:46:38 GMT"
+        ],
+        "etag": [
+          "\"74a605b\""
+        ],
+        "content-length": [
+          "67208130"
+        ]
+      }
+    },
+    "checksum_url": "https://go.dev/dl/?mode=json",
+    "discovered_at": "2026-12-09T02:06:05Z",
+    "effective_url": "https://go.dev/dl/?mode=json",
+    "headers": {
+      "content-length": [
+        "22898"
+      ]
+    },
+    "peer_ip": "216.239.38.21",
+    "tls": {
+      "subject": "CN=go.dev",
+      "issuer": "CN=WR3,O=Google Trust Services,C=US",
+      "serial": "9e0f1c98cf088384104cd04510357926",
+      "not_before": "2026-11-11T22:57:52Z",
+      "not_after": "2026-12-26T23:47:23Z",
+      "sha256": "035d7cd0e74c90b0e2d738dfc454fee564868041dd6fe86bb6c6c5d7b8ae4f68",
+      "issuer_sha256": "2fe357db13751ff9160e87354975b3407498f41c9bd16a48657866e6e5a9b4c7"
+    }
+  },
+  "1.27.5/linux-x64": {
+    "archive": {
+      "url": "https://go.dev/dl/go1.27.5.linux-amd64.tar.gz",
+      "effective_url": "https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz",
+      "peer_ip": "192.178.142.93",
+      "tls": {
+        "subject": "CN=*.google.com",
+        "issuer": "CN=WE2,O=Google Trust Services,C=US",
+        "serial": "53101251087ffc4309f27d0b33c202aa",
+        "not_before": "2026-11-03T08:26:50Z",
+        "not_after": "2027-01-26T08:26:49Z",
+        "sha256": "2b1e9fec6eadf7a870af643f924fbb952f8cc675a93f33926c5e9b392ec574f2",
+        "issuer_sha256": "9c3f2fd11c57d7c649ad5a0932c0f0d29756f6a0a1c74c43e1e89a62d64cd320"
+      },
+      "headers": {
+        "last-modified": [
+          "Tue, 08 Dec 2026 16:47:09 GMT"
+        ],
+        "etag": [
+          "\"74a5f7a\""
+        ],
+        "content-length": [
+          "70771336"
+        ]
+      }
+    },
+    "checksum_url": "https://go.dev/dl/?mode=json",
+    "discovered_at": "2026-12-09T02:06:05Z",
+    "effective_url": "https://go.dev/dl/?mode=json",
+    "headers": {
+      "content-length": [
+        "22898"
+      ]
+    },
+    "peer_ip": "216.239.38.21",
+    "tls": {
+      "subject": "CN=go.dev",
+      "issuer": "CN=WR3,O=Google Trust Services,C=US",
+      "serial": "9e0f1c98cf088384104cd04510357926",
+      "not_before": "2026-11-11T22:57:52Z",
+      "not_after": "2026-12-26T23:47:23Z",
+      "sha256": "035d7cd0e74c90b0e2d738dfc454fee564868041dd6fe86bb6c6c5d7b8ae4f68",
+      "issuer_sha256": "2fe357db13751ff9160e87354975b3407498f41c9bd16a48657866e6e5a9b4c7"
+    }
+  },
   "1.27.4/linux-aarch64": {
     "archive": {
       "url": "https://go.dev/dl/go1.27.4.linux-arm64.tar.gz",
