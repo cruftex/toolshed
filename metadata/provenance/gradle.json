@@ -1,4 +1,118 @@
 {
+  "9.9.4/linux-aarch64": {
+    "archive": {
+      "url": "https://services.gradle.org/distributions/gradle-9.9.4-bin.zip",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/696192900/a6ef1493-cb25-4f68-a148-ddd486135018",
+      "peer_ip": "185.199.109.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR2,O=Let's Encrypt,C=US",
+        "serial": "06b0446a26f1b7441c713678bebf6d5e4c65",
+        "not_before": "2026-11-28T23:45:45Z",
+        "not_after": "2027-02-26T23:45:44Z",
+        "sha256": "8be57550d63d668c077e57efa67a7f2be66118f3ecf5e29f92720e69e68a055a",
+        "issuer_sha256": "238b85a0099c65b970477d5724f1a1d475ce5058cffe4efa8733899bdb863c47"
+      },
+      "headers": {
+        "last-modified": [
+          "Thu, 10 Dec 2026 13:49:12 GMT"
+        ],
+        "etag": [
+          "\"0x8DF56C45F665099\""
+        ],
+        "x-ms-creation-time": [
+          "Thu, 10 Dec 2026 13:49:12 GMT"
+        ],
+        "content-length": [
+          "135071037"
+        ]
+      }
+    },
+    "checksum_url": "https://services.gradle.org/distributions/gradle-9.9.4-bin.zip.sha256",
+    "discovered_at": "2026-12-10T23:28:30Z",
+    "effective_url": "https://downloads.gradle.org/distributions/gradle-9.9.4-bin.zip.sha256",
+    "headers": {
+      "content-length": [
+        "64"
+      ],
+      "last-modified": [
+        "Thu, 10 Dec 2026 13:48:55 GMT"
+      ],
+      "etag": [
+        "\"2f78299e054683d60ba95cba9e5211be\""
+      ],
+      "x-amz-meta-md5-hash": [
+        "2f78299e054683d60ba95cba9e5211be"
+      ]
+    },
+    "peer_ip": "104.16.72.101",
+    "tls": {
+      "subject": "CN=gradle.org",
+      "issuer": "CN=WE1,O=Google Trust Services,C=US",
+      "serial": "0aa117ca108467c30e219eb9dd308698",
+      "not_before": "2026-11-09T04:41:30Z",
+      "not_after": "2027-02-07T05:38:59Z",
+      "sha256": "691db9871b184e582e59e0d7cdd6deb92a410d14f3fd17d0dfdf11dcc81a76e0",
+      "issuer_sha256": "1dfc1605fbad358d8bc844f76d15203fac9ca5c1a79fd4857ffaf2864fbebf96"
+    }
+  },
+  "9.9.4/linux-x64": {
+    "archive": {
+      "url": "https://services.gradle.org/distributions/gradle-9.9.4-bin.zip",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/696192900/a6ef1493-cb25-4f68-a148-ddd486135018",
+      "peer_ip": "185.199.108.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR2,O=Let's Encrypt,C=US",
+        "serial": "06b0446a26f1b7441c713678bebf6d5e4c65",
+        "not_before": "2026-11-28T23:45:45Z",
+        "not_after": "2027-02-26T23:45:44Z",
+        "sha256": "8be57550d63d668c077e57efa67a7f2be66118f3ecf5e29f92720e69e68a055a",
+        "issuer_sha256": "238b85a0099c65b970477d5724f1a1d475ce5058cffe4efa8733899bdb863c47"
+      },
+      "headers": {
+        "last-modified": [
+          "Thu, 10 Dec 2026 13:49:12 GMT"
+        ],
+        "etag": [
+          "\"0x8DF56C45F665099\""
+        ],
+        "x-ms-creation-time": [
+          "Thu, 10 Dec 2026 13:49:12 GMT"
+        ],
+        "content-length": [
+          "135071037"
+        ]
+      }
+    },
+    "checksum_url": "https://services.gradle.org/distributions/gradle-9.9.4-bin.zip.sha256",
+    "discovered_at": "2026-12-10T23:28:30Z",
+    "effective_url": "https://downloads.gradle.org/distributions/gradle-9.9.4-bin.zip.sha256",
+    "headers": {
+      "content-length": [
+        "64"
+      ],
+      "last-modified": [
+        "Thu, 10 Dec 2026 13:48:55 GMT"
+      ],
+      "etag": [
+        "\"2f78299e054683d60ba95cba9e5211be\""
+      ],
+      "x-amz-meta-md5-hash": [
+        "2f78299e054683d60ba95cba9e5211be"
+      ]
+    },
+    "peer_ip": "104.16.72.101",
+    "tls": {
+      "subject": "CN=gradle.org",
+      "issuer": "CN=WE1,O=Google Trust Services,C=US",
+      "serial": "0aa117ca108467c30e219eb9dd308698",
+      "not_before": "2026-11-09T04:41:30Z",
+      "not_after": "2027-02-07T05:38:59Z",
+      "sha256": "691db9871b184e582e59e0d7cdd6deb92a410d14f3fd17d0dfdf11dcc81a76e0",
+      "issuer_sha256": "1dfc1605fbad358d8bc844f76d15203fac9ca5c1a79fd4857ffaf2864fbebf96"
+    }
+  },
   "9.9.3/linux-aarch64": {
     "archive": {
       "url": "https://services.gradle.org/distributions/gradle-9.9.3-bin.zip",
