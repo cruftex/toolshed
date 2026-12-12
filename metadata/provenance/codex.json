@@ -1,4 +1,112 @@
 {
+  "0.177.3/linux-aarch64": {
+    "archive": {
+      "url": "https://github.com/openai/codex/releases/download/rust-v0.177.3/codex-aarch64-unknown-linux-musl.tar.gz",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/965415649/457eefcd-1869-40c9-ae67-0ca0d139814d",
+      "peer_ip": "185.199.109.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR2,O=Let's Encrypt,C=US",
+        "serial": "06b0446a26f1b7441c713678bebf6d5e4c65",
+        "not_before": "2026-11-28T23:45:45Z",
+        "not_after": "2027-02-26T23:45:44Z",
+        "sha256": "8be57550d63d668c077e57efa67a7f2be66118f3ecf5e29f92720e69e68a055a",
+        "issuer_sha256": "238b85a0099c65b970477d5724f1a1d475ce5058cffe4efa8733899bdb863c47"
+      },
+      "headers": {
+        "last-modified": [
+          "Fri, 11 Dec 2026 23:23:52 GMT"
+        ],
+        "etag": [
+          "\"0x8DF57DDD1A51060\""
+        ],
+        "x-ms-creation-time": [
+          "Fri, 11 Dec 2026 23:23:52 GMT"
+        ],
+        "content-length": [
+          "121820841"
+        ]
+      }
+    },
+    "checksum_url": "https://api.github.com/repos/openai/codex/releases/latest",
+    "discovered_at": "2026-12-12T06:07:26Z",
+    "effective_url": "https://api.github.com/repos/openai/codex/releases/latest",
+    "headers": {
+      "content-length": [
+        "392209"
+      ],
+      "etag": [
+        "\"f4f890622f519bd48523e5e2580e2bbdf5bfc16b038118a4b6f4cc4ebc44d846\""
+      ],
+      "last-modified": [
+        "Fri, 11 Dec 2026 23:28:18 GMT"
+      ]
+    },
+    "peer_ip": "140.82.112.6",
+    "tls": {
+      "subject": "CN=*.github.com",
+      "issuer": "CN=Sectigo Public Server Authentication CA DV E36,O=Sectigo Limited,C=GB",
+      "serial": "73105b5e1c8d47dcc513d992659061e1",
+      "not_before": "2026-10-28T00:00:00Z",
+      "not_after": "2027-01-25T23:59:59Z",
+      "sha256": "30988ded7e78994b5c3fc151977c0205cb15ee1eb247639751c5334f2b630e32",
+      "issuer_sha256": "873f0ba80e3ac222656dfd04158cc15c2927d42d5d05f01dee4a47eb43a916df"
+    }
+  },
+  "0.177.3/linux-x64": {
+    "archive": {
+      "url": "https://github.com/openai/codex/releases/download/rust-v0.177.3/codex-x86_64-unknown-linux-musl.tar.gz",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/965415649/bcebd65f-b34d-4223-8888-8a78a0dd0769",
+      "peer_ip": "185.199.109.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR2,O=Let's Encrypt,C=US",
+        "serial": "06b0446a26f1b7441c713678bebf6d5e4c65",
+        "not_before": "2026-11-28T23:45:45Z",
+        "not_after": "2027-02-26T23:45:44Z",
+        "sha256": "8be57550d63d668c077e57efa67a7f2be66118f3ecf5e29f92720e69e68a055a",
+        "issuer_sha256": "238b85a0099c65b970477d5724f1a1d475ce5058cffe4efa8733899bdb863c47"
+      },
+      "headers": {
+        "last-modified": [
+          "Fri, 11 Dec 2026 23:26:00 GMT"
+        ],
+        "etag": [
+          "\"0x8DF57DE1E232A33\""
+        ],
+        "x-ms-creation-time": [
+          "Fri, 11 Dec 2026 23:26:00 GMT"
+        ],
+        "content-length": [
+          "120040306"
+        ]
+      }
+    },
+    "checksum_url": "https://api.github.com/repos/openai/codex/releases/latest",
+    "discovered_at": "2026-12-12T06:07:26Z",
+    "effective_url": "https://api.github.com/repos/openai/codex/releases/latest",
+    "headers": {
+      "content-length": [
+        "392209"
+      ],
+      "etag": [
+        "\"f4f890622f519bd48523e5e2580e2bbdf5bfc16b038118a4b6f4cc4ebc44d846\""
+      ],
+      "last-modified": [
+        "Fri, 11 Dec 2026 23:28:18 GMT"
+      ]
+    },
+    "peer_ip": "140.82.112.6",
+    "tls": {
+      "subject": "CN=*.github.com",
+      "issuer": "CN=Sectigo Public Server Authentication CA DV E36,O=Sectigo Limited,C=GB",
+      "serial": "73105b5e1c8d47dcc513d992659061e1",
+      "not_before": "2026-10-28T00:00:00Z",
+      "not_after": "2027-01-25T23:59:59Z",
+      "sha256": "30988ded7e78994b5c3fc151977c0205cb15ee1eb247639751c5334f2b630e32",
+      "issuer_sha256": "873f0ba80e3ac222656dfd04158cc15c2927d42d5d05f01dee4a47eb43a916df"
+    }
+  },
   "0.177.1/linux-aarch64": {
     "archive": {
       "url": "https://github.com/openai/codex/releases/download/rust-v0.177.1/codex-aarch64-unknown-linux-musl.tar.gz",
