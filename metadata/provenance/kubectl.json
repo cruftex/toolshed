@@ -1,4 +1,94 @@
 {
+  "1.38.0/linux-aarch64": {
+    "archive": {
+      "url": "https://dl.k8s.io/release/v1.38.0/bin/linux/arm64/kubectl",
+      "effective_url": "https://dl.k8s.io/release/v1.38.0/bin/linux/arm64/kubectl",
+      "peer_ip": "151.101.129.91",
+      "tls": {
+        "subject": "CN=dl.k8s.io",
+        "issuer": "CN=YR2,O=Let's Encrypt,C=US",
+        "serial": "06ec7f171169ee269472abf936300ecaa60c",
+        "not_before": "2026-12-08T05:53:06Z",
+        "not_after": "2027-03-08T05:53:05Z",
+        "sha256": "897435db3d0fa2dcd1a0da91afebbb59f7a7be9d6357007544e87cba98410070",
+        "issuer_sha256": "238b85a0099c65b970477d5724f1a1d475ce5058cffe4efa8733899bdb863c47"
+      },
+      "headers": {
+        "last-modified": [
+          "Wed, 16 Dec 2026 16:25:19 GMT"
+        ],
+        "content-length": [
+          "56557728"
+        ]
+      }
+    },
+    "checksum_url": "https://dl.k8s.io/release/v1.38.0/bin/linux/arm64/kubectl.sha256",
+    "discovered_at": "2026-12-16T18:20:38Z",
+    "effective_url": "https://dl.k8s.io/release/v1.38.0/bin/linux/arm64/kubectl.sha256",
+    "headers": {
+      "last-modified": [
+        "Wed, 16 Dec 2026 16:25:19 GMT"
+      ],
+      "content-length": [
+        "64"
+      ]
+    },
+    "peer_ip": "151.101.129.91",
+    "tls": {
+      "subject": "CN=dl.k8s.io",
+      "issuer": "CN=YR2,O=Let's Encrypt,C=US",
+      "serial": "06ec7f171169ee269472abf936300ecaa60c",
+      "not_before": "2026-12-08T05:53:06Z",
+      "not_after": "2027-03-08T05:53:05Z",
+      "sha256": "897435db3d0fa2dcd1a0da91afebbb59f7a7be9d6357007544e87cba98410070",
+      "issuer_sha256": "238b85a0099c65b970477d5724f1a1d475ce5058cffe4efa8733899bdb863c47"
+    }
+  },
+  "1.38.0/linux-x64": {
+    "archive": {
+      "url": "https://dl.k8s.io/release/v1.38.0/bin/linux/amd64/kubectl",
+      "effective_url": "https://dl.k8s.io/release/v1.38.0/bin/linux/amd64/kubectl",
+      "peer_ip": "151.101.1.91",
+      "tls": {
+        "subject": "CN=dl.k8s.io",
+        "issuer": "CN=YR2,O=Let's Encrypt,C=US",
+        "serial": "06ec7f171169ee269472abf936300ecaa60c",
+        "not_before": "2026-12-08T05:53:06Z",
+        "not_after": "2027-03-08T05:53:05Z",
+        "sha256": "897435db3d0fa2dcd1a0da91afebbb59f7a7be9d6357007544e87cba98410070",
+        "issuer_sha256": "238b85a0099c65b970477d5724f1a1d475ce5058cffe4efa8733899bdb863c47"
+      },
+      "headers": {
+        "last-modified": [
+          "Wed, 16 Dec 2026 16:25:21 GMT"
+        ],
+        "content-length": [
+          "60825760"
+        ]
+      }
+    },
+    "checksum_url": "https://dl.k8s.io/release/v1.38.0/bin/linux/arm64/kubectl.sha256",
+    "discovered_at": "2026-12-16T18:20:38Z",
+    "effective_url": "https://dl.k8s.io/release/v1.38.0/bin/linux/arm64/kubectl.sha256",
+    "headers": {
+      "last-modified": [
+        "Wed, 16 Dec 2026 16:25:19 GMT"
+      ],
+      "content-length": [
+        "64"
+      ]
+    },
+    "peer_ip": "151.101.129.91",
+    "tls": {
+      "subject": "CN=dl.k8s.io",
+      "issuer": "CN=YR2,O=Let's Encrypt,C=US",
+      "serial": "06ec7f171169ee269472abf936300ecaa60c",
+      "not_before": "2026-12-08T05:53:06Z",
+      "not_after": "2027-03-08T05:53:05Z",
+      "sha256": "897435db3d0fa2dcd1a0da91afebbb59f7a7be9d6357007544e87cba98410070",
+      "issuer_sha256": "238b85a0099c65b970477d5724f1a1d475ce5058cffe4efa8733899bdb863c47"
+    }
+  },
   "1.37.4/linux-aarch64": {
     "archive": {
       "url": "https://dl.k8s.io/release/v1.37.4/bin/linux/arm64/kubectl",
