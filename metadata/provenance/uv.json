@@ -1,4 +1,112 @@
 {
+  "0.13.16/linux-aarch64": {
+    "archive": {
+      "url": "https://github.com/astral-sh/uv/releases/download/0.13.16/uv-aarch64-unknown-linux-gnu.tar.gz",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/699532645/eaf78267-6d03-4161-b3f0-0987cf271b36",
+      "peer_ip": "185.199.109.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR2,O=Let's Encrypt,C=US",
+        "serial": "06b0446a26f1b7441c713678bebf6d5e4c65",
+        "not_before": "2026-11-28T23:45:45Z",
+        "not_after": "2027-02-26T23:45:44Z",
+        "sha256": "8be57550d63d668c077e57efa67a7f2be66118f3ecf5e29f92720e69e68a055a",
+        "issuer_sha256": "238b85a0099c65b970477d5724f1a1d475ce5058cffe4efa8733899bdb863c47"
+      },
+      "headers": {
+        "last-modified": [
+          "Wed, 16 Dec 2026 03:51:27 GMT"
+        ],
+        "etag": [
+          "\"0x8DF5B27DCADA5E9\""
+        ],
+        "x-ms-creation-time": [
+          "Wed, 16 Dec 2026 03:51:27 GMT"
+        ],
+        "content-length": [
+          "16661208"
+        ]
+      }
+    },
+    "checksum_url": "https://api.github.com/repos/astral-sh/uv/releases/latest",
+    "discovered_at": "2026-12-16T07:09:58Z",
+    "effective_url": "https://api.github.com/repos/astral-sh/uv/releases/latest",
+    "headers": {
+      "content-length": [
+        "97145"
+      ],
+      "etag": [
+        "\"7776f6b520ddf65df0d2f68b677b498c2dd580b2533025c35db0414a18bc0003\""
+      ],
+      "last-modified": [
+        "Wed, 16 Dec 2026 03:51:36 GMT"
+      ]
+    },
+    "peer_ip": "172.182.252.137",
+    "tls": {
+      "subject": "CN=*.github.com",
+      "issuer": "CN=Sectigo Public Server Authentication CA DV E36,O=Sectigo Limited,C=GB",
+      "serial": "73105b5e1c8d47dcc513d992659061e1",
+      "not_before": "2026-10-28T00:00:00Z",
+      "not_after": "2027-01-25T23:59:59Z",
+      "sha256": "30988ded7e78994b5c3fc151977c0205cb15ee1eb247639751c5334f2b630e32",
+      "issuer_sha256": "873f0ba80e3ac222656dfd04158cc15c2927d42d5d05f01dee4a47eb43a916df"
+    }
+  },
+  "0.13.16/linux-x64": {
+    "archive": {
+      "url": "https://github.com/astral-sh/uv/releases/download/0.13.16/uv-x86_64-unknown-linux-gnu.tar.gz",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/699532645/849f27c9-738b-4905-b748-3eba0f7c2914",
+      "peer_ip": "185.199.109.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR2,O=Let's Encrypt,C=US",
+        "serial": "06b0446a26f1b7441c713678bebf6d5e4c65",
+        "not_before": "2026-11-28T23:45:45Z",
+        "not_after": "2027-02-26T23:45:44Z",
+        "sha256": "8be57550d63d668c077e57efa67a7f2be66118f3ecf5e29f92720e69e68a055a",
+        "issuer_sha256": "238b85a0099c65b970477d5724f1a1d475ce5058cffe4efa8733899bdb863c47"
+      },
+      "headers": {
+        "last-modified": [
+          "Wed, 16 Dec 2026 03:51:34 GMT"
+        ],
+        "etag": [
+          "\"0x8DF5B27E0AF8266\""
+        ],
+        "x-ms-creation-time": [
+          "Wed, 16 Dec 2026 03:51:34 GMT"
+        ],
+        "content-length": [
+          "17744272"
+        ]
+      }
+    },
+    "checksum_url": "https://api.github.com/repos/astral-sh/uv/releases/latest",
+    "discovered_at": "2026-12-16T07:09:58Z",
+    "effective_url": "https://api.github.com/repos/astral-sh/uv/releases/latest",
+    "headers": {
+      "content-length": [
+        "97145"
+      ],
+      "etag": [
+        "\"7776f6b520ddf65df0d2f68b677b498c2dd580b2533025c35db0414a18bc0003\""
+      ],
+      "last-modified": [
+        "Wed, 16 Dec 2026 03:51:36 GMT"
+      ]
+    },
+    "peer_ip": "172.182.252.137",
+    "tls": {
+      "subject": "CN=*.github.com",
+      "issuer": "CN=Sectigo Public Server Authentication CA DV E36,O=Sectigo Limited,C=GB",
+      "serial": "73105b5e1c8d47dcc513d992659061e1",
+      "not_before": "2026-10-28T00:00:00Z",
+      "not_after": "2027-01-25T23:59:59Z",
+      "sha256": "30988ded7e78994b5c3fc151977c0205cb15ee1eb247639751c5334f2b630e32",
+      "issuer_sha256": "873f0ba80e3ac222656dfd04158cc15c2927d42d5d05f01dee4a47eb43a916df"
+    }
+  },
   "0.13.15/linux-aarch64": {
     "archive": {
       "url": "https://github.com/astral-sh/uv/releases/download/0.13.15/uv-aarch64-unknown-linux-gnu.tar.gz",
