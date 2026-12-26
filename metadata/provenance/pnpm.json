@@ -1,4 +1,112 @@
 {
+  "12.31.0/linux-aarch64": {
+    "archive": {
+      "url": "https://github.com/pnpm/pnpm/releases/download/v12.31.0/pnpm-linux-arm64.tar.gz",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/50565430/b31ea889-96e6-410d-9773-1be71f14973f",
+      "peer_ip": "185.199.111.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR2,O=Let's Encrypt,C=US",
+        "serial": "06b0446a26f1b7441c713678bebf6d5e4c65",
+        "not_before": "2026-11-28T23:45:45Z",
+        "not_after": "2027-02-26T23:45:44Z",
+        "sha256": "8be57550d63d668c077e57efa67a7f2be66118f3ecf5e29f92720e69e68a055a",
+        "issuer_sha256": "238b85a0099c65b970477d5724f1a1d475ce5058cffe4efa8733899bdb863c47"
+      },
+      "headers": {
+        "last-modified": [
+          "Fri, 25 Dec 2026 01:02:45 GMT"
+        ],
+        "etag": [
+          "\"0x8DF6222C966806C\""
+        ],
+        "x-ms-creation-time": [
+          "Fri, 25 Dec 2026 01:02:45 GMT"
+        ],
+        "content-length": [
+          "27217416"
+        ]
+      }
+    },
+    "checksum_url": "https://api.github.com/repos/pnpm/pnpm/releases/latest",
+    "discovered_at": "2026-12-26T09:00:03Z",
+    "effective_url": "https://api.github.com/repos/pnpm/pnpm/releases/latest",
+    "headers": {
+      "content-length": [
+        "58900"
+      ],
+      "etag": [
+        "\"bdb89714b3888fcef2475b86749f6f4e1b5f5ff87834376b569227ed7ba60462\""
+      ],
+      "last-modified": [
+        "Fri, 25 Dec 2026 01:17:48 GMT"
+      ]
+    },
+    "peer_ip": "127.0.0.2",
+    "tls": {
+      "subject": "CN=*.github.com",
+      "issuer": "CN=YE2,O=Let's Encrypt,C=US",
+      "serial": "054429fb6d767169aaf50e067ff22e757516",
+      "not_before": "2026-12-26T00:16:16Z",
+      "not_after": "2027-03-26T00:16:15Z",
+      "sha256": "876a280bf6aea1f7e9ecdaedab7c9fe5a77fab64e24134e1b126efa204a5bb26",
+      "issuer_sha256": "97658de8c68dfa98ace1e5028a63d54a1aae911b3e21471076c6850cd08cbab4"
+    }
+  },
+  "12.31.0/linux-x64": {
+    "archive": {
+      "url": "https://github.com/pnpm/pnpm/releases/download/v12.31.0/pnpm-linux-x64.tar.gz",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/50565430/6c1383cd-37db-452c-a705-8d09bc12a3f4",
+      "peer_ip": "185.199.110.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR2,O=Let's Encrypt,C=US",
+        "serial": "06b0446a26f1b7441c713678bebf6d5e4c65",
+        "not_before": "2026-11-28T23:45:45Z",
+        "not_after": "2027-02-26T23:45:44Z",
+        "sha256": "8be57550d63d668c077e57efa67a7f2be66118f3ecf5e29f92720e69e68a055a",
+        "issuer_sha256": "238b85a0099c65b970477d5724f1a1d475ce5058cffe4efa8733899bdb863c47"
+      },
+      "headers": {
+        "last-modified": [
+          "Fri, 25 Dec 2026 01:02:49 GMT"
+        ],
+        "etag": [
+          "\"0x8DF6222CBDBB4E4\""
+        ],
+        "x-ms-creation-time": [
+          "Fri, 25 Dec 2026 01:02:49 GMT"
+        ],
+        "content-length": [
+          "29801803"
+        ]
+      }
+    },
+    "checksum_url": "https://api.github.com/repos/pnpm/pnpm/releases/latest",
+    "discovered_at": "2026-12-26T09:00:03Z",
+    "effective_url": "https://api.github.com/repos/pnpm/pnpm/releases/latest",
+    "headers": {
+      "content-length": [
+        "58900"
+      ],
+      "etag": [
+        "\"bdb89714b3888fcef2475b86749f6f4e1b5f5ff87834376b569227ed7ba60462\""
+      ],
+      "last-modified": [
+        "Fri, 25 Dec 2026 01:17:48 GMT"
+      ]
+    },
+    "peer_ip": "127.0.0.2",
+    "tls": {
+      "subject": "CN=*.github.com",
+      "issuer": "CN=YE2,O=Let's Encrypt,C=US",
+      "serial": "054429fb6d767169aaf50e067ff22e757516",
+      "not_before": "2026-12-26T00:16:16Z",
+      "not_after": "2027-03-26T00:16:15Z",
+      "sha256": "876a280bf6aea1f7e9ecdaedab7c9fe5a77fab64e24134e1b126efa204a5bb26",
+      "issuer_sha256": "97658de8c68dfa98ace1e5028a63d54a1aae911b3e21471076c6850cd08cbab4"
+    }
+  },
   "12.30.1/linux-aarch64": {
     "archive": {
       "url": "https://github.com/pnpm/pnpm/releases/download/v12.30.1/pnpm-linux-arm64.tar.gz",
