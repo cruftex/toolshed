@@ -118,4 +118,80 @@ t_root_dot_is_the_archive_top_level() {
     assert_eq "$root" . root
 }
 
+t_cache_path_is_per_version_with_cache_versioned() {
+    echo "# cache=versioned keeps each version's download of an unversioned URL apart; otherwise the URL decides"
+    setup_tool
+    TOOLSHED_DOWNLOAD_DIR="$case_dir/cache dir"
+    local url=https://example.com/files/demo.so
+    assert_eq "$(tool_cache_path "$url" 1.2.9 linux-x64)" "$case_dir/cache dir/linux-x64/example.com/files/demo.so" plain
+    tool[cache]=versioned
+    assert_eq "$(tool_cache_path "$url" 1.2.9 linux-x64)" \
+        "$case_dir/cache dir/linux-x64/example.com/files/1.2.9/demo.so" versioned
+    assert_eq "$(tool_cache_path "$url" 1.2.10 linux-aarch64)" \
+        "$case_dir/cache dir/linux-aarch64/example.com/files/1.2.10/demo.so" 'other version and platform'
+    ! (tool_cache_path "$url" ../1.2.9 linux-x64) 2> /dev/null || fail 'invalid version accepted'
+}
+
+t_extract_package_stages_a_binary_as_its_member() {
+    echo "# archive=binary stages the download itself, readable and not executable, under the expanded member name"
+    setup_tool archive=binary "member='lib-{platform}.so'" "platform_names='linux-x64=amd64'"
+    mkdir -p -- "$case_dir/staged"
+    printf 'library' > "$case_dir/download"
+    chmod 0755 -- "$case_dir/download"
+    extract_package "$case_dir/download" "$case_dir/staged" 1.2.9 linux-x64
+    assert_eq "$(< "$case_dir/staged/lib-amd64.so")" library content
+    assert_eq "$(stat -c %a -- "$case_dir/staged/lib-amd64.so")" 644 mode
+    tool[member]='../{platform}.so'
+    ! (extract_package "$case_dir/download" "$case_dir/staged" 1.2.9 linux-x64) 2> /dev/null ||
+        fail 'member outside the package accepted'
+}
+
+# setup_repo with hsdis 2026.08.21 (the given LIBRARY content) and a JDK in "$jdk" (paths with spaces).
+setup_hsdis() {
+    setup_repo
+    TOOLSHED_OPT_DIR="$case_dir/o p t"
+    TOOLSHED_STATE_DIR="$case_dir/state"
+    library=$(hsdis_library)
+    mkdir -p -- "$TOOLSHED_OPT_DIR/hsdis/2026.08.21" "$TOOLSHED_OPT_DIR/java25/25.0.5.1/lib" "$TOOLSHED_STATE_DIR/installed"
+    printf '%s' "${1:-library}" > "$TOOLSHED_OPT_DIR/hsdis/2026.08.21/$library"
+    jdk="$TOOLSHED_OPT_DIR/java25/25.0.5.1"
+}
+
+t_link_hsdis_links_the_plugin_into_jdks() {
+    echo "# link_hsdis links hsdis into the JDK's lib, re-points an older hsdis link, and keeps foreign files"
+    setup_hsdis
+    link_hsdis "$jdk" > /dev/null
+    [[ ! -e $jdk/lib/$library && ! -L $jdk/lib/$library ]] || fail 'linked without an installed hsdis'
+    printf '2026.08.21\n' > "$TOOLSHED_STATE_DIR/installed/hsdis"
+    assert_eq "$(link_hsdis "$jdk")" "hsdis: linked into $jdk" message
+    assert_eq "$(readlink -- "$jdk/lib/$library")" "$TOOLSHED_OPT_DIR/hsdis/2026.08.21/$library" 'installed record'
+    assert_eq "$(link_hsdis "$jdk")" '' 'repeat'
+    mkdir -p -- "$TOOLSHED_OPT_DIR/hsdis/2026.10.02"
+    printf 'newer' > "$TOOLSHED_OPT_DIR/hsdis/2026.10.02/$library"
+    link_hsdis_into_jdks 2026.10.02 > /dev/null
+    assert_eq "$(readlink -- "$jdk/lib/$library")" "$TOOLSHED_OPT_DIR/hsdis/2026.10.02/$library" 'explicit version'
+    link_hsdis "$jdk" 2027.01.01 > /dev/null
+    assert_eq "$(readlink -- "$jdk/lib/$library")" "$TOOLSHED_OPT_DIR/hsdis/2026.10.02/$library" 'missing version'
+    ln -sfn -- /elsewhere/plugin.so "$jdk/lib/$library"
+    link_hsdis "$jdk" 2> /dev/null
+    assert_eq "$(readlink -- "$jdk/lib/$library")" /elsewhere/plugin.so 'foreign link'
+    rm -- "$jdk/lib/$library"
+    printf 'own' > "$jdk/lib/$library"
+    link_hsdis "$jdk" 2> /dev/null
+    [[ -f $jdk/lib/$library && ! -L $jdk/lib/$library ]] || fail 'foreign file replaced'
+    assert_eq "$(find "$jdk/lib" -name '.hsdis.*' | wc -l)" 0 'temporary links left'
+}
+
+t_hsdis_validation_requires_the_plugin_entry_point() {
+    echo "# the hsdis descriptor accepts an ELF library with decode_instructions_virtual and rejects anything else"
+    setup_hsdis $'\x7fELF..decode_instructions_virtual..'
+    cp -- "$TESTSUITE_DIR/../../tools/hsdis.sh" "$repo/tools/hsdis.sh"
+    load_tool hsdis
+    tool_validate "$TOOLSHED_OPT_DIR/hsdis/2026.08.21" 2026.08.21 || fail 'plugin rejected'
+    printf '\x7fELF..decode_instructions..' > "$TOOLSHED_OPT_DIR/hsdis/2026.08.21/$library"
+    ! tool_validate "$TOOLSHED_OPT_DIR/hsdis/2026.08.21" 2026.08.21 || fail 'library without entry point accepted'
+    printf 'text decode_instructions_virtual' > "$TOOLSHED_OPT_DIR/hsdis/2026.08.21/$library"
+    ! tool_validate "$TOOLSHED_OPT_DIR/hsdis/2026.08.21" 2026.08.21 || fail 'non-ELF file accepted'
+}
+
 testsuite_main "$@"

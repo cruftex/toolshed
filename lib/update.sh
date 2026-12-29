@@ -106,7 +106,7 @@ validate_discovered() {
     local archive=$1 version=$2 platform=$3 staging=$4 binary root
     if [[ ${tool[kind]} == opt ]]; then
         mkdir -- "$staging/extracted"
-        extract_package "$archive" "$staging/extracted"
+        extract_package "$archive" "$staging/extracted" "$version" "$platform"
         tool_root "$staging/extracted" "$version" "$platform" root
         root="extracted/$root"
         ! has_hook tool_prepare || tool_prepare "$staging/$root"
@@ -171,7 +171,7 @@ discover_tool() {
         if [[ ${discovered[$platform]:-} ]]; then checksum=${discovered[$platform]}
         else publisher_checksum "$url" "$staging"; fi
         check_recorded_checksums "$name" "$version/$platform" "$checksum" "${discovered_url[$platform]:-}"
-        archive=$(cache_path "$url" "$platform")
+        archive=$(tool_cache_path "$url" "$version" "$platform")
         download_verified "$url" "$checksum" "$archive" "$staging/archive-$platform"
         archive_url[$platform]=$url
         discovered[$platform]=$checksum

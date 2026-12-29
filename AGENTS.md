@@ -82,13 +82,16 @@ use repository-recorded verification metadata.
   (`tool_install`/`tool_discover` hooks do the work). Other keys: `repo`, `tag`, `url`,
   `asset`, `member`, `archive`, `root`, `home`, `links`, `default_links`, `executable`, `version_args`,
   `version_env`, `version_match`, `checksum`, `license`, `license_file`,
-  `components`, `platforms`, `platform_names`, `version_prefix`, `version_scheme`, `detect`, `discover`, `verify`,
+  `components`, `platforms`, `platform_names`, `version_prefix`, `version_scheme`, `detect`, `discover`, `verify`, `cache`,
   `discover_version`, `release_versions`,
   `category`, `description`, `tags`, `strategy`. Use `strategy` to describe the destination of scripted installs. For bin and opt tools, the catalog derives the scheme from kind, home, and links.
   Each descriptor supplies one purpose category, a one-sentence description,
   and space-separated lowercase tags for the README catalog. Refresh it with `scripts/update-readme.sh`. Hooks: `tool_validate`, `tool_prepare`, `tool_vars`, `tool_before_install`,
   `tool_after_install`, `tool_latest`, `tool_license`, `tool_after_discovery`, `tool_install`, `tool_discover`,
   `tool_verify`.
+- When a publisher serves every build at the same URL (hsdis), set `cache=versioned` (`tool_cache_path`) so each
+  version keeps its own cached download, and use `archive=binary` with `kind=opt` for a package of one non-executable
+  file (`member`, with `root=.`).
 - When a download URL cannot be built from the version (such as a publisher build number), record it instead of
   pinning side files: `tool_latest` sets `discovered_url[<platform>]` (see `tool_url`).
 - Validate and parse versions with the tool's `version_scheme` (`version_scheme_regex` in `lib/install.sh`), taking

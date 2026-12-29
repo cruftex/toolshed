@@ -103,6 +103,18 @@ tool_checksum() {
     artifact_checksum "${tool[name]}" "$1" "$(tool_artifact "$2" "${3:-}")"
 }
 
+# The download cache path of URL for VERSION (on PLATFORM, default the host): `cache_path`, with cache=versioned (a
+# publisher that serves every build at the same URL) inside a VERSION directory, so each version keeps its own file.
+tool_cache_path() {
+    local url=$1 version=$2 platform=${3:-} path
+    path=$(cache_path "$url" "$platform") || return 1
+    if [[ ${tool[cache]:-} == versioned ]]; then
+        version_valid "$version" || _installer_fail "Invalid ${tool[name]} version: $version"
+        path="${path%/*}/$version/${path##*/}"
+    fi
+    printf '%s\n' "$path"
+}
+
 # Set the variable named ROOT_VARIABLE to the package root inside extracted DIRECTORY: the expanded `root`
 # setting, root='.' for an archive whose files sit at its top level, or with root='*' the archive's single
 # top-level directory.
@@ -280,9 +292,18 @@ validate_tool() {
     [[ $output == $pattern ]] || _installer_fail "Unexpected ${tool[name]} version: $output"
 }
 
-# Extract the loaded tool's verified package ARCHIVE into DIRECTORY: a zip with archive=zip, else a gzip tar.
+# Extract the loaded tool's verified package ARCHIVE of VERSION for PLATFORM into DIRECTORY: a zip with archive=zip,
+# with archive=binary the download itself as the file `member` (a package of one file, such as a shared library),
+# else a gzip tar.
 extract_package() {
-    if [[ ${tool[archive]:-} == zip ]]; then
+    local member
+    if [[ ${tool[archive]:-} == binary ]]; then
+        member=$(tool_expand "${tool[member]:?Missing member for ${tool[name]}}" "${3:-}" "${4:-}")
+        [[ $member =~ ^[A-Za-z0-9._+-]+$ && $member != . && $member != .. ]] ||
+            _installer_fail "Invalid ${tool[name]} member: $member"
+        _installer_require install
+        install -m 0644 -- "$1" "$2/$member" || _installer_fail "Cannot stage ${tool[name]} $member."
+    elif [[ ${tool[archive]:-} == zip ]]; then
         _installer_require unzip
         unzip -q -- "$1" -d "$2" || _installer_fail "Cannot extract ${tool[name]} archive."
     else
@@ -552,7 +573,7 @@ install_bin_tool() {
         binary_sha256[$key]=${archive_sha256[$key]}
         if ! binary_is_installed "${tool[executable]}" "${binary_sha256[$key]}"; then
             replaces_other_version || warn_if_modified "${tool[executable]}" "${binary_sha256[$key]}"
-            archive=$(cache_path "$url")
+            archive=$(tool_cache_path "$url" "$version")
             download_verified "$url" "${archive_sha256[$key]}" "$archive"
             stage_tool_executable "$archive" '' binary
             verify_sha256 "$binary" "${binary_sha256[$key]}"
@@ -560,7 +581,7 @@ install_bin_tool() {
             install_binary "$binary" "${tool[executable]}"
         fi
     else
-        archive=$(cache_path "$url")
+        archive=$(tool_cache_path "$url" "$version")
         download_verified "$url" "${archive_sha256[$key]}" "$archive"
         stage_tool_executable "$archive" "$(tool_expand "${tool[member]}" "$version" "$platform")" binary
         binary_sha256[$key]=$(sha256sum < "$binary")
@@ -584,7 +605,7 @@ verified_tool_archive() {
     local _version=$1 _platform=$2 _checksum=$3 _url
     local -n _archive_output=$4
     _url=$(tool_url "$_version" "$_platform")
-    _archive_output=$(cache_path "$_url")
+    _archive_output=$(tool_cache_path "$_url" "$_version")
     [[ -f $_archive_output || -z ${TOOLSHED_OFFLINE:-} ]] ||
         _installer_fail "Cannot verify ${tool[name]} $_version offline: its download is not cached."
     download_verified "$_url" "$_checksum" "$_archive_output"
@@ -634,7 +655,7 @@ verify_tool() {
             verified_tool_archive "$version" "$platform" "$checksum" archive
             _installer_require diff
             stage_directory staging
-            extract_package "$archive" "$staging"
+            extract_package "$archive" "$staging" "$version" "$platform"
             tool_root "$staging" "$version" "$platform" root
             ! has_hook tool_prepare || tool_prepare "$staging/$root"
             differences=$(diff -rq --no-dereference -- "$staging/$root" "$home" 2>&1 | grep -v "^Only in $home" || true)
@@ -686,12 +707,12 @@ install_opt_tool() {
         validate_tool "$home" "$version"
     else
         url=$(tool_url "$version" "$platform")
-        archive=$(cache_path "$url")
+        archive=$(tool_cache_path "$url" "$version")
         download_verified "$url" "$checksum" "$archive"
         _installer_require mkdir mv
         mkdir -p -- "${home%/*}"
         stage_directory staging "${home%/*}"
-        extract_package "$archive" "$staging"
+        extract_package "$archive" "$staging" "$version" "$platform"
         tool_root "$staging" "$version" "$platform" root
         ! has_hook tool_prepare || tool_prepare "$staging/$root"
         validate_tool "$staging/$root" "$version"

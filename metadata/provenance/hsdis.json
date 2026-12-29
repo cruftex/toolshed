@@ -1,0 +1,92 @@
+{
+  "2026.08.21/linux-aarch64": {
+    "archive": {
+      "url": "https://chriswhocodes.com/hsdis/hsdis-aarch64.so",
+      "effective_url": "https://chriswhocodes.com/hsdis/hsdis-aarch64.so",
+      "peer_ip": "104.21.65.20",
+      "tls": {
+        "subject": "CN=chriswhocodes.com",
+        "issuer": "CN=WE1,O=Google Trust Services,C=US",
+        "serial": "058e13c4a1b7a9b90e5a1aebf561dd57",
+        "not_before": "2026-11-02T08:02:33Z",
+        "not_after": "2027-01-31T09:01:10Z",
+        "sha256": "1209995fbf0026299b861bb2cd1822f33f1066e81dbe5546ab16a0f84540bc45",
+        "issuer_sha256": "1dfc1605fbad358d8bc844f76d15203fac9ca5c1a79fd4857ffaf2864fbebf96"
+      },
+      "headers": {
+        "content-length": [
+          "2261616"
+        ],
+        "etag": [
+          "\"228270-6599540c03298\""
+        ],
+        "last-modified": [
+          "Fri, 21 Aug 2026 21:23:51 GMT"
+        ]
+      }
+    },
+    "checksum_url": "https://chriswhocodes.com/hsdis/",
+    "discovered_at": "2026-12-28T12:01:39Z",
+    "effective_url": "https://chriswhocodes.com/hsdis/",
+    "headers": {
+      "last-modified": [
+        "Sat, 05 Sep 2026 21:41:30 GMT"
+      ]
+    },
+    "peer_ip": "172.67.139.99",
+    "tls": {
+      "subject": "CN=chriswhocodes.com",
+      "issuer": "CN=WE1,O=Google Trust Services,C=US",
+      "serial": "058e13c4a1b7a9b90e5a1aebf561dd57",
+      "not_before": "2026-11-02T08:02:33Z",
+      "not_after": "2027-01-31T09:01:10Z",
+      "sha256": "1209995fbf0026299b861bb2cd1822f33f1066e81dbe5546ab16a0f84540bc45",
+      "issuer_sha256": "1dfc1605fbad358d8bc844f76d15203fac9ca5c1a79fd4857ffaf2864fbebf96"
+    }
+  },
+  "2026.08.21/linux-x64": {
+    "archive": {
+      "url": "https://chriswhocodes.com/hsdis/hsdis-amd64.so",
+      "effective_url": "https://chriswhocodes.com/hsdis/hsdis-amd64.so",
+      "peer_ip": "172.67.139.99",
+      "tls": {
+        "subject": "CN=chriswhocodes.com",
+        "issuer": "CN=WE1,O=Google Trust Services,C=US",
+        "serial": "058e13c4a1b7a9b90e5a1aebf561dd57",
+        "not_before": "2026-11-02T08:02:33Z",
+        "not_after": "2027-01-31T09:01:10Z",
+        "sha256": "1209995fbf0026299b861bb2cd1822f33f1066e81dbe5546ab16a0f84540bc45",
+        "issuer_sha256": "1dfc1605fbad358d8bc844f76d15203fac9ca5c1a79fd4857ffaf2864fbebf96"
+      },
+      "headers": {
+        "content-length": [
+          "2141016"
+        ],
+        "etag": [
+          "\"20ab58-6599540c293f8\""
+        ],
+        "last-modified": [
+          "Fri, 21 Aug 2026 21:23:51 GMT"
+        ]
+      }
+    },
+    "checksum_url": "https://chriswhocodes.com/hsdis/",
+    "discovered_at": "2026-12-28T12:01:39Z",
+    "effective_url": "https://chriswhocodes.com/hsdis/",
+    "headers": {
+      "last-modified": [
+        "Sat, 05 Sep 2026 21:41:30 GMT"
+      ]
+    },
+    "peer_ip": "172.67.139.99",
+    "tls": {
+      "subject": "CN=chriswhocodes.com",
+      "issuer": "CN=WE1,O=Google Trust Services,C=US",
+      "serial": "058e13c4a1b7a9b90e5a1aebf561dd57",
+      "not_before": "2026-11-02T08:02:33Z",
+      "not_after": "2027-01-31T09:01:10Z",
+      "sha256": "1209995fbf0026299b861bb2cd1822f33f1066e81dbe5546ab16a0f84540bc45",
+      "issuer_sha256": "1dfc1605fbad358d8bc844f76d15203fac9ca5c1a79fd4857ffaf2864fbebf96"
+    }
+  }
+}

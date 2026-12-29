@@ -66,6 +66,7 @@ verify_sha256() {
 #   semver2     SemVer 2.0.0 version core MAJOR.MINOR.PATCH, without pre-release or build parts
 #   jdk-jep322  JEP 322 FEATURE.INTERIM.UPDATE[.PATCH[.EXTRA]], recorded with at least three parts (GA 25 is 25.0.0)
 #   major-minor MAJOR.MINOR[.PATCH], recorded as given (async-profiler 4.6, 4.2.1)
+#   date        YYYY.MM.DD, for builds the publisher only dates (hsdis: its download's Last-Modified day)
 # Record versions the way the product numbers them, from the publisher's own fields, never a lossy form: SemVer has no
 # fourth part, and Adoptium's `semver` field gives Temurin 25.0.5.1 as 25.0.5+100000002, which SemVer compares equal to
 # 25.0.5. Java 25 therefore uses jdk-jep322; Java 8 predates JEP 322 and uses semver2 in Adoptium's 8.0.<update> form.
@@ -74,6 +75,7 @@ declare -gA version_scheme_regex=(
     [semver2]='[0-9]+\.[0-9]+\.[0-9]+'
     [jdk-jep322]='[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+){0,2}'
     [major-minor]='[0-9]+\.[0-9]+(\.[0-9]+)?'
+    [date]='[0-9]{4}\.[0-9]{2}\.[0-9]{2}'
 )
 
 # Print the loaded tool's version scheme, or semver2 when no tool is loaded.
@@ -555,6 +557,52 @@ java8_is_installed() {
     [[ ${output%%$'\n'*} == "openjdk version \"$expected\"" ]] || return 1
     output=$("${clean[@]}" "$jdk_home/bin/javac" -version 2>&1) || return 1
     [[ $output == "javac $expected" ]]
+}
+
+# Print the file name of the HotSpot disassembler plugin for the host: hsdis-amd64.so or hsdis-aarch64.so.
+hsdis_library() {
+    case $(platform_string) in
+        linux-x64) echo hsdis-amd64.so ;;
+        linux-aarch64) echo hsdis-aarch64.so ;;
+        *) return 1 ;;
+    esac
+}
+
+# Link hsdis VERSION (default: the installed one) into JDK_HOME/lib, where HotSpot finds it for -XX:+PrintAssembly.
+# Does nothing without that hsdis or JDK. Only a missing link or Toolshed's own link into $TOOLSHED_OPT_DIR/hsdis is
+# replaced; another file or link is kept with a warning.
+link_hsdis() {
+    local jdk_home=$1 version=${2:-} library target link temporary current
+    [[ $version ]] || version=$(installed_record hsdis)
+    library=$(hsdis_library) || return 0
+    target=$TOOLSHED_OPT_DIR/hsdis/$version/$library
+    [[ $version && -f $target && -d $jdk_home/lib ]] || return 0
+    link=$jdk_home/lib/$library
+    if [[ -L $link ]]; then
+        current=$(readlink -- "$link")
+        [[ $current != "$target" ]] || return 0
+        if [[ $current != "$TOOLSHED_OPT_DIR/hsdis/"* ]]; then
+            printf 'hsdis: kept %s, which links to %s\n' "$link" "$current" >&2
+            return 0
+        fi
+    elif [[ -e $link ]]; then
+        printf 'hsdis: kept %s, which Toolshed did not install\n' "$link" >&2
+        return 0
+    fi
+    _installer_require ln mktemp mv rmdir
+    temporary=$(mktemp -d "$jdk_home/lib/.hsdis.XXXXXXXX") || _installer_fail "Cannot link hsdis into $jdk_home."
+    _installer_temp_dirs+=("$temporary")
+    ln -s -- "$target" "$temporary/link" && mv -fT -- "$temporary/link" "$link" && rmdir -- "$temporary" ||
+        _installer_fail "Cannot link hsdis into $jdk_home."
+    printf 'hsdis: linked into %s\n' "$jdk_home"
+}
+
+# Link hsdis VERSION into every installed JDK of the lines that use it (java25).
+link_hsdis_into_jdks() {
+    local version=$1 jdk_home
+    for jdk_home in "$TOOLSHED_OPT_DIR"/java25/*; do
+        [[ ! -d $jdk_home || -L $jdk_home ]] || link_hsdis "$jdk_home" "$version"
+    done
 }
 
 maven_is_installed() {

@@ -22,6 +22,11 @@ tool_validate() {
     java_is_installed "$1" "$2"
 }
 
+# Link an installed hsdis disassembler plugin into the JDK (tools/hsdis.sh).
+tool_after_install() {
+    link_hsdis "$TOOLSHED_OPT_DIR/java25/$1"
+}
+
 tool_latest() {
     adoptium_latest 25 "$1"
 }

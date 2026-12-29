@@ -7,7 +7,7 @@ source "$TESTSUITE_DIR/lib/helpers.sh"
 
 # SCHEME VERSION accepted|rejected. semver2: the SemVer 2.0.0 version core MAJOR.MINOR.PATCH, without pre-release or
 # build parts; jdk-jep322: recorded JEP 322 versions have three to five numeric parts; major-minor: MAJOR.MINOR with an
-# optional PATCH.
+# optional PATCH; date: YYYY.MM.DD.
 d_version_valid() {
     cat <<'ROWS'
 semver2 1.2.3 accepted
@@ -44,6 +44,14 @@ major-minor v4.6 rejected
 major-minor 4.6. rejected
 major-minor '' rejected
 major-minor 4..6 rejected
+date 2026.08.21 accepted
+date 2027.12.01 accepted
+date 2026.8.21 rejected
+date 26.08.21 rejected
+date 2026.08 rejected
+date 2026-08-21 rejected
+date 2026.08.21.1 rejected
+date '' rejected
 ROWS
 }
 
@@ -57,6 +65,12 @@ t_version_valid() {
 t_major_minor_versions_sort_numerically() {
     echo "# major-minor versions are recorded as given and sort numerically"
     assert_eq "$(printf '%s\n' 4.6 4.2.1 4.10 4.2 | sort -V | paste -sd, -)" 4.2,4.2.1,4.6,4.10 order
+}
+
+t_date_versions_sort_by_day() {
+    echo "# date versions are zero-padded, so they sort by day"
+    assert_eq "$(printf '%s\n' 2026.10.02 2026.08.21 2025.12.31 2026.08.03 | sort -V | paste -sd, -)" \
+        2025.12.31,2026.08.03,2026.08.21,2026.10.02 order
 }
 
 t_scheme_defaults_to_the_loaded_tool() {

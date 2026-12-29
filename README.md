@@ -299,6 +299,7 @@ Run `toolshed available` for default and installed versions.
 | --- | --- | --- | --- |
 | [async-profiler](tools/async-profiler.sh) | Profile CPU usage, allocations, and lock contention in JVM applications. | `jvm` `profiling` | Verified package in opt, entry points linked in bin |
 | [h2load](tools/h2load.sh) | Benchmark HTTP servers under concurrent load with nghttp2’s HTTP/2 client. | `http` `load-testing` | Verified package in opt, entry points linked in bin |
+| [hsdis](tools/hsdis.sh) | Show the machine code the JIT compiles with -XX:+PrintAssembly, using the HotSpot disassembler plugin for Java 25. | `jvm` `profiling` `disassembler` | Verified package in opt |
 | [shb](tools/shb.sh) | Generate HTTP traffic using Linux io_uring to benchmark HTTP/1.1, HTTP/2, and HTTP/3 servers. | `http` `load-testing` | Verified executable, linked in bin |
 | [vegeta](tools/vegeta.sh) | Send HTTP requests at a specified rate and report latency and throughput. | `http` `load-testing` | Verified executable, linked in bin |
 <!-- tools-table:end -->
@@ -362,6 +363,7 @@ never in a form that loses information.
 | `semver2` | `MAJOR.MINOR.PATCH`, e.g. `1.27.4`; the version core only, without pre-release (`-rc1`) or build (`+4`) parts, because toolshed records releases | as given | [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html) |
 | `jdk-jep322` | `FEATURE.INTERIM.UPDATE[.PATCH[.EXTRA]]`, three to five numbers, e.g. `25.0.5.1` | at least three parts: GA `25` is `25.0.0`; installed JDKs are compared in the printed form without trailing zeros (`25`) | [JEP 322: Time-Based Release Versioning](https://openjdk.org/jeps/322) |
 | `major-minor` | `MAJOR.MINOR[.PATCH]`, two or three numbers, e.g. `4.6` or `4.2.1`, for products that omit a zero patch part | as given | none; dotted numbers as the product prints them |
+| `date` | `YYYY.MM.DD`, e.g. `2026.08.21`, for builds that carry no version, only a date (hsdis: the `Last-Modified` day of its download) | as given | none; the publisher's date |
 
 All schemes are dotted numbers compared part by part, with missing parts counting as zero
 (`25.0.5` < `25.0.5.1` < `25.0.6`).
