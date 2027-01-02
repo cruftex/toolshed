@@ -1,4 +1,112 @@
 {
+  "4.17.0/linux-aarch64": {
+    "archive": {
+      "url": "https://github.com/kubernetes-sigs/kubebuilder/releases/download/v4.17.0/kubebuilder_linux_arm64",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/125275487/6a662396-8c67-4c3c-9ceb-8b4dfeb1cff2",
+      "peer_ip": "185.199.110.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR2,O=Let's Encrypt,C=US",
+        "serial": "06b0446a26f1b7441c713678bebf6d5e4c65",
+        "not_before": "2026-11-28T23:45:45Z",
+        "not_after": "2027-02-26T23:45:44Z",
+        "sha256": "8be57550d63d668c077e57efa67a7f2be66118f3ecf5e29f92720e69e68a055a",
+        "issuer_sha256": "238b85a0099c65b970477d5724f1a1d475ce5058cffe4efa8733899bdb863c47"
+      },
+      "headers": {
+        "last-modified": [
+          "Sat, 02 Jan 2027 15:35:04 GMT"
+        ],
+        "etag": [
+          "\"0x8DF68E5F95646BF\""
+        ],
+        "x-ms-creation-time": [
+          "Sat, 02 Jan 2027 15:35:04 GMT"
+        ],
+        "content-length": [
+          "20512930"
+        ]
+      }
+    },
+    "checksum_url": "https://api.github.com/repos/kubernetes-sigs/kubebuilder/releases/latest",
+    "discovered_at": "2027-01-02T15:46:58Z",
+    "effective_url": "https://api.github.com/repos/kubernetes-sigs/kubebuilder/releases/latest",
+    "headers": {
+      "content-length": [
+        "102128"
+      ],
+      "etag": [
+        "\"9a1ff054110f30a0928d3ceba2e374c7197b34595113eae4b4425762c50771f0\""
+      ],
+      "last-modified": [
+        "Sat, 02 Jan 2027 15:38:04 GMT"
+      ]
+    },
+    "peer_ip": "140.82.113.6",
+    "tls": {
+      "subject": "CN=*.github.com",
+      "issuer": "CN=YE2,O=Let's Encrypt,C=US",
+      "serial": "054429fb6d767169aaf50e067ff22e757516",
+      "not_before": "2026-12-26T00:16:16Z",
+      "not_after": "2027-03-26T00:16:15Z",
+      "sha256": "876a280bf6aea1f7e9ecdaedab7c9fe5a77fab64e24134e1b126efa204a5bb26",
+      "issuer_sha256": "97658de8c68dfa98ace1e5028a63d54a1aae911b3e21471076c6850cd08cbab4"
+    }
+  },
+  "4.17.0/linux-x64": {
+    "archive": {
+      "url": "https://github.com/kubernetes-sigs/kubebuilder/releases/download/v4.17.0/kubebuilder_linux_amd64",
+      "effective_url": "https://release-assets.githubusercontent.com/github-production-release-asset/125275487/0241e69b-dec0-4c7d-96bf-846472e41bb3",
+      "peer_ip": "185.199.111.133",
+      "tls": {
+        "subject": "CN=*.github.io",
+        "issuer": "CN=YR2,O=Let's Encrypt,C=US",
+        "serial": "06b0446a26f1b7441c713678bebf6d5e4c65",
+        "not_before": "2026-11-28T23:45:45Z",
+        "not_after": "2027-02-26T23:45:44Z",
+        "sha256": "8be57550d63d668c077e57efa67a7f2be66118f3ecf5e29f92720e69e68a055a",
+        "issuer_sha256": "238b85a0099c65b970477d5724f1a1d475ce5058cffe4efa8733899bdb863c47"
+      },
+      "headers": {
+        "last-modified": [
+          "Sat, 02 Jan 2027 15:35:07 GMT"
+        ],
+        "etag": [
+          "\"0x8DF68E5FA8A0168\""
+        ],
+        "x-ms-creation-time": [
+          "Sat, 02 Jan 2027 15:35:07 GMT"
+        ],
+        "content-length": [
+          "22118562"
+        ]
+      }
+    },
+    "checksum_url": "https://api.github.com/repos/kubernetes-sigs/kubebuilder/releases/latest",
+    "discovered_at": "2027-01-02T15:46:58Z",
+    "effective_url": "https://api.github.com/repos/kubernetes-sigs/kubebuilder/releases/latest",
+    "headers": {
+      "content-length": [
+        "102128"
+      ],
+      "etag": [
+        "\"9a1ff054110f30a0928d3ceba2e374c7197b34595113eae4b4425762c50771f0\""
+      ],
+      "last-modified": [
+        "Sat, 02 Jan 2027 15:38:04 GMT"
+      ]
+    },
+    "peer_ip": "140.82.113.6",
+    "tls": {
+      "subject": "CN=*.github.com",
+      "issuer": "CN=YE2,O=Let's Encrypt,C=US",
+      "serial": "054429fb6d767169aaf50e067ff22e757516",
+      "not_before": "2026-12-26T00:16:16Z",
+      "not_after": "2027-03-26T00:16:15Z",
+      "sha256": "876a280bf6aea1f7e9ecdaedab7c9fe5a77fab64e24134e1b126efa204a5bb26",
+      "issuer_sha256": "97658de8c68dfa98ace1e5028a63d54a1aae911b3e21471076c6850cd08cbab4"
+    }
+  },
   "4.16.0/linux-aarch64": {
     "archive": {
       "url": "https://github.com/kubernetes-sigs/kubebuilder/releases/download/v4.16.0/kubebuilder_linux_arm64",
